@@ -30,7 +30,7 @@ from src.models.figs_model import FIGSDustModel
 from src.models.nystroem_model import NystroemRidgeDustModel
 from src.models.hist_gbr_model import HistGBRDustModel
 from src.models.ebm_model import EBMDustModel, INTERPRET_AVAILABLE
-from src.models.ensemble_model import DustStackingEnsemble, MODEL_KEYS
+from src.models.ensemble_model import DustStackingEnsemble, MODEL_KEYS, CORE_4_MODEL_KEYS
 from src.models.trainer import ModelTrainer
 
 __all__ = [
@@ -51,5 +51,6 @@ __all__ = [
     "INTERPRET_AVAILABLE",
     "DustStackingEnsemble",
     "MODEL_KEYS",
+    "CORE_4_MODEL_KEYS",
     "ModelTrainer",
 ]

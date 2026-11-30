@@ -46,17 +46,22 @@ MODEL_KEYS = [
     "ebm",
 ]
 
+# Production Core-4 learners that received 100% of NNLS stacking weight across
+# all 41 real multi-year / seasonal experiments (2026-10-24 benchmark).
+# All 4 support native SHAP TreeExplainer, fast multi-core inference, and save/load.
+CORE_4_MODEL_KEYS = [
+    "xgboost",
+    "lightgbm",
+    "extra_trees",
+    "random_forest",
+]
+
 
 class DustStackingEnsemble(BaseDustModel):
     """
-    Stacking & Blending Ensemble combining the 7-Model Septet:
-    1. LightGBM (Leaf-wise speed & Tweedie loss)
-    2. CatBoost (Oblivious trees & directional interactions)
-    3. XGBoost (Depth-wise growth & Tweedie loss)
-    4. Extra Trees (Extreme cut-point randomization & noise damping)
-    5. FIGS (Fast Interpretable Greedy-Tree Sums)
-    6. Nystroem (Fast Approximate Kernel Ridge Regression)
-    7. Random Forest (Bagging variance reduction & outlier damping)
+    Stacking & Blending Ensemble supporting either the full 9-model suite or
+    any validated subset via ``model_keys`` (e.g. ``CORE_4_MODEL_KEYS``:
+    XGBoost, LightGBM, Extra Trees, Random Forest).
     """
 
     def __init__(
@@ -65,54 +70,38 @@ class DustStackingEnsemble(BaseDustModel):
         name: str = "StackingEnsemble",
         pollutant: str = "pm25",
         target_col: Optional[str] = None,
+        model_keys: Optional[List[str]] = None,
     ) -> None:
         super().__init__(model_params=config, name=name)
         self.config: Dict[str, Any] = config or {}
         self.pollutant = pollutant.lower()
         self.target_col = target_col or ("observed_pm10" if self.pollutant == "pm10" else "observed_pm25")
 
+        if model_keys is None:
+            resolved_keys = list(MODEL_KEYS)
+        else:
+            resolved_keys = []
+            for k in model_keys:
+                k_norm = str(k).strip().lower()
+                if k_norm not in MODEL_KEYS:
+                    raise ValueError(f"Unknown model key '{k}'. Valid keys: {MODEL_KEYS}")
+                if k_norm not in resolved_keys:
+                    resolved_keys.append(k_norm)
+            if not resolved_keys:
+                raise ValueError("model_keys must contain at least one valid model key.")
+        self.model_keys: List[str] = resolved_keys
+
         # Extract sub-configs
-        models_cfg = self.config.get("models", {})
         feat_cfg = self.config.get("features", {})
         self.mono_constraints: Dict[str, int] = feat_cfg.get("monotonic_constraints", {})
 
-        # Instantiate 7 base learners
+        # Instantiate only the active base learners
         self.base_models: Dict[str, BaseDustModel] = {
-            "lightgbm": LGBMDustModel(
-                model_params=models_cfg.get("lightgbm", {}),
-                monotonic_constraints=self.mono_constraints,
-            ),
-            "catboost": CatBoostDustModel(
-                model_params=models_cfg.get("catboost", {}),
-                monotonic_constraints=self.mono_constraints,
-            ),
-            "xgboost": XGBoostDustModel(
-                model_params=models_cfg.get("xgboost", {}),
-                monotonic_constraints=self.mono_constraints,
-            ),
-            "extra_trees": ExtraTreesDustModel(
-                model_params=models_cfg.get("extra_trees", {}),
-            ),
-            "figs": FIGSDustModel(
-                model_params=models_cfg.get("figs", {}),
-            ),
-            "nystroem": NystroemRidgeDustModel(
-                model_params=models_cfg.get("nystroem", {}),
-            ),
-            "random_forest": RandomForestDustModel(
-                model_params=models_cfg.get("random_forest", {}),
-            ),
-            "hist_gbr": HistGBRDustModel(
-                model_params=models_cfg.get("hist_gbr", {}),
-                monotonic_constraints=self.mono_constraints,
-            ),
-            "ebm": EBMDustModel(
-                model_params=models_cfg.get("ebm", {}),
-            ),
+            k: self._create_base_model_instance(k) for k in self.model_keys
         }
 
         # Meta-learner weights: uniform initialization
-        self.weights: Dict[str, float] = {k: 1.0 / len(MODEL_KEYS) for k in MODEL_KEYS}
+        self.weights: Dict[str, float] = {k: 1.0 / len(self.model_keys) for k in self.model_keys}
         self.oof_predictions_: Optional[pd.DataFrame] = None
         self.oof_metrics_: Dict[str, Dict[str, float]] = {}
 
@@ -204,9 +193,9 @@ class DustStackingEnsemble(BaseDustModel):
             logger.info("  • Training partition  : %d samples", len(X_tr))
             logger.info("  • Validation partition: %d samples", len(X_vl))
 
-            val_preds_matrix = np.zeros((len(X_vl), len(MODEL_KEYS)), dtype=np.float32)
+            val_preds_matrix = np.zeros((len(X_vl), len(self.model_keys)), dtype=np.float32)
 
-            for m_idx, m_key in enumerate(MODEL_KEYS, 1):
+            for m_idx, m_key in enumerate(self.model_keys, 1):
                 model = self.base_models[m_key]
                 ckpt_hit = (
                     ckpt_dir is not None and resume_from_checkpoint
@@ -218,14 +207,14 @@ class DustStackingEnsemble(BaseDustModel):
                         model = self._load_ckpt_base_model(m_key, self._ckpt_model_path(ckpt_dir, m_key))
                         self.base_models[m_key] = model
                         logger.info("  ↩️ [%d/%d] %-14s resumed from checkpoint (no retrain).",
-                                    m_idx, len(MODEL_KEYS), model.name)
+                                    m_idx, len(self.model_keys), model.name)
                         t_elapsed = 0.0
                     except Exception as exc:
                         logger.warning("  ⚠️ [%d/%d] %-14s checkpoint load failed (%s); retraining.",
-                                        m_idx, len(MODEL_KEYS), model.name, exc)
+                                        m_idx, len(self.model_keys), model.name, exc)
                         ckpt_hit = False
                 if not ckpt_hit:
-                    logger.info("  [%d/%d] Training %s on %d samples...", m_idx, len(MODEL_KEYS), model.name, len(X_tr))
+                    logger.info("  [%d/%d] Training %s on %d samples...", m_idx, len(self.model_keys), model.name, len(X_tr))
                     t_start = time.perf_counter()
                     model.fit(X_tr, y_tr, eval_set=(X_vl, y_vl), feature_names=self.feature_names_)
                     t_elapsed = time.perf_counter() - t_start
@@ -238,7 +227,7 @@ class DustStackingEnsemble(BaseDustModel):
                 m_metrics = compute_dust_metrics(y_vl, preds, pollutant=self.pollutant)
                 self.oof_metrics_[m_key] = m_metrics
                 logger.info("  ✓ [%d/%d] %-14s completed in %6.1fs | Val MAE: %6.3f | RMSE: %6.3f | R²: %6.4f",
-                            m_idx, len(MODEL_KEYS), model.name, t_elapsed,
+                            m_idx, len(self.model_keys), model.name, t_elapsed,
                             m_metrics["mae"], m_metrics["rmse"], m_metrics["r2"])
 
                 if benchmark_callback is not None:
@@ -265,8 +254,8 @@ class DustStackingEnsemble(BaseDustModel):
                     return float(np.mean(np.sqrt(diff ** 2 + 1e-6)))
                 return float(np.mean(diff ** 2))
 
-            init_w = np.ones(len(MODEL_KEYS), dtype=np.float64) / len(MODEL_KEYS)
-            bounds = [(0.0, 1.0) for _ in range(len(MODEL_KEYS))]
+            init_w = np.ones(len(self.model_keys), dtype=np.float64) / len(self.model_keys)
+            bounds = [(0.0, 1.0) for _ in range(len(self.model_keys))]
             constraints = {"type": "eq", "fun": lambda w: float(np.sum(w) - 1.0)}
 
             opt_res = minimize(objective, init_w, method="SLSQP", bounds=bounds, constraints=constraints)
@@ -278,9 +267,9 @@ class DustStackingEnsemble(BaseDustModel):
                 sum_w = np.sum(raw_weights)
                 normalized_weights = raw_weights / sum_w if sum_w > 1e-7 else init_w
 
-            self.weights = {m_key: float(normalized_weights[i]) for i, m_key in enumerate(MODEL_KEYS)}
-            # P2-3 fix: concentrate dilute septet — zero out noise weights (<2%) and
-            # renormalize so the blend does not average 7 weak learners equally.
+            self.weights = {m_key: float(normalized_weights[i]) for i, m_key in enumerate(self.model_keys)}
+            # P2-3 fix: concentrate dilute ensemble — zero out noise weights (<2%) and
+            # renormalize so the blend does not average weak learners equally.
             tiny = {k: v for k, v in self.weights.items() if v < 0.02}
             if tiny and len(tiny) < len(self.weights):
                 for k in tiny:
@@ -292,7 +281,7 @@ class DustStackingEnsemble(BaseDustModel):
             logger.info("Optimal Non-Negative Meta-Weights: %s",
                     {k: round(v, 4) for k, v in self.weights.items()})
 
-            ens_val_preds = np.sum(val_preds_matrix * np.array([self.weights[k] for k in MODEL_KEYS]), axis=1)
+            ens_val_preds = np.sum(val_preds_matrix * np.array([self.weights[k] for k in self.model_keys]), axis=1)
             self.oof_metrics_["ensemble"] = compute_dust_metrics(y_vl, ens_val_preds, pollutant=self.pollutant)
             logger.info("  ⭐ VAL ENSEMBLE  MAE: %.3f µg/m³, RMSE: %.3f, R2: %.4f",
                         self.oof_metrics_["ensemble"]["mae"],
@@ -301,7 +290,7 @@ class DustStackingEnsemble(BaseDustModel):
 
             self.oof_predictions_ = pd.DataFrame(
                 val_preds_matrix,
-                columns=[f"oof_{k}" for k in MODEL_KEYS]
+                columns=[f"oof_{k}" for k in self.model_keys]
             )
             self.oof_predictions_["oof_ensemble"] = ens_val_preds
             self.oof_predictions_[self.target_col] = y_vl
@@ -316,7 +305,7 @@ class DustStackingEnsemble(BaseDustModel):
         # ----------------------------------------------------------------------
         # Step 1: Out-Of-Fold (OOF) Prediction Matrix
         # ----------------------------------------------------------------------
-        oof_matrix = np.zeros((n_samples, len(MODEL_KEYS)), dtype=np.float32)
+        oof_matrix = np.zeros((n_samples, len(self.model_keys)), dtype=np.float32)
         # P0-1 fix: GroupKFold by station/cell when groups supplied; row KFold otherwise.
         if groups_arr is not None and len(np.unique(groups_arr)) >= effective_cv:
             splitter = GroupKFold(n_splits=effective_cv)
@@ -347,6 +336,7 @@ class DustStackingEnsemble(BaseDustModel):
             except Exception as exc:
                 logger.warning("  ⚠️ Could not load OOF checkpoint (%s); recomputing all folds.", exc)
                 done_folds = set()
+        n_models = len(self.model_keys)
         for fold_idx, (train_idx, val_idx) in enumerate(splits):
             if fold_idx in done_folds:
                 logger.info(">>> [Fold %d/%d] Skipped (checkpoint).", fold_idx + 1, effective_cv)
@@ -356,7 +346,7 @@ class DustStackingEnsemble(BaseDustModel):
 
             logger.info(">>> [Fold %d/%d] Training base models on %d samples (validation: %d samples)...",
                         fold_idx + 1, effective_cv, len(X_tr), len(X_vl))
-            for m_idx, m_key in enumerate(MODEL_KEYS, 1):
+            for m_idx, m_key in enumerate(self.model_keys, 1):
                 fold_model = self._create_base_model_instance(m_key)
                 cell_key = f"{m_key}|{fold_idx}"
                 vec_path = self._ckpt_cell_oof_path(ckpt_dir, m_key, fold_idx) if ckpt_dir is not None else None
@@ -372,24 +362,24 @@ class DustStackingEnsemble(BaseDustModel):
                             _cell = np.load(vec_path)
                             if np.array_equal(_cell["val_idx"].astype(val_idx.dtype), val_idx):
                                 oof_matrix[val_idx, m_idx - 1] = _cell["preds"].astype(np.float32)
-                                logger.info("  ↩️ [Fold %d/%d] [%d/4] %s OOF resumed from checkpoint (no retrain).",
-                                            fold_idx + 1, effective_cv, m_idx, fold_model.name)
+                                logger.info("  ↩️ [Fold %d/%d] [%d/%d] %s OOF resumed from checkpoint (no retrain).",
+                                            fold_idx + 1, effective_cv, m_idx, n_models, fold_model.name)
                                 continue
-                            logger.warning("  ⚠️ [Fold %d/%d] [%d/4] %s OOF cell stale (split changed); retraining.",
-                                           fold_idx + 1, effective_cv, m_idx, fold_model.name)
+                            logger.warning("  ⚠️ [Fold %d/%d] [%d/%d] %s OOF cell stale (split changed); retraining.",
+                                           fold_idx + 1, effective_cv, m_idx, n_models, fold_model.name)
                         except Exception as exc:
-                            logger.warning("  ⚠️ [Fold %d/%d] [%d/4] %s OOF cell load failed (%s); retraining.",
-                                           fold_idx + 1, effective_cv, m_idx, fold_model.name, exc)
+                            logger.warning("  ⚠️ [Fold %d/%d] [%d/%d] %s OOF cell load failed (%s); retraining.",
+                                           fold_idx + 1, effective_cv, m_idx, n_models, fold_model.name, exc)
                     else:
-                        logger.warning("  ⚠️ [Fold %d/%d] [%d/4] %s OOF cell file missing; retraining.",
-                                       fold_idx + 1, effective_cv, m_idx, fold_model.name)
-                logger.info("  [Fold %d/%d] [%d/4] Training %s...", fold_idx + 1, effective_cv, m_idx, fold_model.name)
+                        logger.warning("  ⚠️ [Fold %d/%d] [%d/%d] %s OOF cell file missing; retraining.",
+                                       fold_idx + 1, effective_cv, m_idx, n_models, fold_model.name)
+                logger.info("  [Fold %d/%d] [%d/%d] Training %s...", fold_idx + 1, effective_cv, m_idx, n_models, fold_model.name)
                 t_fstart = time.perf_counter()
                 fold_model.fit(X_tr, y_tr, eval_set=(X_vl, y_vl), feature_names=self.feature_names_)
                 t_felapsed = time.perf_counter() - t_fstart
                 oof_matrix[val_idx, m_idx - 1] = fold_model.predict(X_vl)
-                logger.info("  ✓ [Fold %d/%d] [%d/4] %s completed in %.1fs",
-                            fold_idx + 1, effective_cv, m_idx, fold_model.name, t_felapsed)
+                logger.info("  ✓ [Fold %d/%d] [%d/%d] %s completed in %.1fs",
+                            fold_idx + 1, effective_cv, m_idx, n_models, fold_model.name, t_felapsed)
                 # Crash-safety: persist fold model + OOF predictions IMMEDIATELY
                 # after each base learner finishes (not only at fold completion).
                 if ckpt_dir is not None:
@@ -419,14 +409,14 @@ class DustStackingEnsemble(BaseDustModel):
         # Store OOF DataFrame
         self.oof_predictions_ = pd.DataFrame(
             oof_matrix,
-            columns=[f"oof_{k}" for k in MODEL_KEYS]
+            columns=[f"oof_{k}" for k in self.model_keys]
         )
         self.oof_predictions_[self.target_col] = y_arr
         if self.target_col != "observed_pm25":
             self.oof_predictions_["observed_pm25"] = y_arr
 
         # Compute individual base model OOF performance
-        for m_idx, m_key in enumerate(MODEL_KEYS):
+        for m_idx, m_key in enumerate(self.model_keys):
             self.oof_metrics_[m_key] = compute_dust_metrics(y_arr, oof_matrix[:, m_idx], pollutant=self.pollutant)
             logger.info("  • OOF %-14s MAE: %.3f µg/m³, RMSE: %.3f, R2: %.4f",
                         m_key.upper(),
@@ -447,8 +437,8 @@ class DustStackingEnsemble(BaseDustModel):
                 return float(np.mean(np.sqrt(diff ** 2 + 1e-6)))
             return float(np.mean(diff ** 2))
 
-        init_w = np.ones(len(MODEL_KEYS), dtype=np.float64) / len(MODEL_KEYS)
-        bounds = [(0.0, 1.0) for _ in range(len(MODEL_KEYS))]
+        init_w = np.ones(len(self.model_keys), dtype=np.float64) / len(self.model_keys)
+        bounds = [(0.0, 1.0) for _ in range(len(self.model_keys))]
         constraints = {"type": "eq", "fun": lambda w: float(np.sum(w) - 1.0)}
 
         opt_res = minimize(objective, init_w, method="SLSQP", bounds=bounds, constraints=constraints)
@@ -464,8 +454,8 @@ class DustStackingEnsemble(BaseDustModel):
             else:
                 normalized_weights = init_w
 
-        self.weights = {m_key: float(normalized_weights[i]) for i, m_key in enumerate(MODEL_KEYS)}
-        # P2-3 fix: concentrate dilute septet (see holdout path).
+        self.weights = {m_key: float(normalized_weights[i]) for i, m_key in enumerate(self.model_keys)}
+        # P2-3 fix: concentrate dilute ensemble (see holdout path).
         tiny = {k: v for k, v in self.weights.items() if v < 0.02}
         if tiny and len(tiny) < len(self.weights):
             for k in tiny:
@@ -474,7 +464,7 @@ class DustStackingEnsemble(BaseDustModel):
             if s > 1e-9:
                 self.weights = {k: v / s for k, v in self.weights.items()}
             logger.info("Pruned dilute weights (<2%%): %s", sorted(tiny))
-            normalized_weights = np.array([self.weights[k] for k in MODEL_KEYS])
+            normalized_weights = np.array([self.weights[k] for k in self.model_keys])
         logger.info("Optimal Non-Negative Meta-Weights: %s",
                     {k: round(v, 4) for k, v in self.weights.items()})
 
@@ -490,7 +480,7 @@ class DustStackingEnsemble(BaseDustModel):
         # ----------------------------------------------------------------------
         # Step 3: Full Base Model Training on 100% of Data
         # ----------------------------------------------------------------------
-        logger.info("Training Quartet Base Learners on 100%% of training dataset...")
+        logger.info("Training %d Base Learners on 100%% of training dataset...", n_models)
         for m_idx, (m_key, m) in enumerate(self.base_models.items(), 1):
             ckpt_hit = (
                 ckpt_dir is not None and resume_from_checkpoint
@@ -501,18 +491,18 @@ class DustStackingEnsemble(BaseDustModel):
                 try:
                     m = self._load_ckpt_base_model(m_key, self._ckpt_model_path(ckpt_dir, m_key))
                     self.base_models[m_key] = m
-                    logger.info("  ↩️ [100%% Fit %d/4] %s resumed from checkpoint (no retrain).", m_idx, m.name)
+                    logger.info("  ↩️ [100%% Fit %d/%d] %s resumed from checkpoint (no retrain).", m_idx, n_models, m.name)
                     t_mfit = 0.0
                 except Exception as exc:
-                    logger.warning("  ⚠️ [100%% Fit %d/4] %s checkpoint load failed (%s); retraining.",
-                                   m_idx, m.name, exc)
+                    logger.warning("  ⚠️ [100%% Fit %d/%d] %s checkpoint load failed (%s); retraining.",
+                                   m_idx, n_models, m.name, exc)
                     ckpt_hit = False
             if not ckpt_hit:
-                logger.info("  [100%% Fit %d/4] Training %s on %d samples...", m_idx, m.name, len(X_arr))
+                logger.info("  [100%% Fit %d/%d] Training %s on %d samples...", m_idx, n_models, m.name, len(X_arr))
                 t_mstart = time.perf_counter()
                 m.fit(X_arr, y_arr, eval_set=eval_set, feature_names=self.feature_names_)
                 t_mfit = time.perf_counter() - t_mstart
-                logger.info("  ✓ [100%% Fit %d/4] %s completed in %.1fs", m_idx, m.name, t_mfit)
+                logger.info("  ✓ [100%% Fit %d/%d] %s completed in %.1fs", m_idx, n_models, m.name, t_mfit)
                 if ckpt_dir is not None:
                     self._save_ckpt_base_model(ckpt_dir, m_key, m, ckpt_manifest,
                                                n_samples, f_names, ckpt_mode, cv)
@@ -588,8 +578,13 @@ class DustStackingEnsemble(BaseDustModel):
         if not manifest:
             return False
         try:
+            saved_keys = manifest.get("model_keys")
+            keys_ok = (saved_keys is None and self.model_keys == MODEL_KEYS) or (
+                saved_keys is not None and list(saved_keys) == list(self.model_keys)
+            )
             return (
-                manifest.get("n_train_rows") == int(n_rows)
+                keys_ok
+                and manifest.get("n_train_rows") == int(n_rows)
                 and list(manifest.get("feature_names", [])) == list(feature_names)
                 and manifest.get("mode") == mode
                 and manifest.get("cv") == int(cv)
@@ -610,6 +605,7 @@ class DustStackingEnsemble(BaseDustModel):
         manifest.update({
             "experiment": self.name,
             "pollutant": self.pollutant,
+            "model_keys": list(self.model_keys),
             "n_train_rows": int(n_rows),
             "feature_names": list(feature_names),
             "mode": mode,
@@ -676,7 +672,7 @@ class DustStackingEnsemble(BaseDustModel):
         mode: str,
         cv: int,
     ) -> None:
-        manifest["completed_models"] = [k for k in MODEL_KEYS]
+        manifest["completed_models"] = list(self.model_keys)
         manifest["weights"] = {k: float(v) for k, v in self.weights.items()}
         manifest["status"] = "complete"
         self._write_ckpt_manifest(ckpt_dir, manifest, n_rows, feature_names, mode, cv)
@@ -715,7 +711,7 @@ class DustStackingEnsemble(BaseDustModel):
 
         # Final blend
         blended = np.zeros(len(X_arr), dtype=np.float64)
-        for m_key in MODEL_KEYS:
+        for m_key in self.model_keys:
             w = self.weights.get(m_key, 0.0)
             blended += w * comp_dict[f"pred_{m_key}"]
 
@@ -733,7 +729,7 @@ class DustStackingEnsemble(BaseDustModel):
     def get_cross_model_feature_attribution(self) -> pd.DataFrame:
         """
         Cross-Model Feature Attribution Engine:
-        Gathers normalized feature importance from all 4 models and
+        Gathers normalized feature importance from all active base models and
         computes consensus weighted importance based on meta-learner weights.
         """
         if not self.is_fitted_:
@@ -753,7 +749,7 @@ class DustStackingEnsemble(BaseDustModel):
             row = {"feature": fn}
             row.update(vals)
             # Weighted importance
-            w_imp = sum(self.weights.get(k, 0.0) * row[f"{k}_importance"] for k in MODEL_KEYS)
+            w_imp = sum(self.weights.get(k, 0.0) * row[f"{k}_importance"] for k in self.model_keys)
             row["ensemble_importance"] = float(w_imp)
             rows.append(row)
 
@@ -783,6 +779,7 @@ class DustStackingEnsemble(BaseDustModel):
             "name": self.name,
             "pollutant": self.pollutant,
             "target_col": self.target_col,
+            "model_keys": list(self.model_keys),
             "weights": self.weights,
             "feature_names_": self.feature_names_,
             "is_fitted_": self.is_fitted_,
@@ -800,7 +797,7 @@ class DustStackingEnsemble(BaseDustModel):
 
     @classmethod
     def load(cls, dir_path: Union[str, Path]) -> "DustStackingEnsemble":
-        """Loads ensemble checkpoint and all 4 constituent base models."""
+        """Loads ensemble checkpoint and all constituent base models."""
         load_dir = Path(dir_path)
         meta_path = load_dir / "ensemble_meta.json"
         if not meta_path.exists():
@@ -814,18 +811,23 @@ class DustStackingEnsemble(BaseDustModel):
             meta = json.load(f)
 
         pol = meta.get("pollutant", "pm25")
+        saved_keys = meta.get("model_keys")
+        if not saved_keys:
+            w_keys = [k for k in MODEL_KEYS if k in (meta.get("weights") or {})]
+            saved_keys = w_keys or list(MODEL_KEYS)
         ensemble = cls(
             config={"features": {"monotonic_constraints": meta.get("monotonic_constraints", {})}},
             name=meta.get("name", "StackingEnsemble"),
             pollutant=pol,
             target_col=meta.get("target_col"),
+            model_keys=saved_keys,
         )
         ensemble.feature_names_ = meta["feature_names_"]
         ensemble.weights = meta["weights"]
         ensemble.is_fitted_ = meta["is_fitted_"]
         ensemble.oof_metrics_ = meta.get("oof_metrics", {})
 
-        # Load each base model
+        # Load each active base model
         model_classes = {
             "lightgbm": LGBMDustModel,
             "catboost": CatBoostDustModel,
@@ -837,7 +839,8 @@ class DustStackingEnsemble(BaseDustModel):
             "hist_gbr": HistGBRDustModel,
             "ebm": EBMDustModel,
         }
-        for m_key, cls_type in model_classes.items():
+        for m_key in ensemble.model_keys:
+            cls_type = model_classes[m_key]
             m_path_pol = load_dir / f"{m_key}_model_{pol}.joblib"
             m_path_std = load_dir / f"{m_key}_model.joblib"
             if m_path_pol.exists():
