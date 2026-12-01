@@ -269,13 +269,21 @@ dust-prediction-satelite/
 │       ├── maps/                   # แผนที่ Nowcast PM10 ทั้ง 4 ระดับความละเอียด
 │       ├── models/                 # ไฟล์โมเดล PM10 ทั้ง 7 ขุนพล (Septet) และ Stacking Ensemble (NNLS 7 น้ำหนัก)
 │       └── reports/                # รายงาน Benchmark ของ PM10
+├── scripts/
+│   ├── benchmark_day_night.py      # สคริปต์เทียบ Day/Night Split สำหรับ Core-4 Trees
+│   ├── benchmark_dl_day_night.py   # สคริปต์กลาง Orchestrator + Leaderboard Aggregator ของ DL 4 สถาปัตยกรรม
+│   └── dl/                         # 4 Sub-Pipelines แยกอิสระสำหรับรันบน Colab GPU
+│       ├── run_01_temporal_ir_net.py
+│       ├── run_02_tabm.py
+│       ├── run_03_itransformer.py
+│       └── run_04_tft_lite.py
 ├── src/
 │   ├── config/                     # การจัดการ Path และตัวโหลดคอนฟิก
 │   ├── data/                       # ไปป์ไลน์ดาวน์โหลดและตรวจเช็คข้อมูล (Himawari, HII, Ground Truth)
 │   ├── evaluation/                 # ระบบคำนวณเมทริกซ์ Spatial-Temporal CV และพล็อตเตอร์
 │   ├── features/                   # เอนจินสร้างกริด, Satellite Tabularizer, Directional Weather Engine
-│   └── models/                     # โมเดล 7 ขุนพล (Septet) และเอนจินเทรน Stacking Ensemble
-├── tests/                          # ชุดการทดสอบ Unit Tests และ Integration Tests (Phase 1-5 & PM10)
+│   └── models/                     # โมเดล Tree/Stacking Ensemble และโฟลเดอร์ dl/ (4 สถาปัตยกรรม PyTorch)
+├── tests/                          # ชุดการทดสอบ Unit Tests และ Integration Tests (Phase 1-5, PM10, Day/Night & DL)
 ├── requirements.txt                # รายการไลบรารีภาษา Python ที่จำเป็น
 ├── run_pipeline.py                 # สคริปต์รันไปป์ไลน์ครบวงจร Phase 1-5 (CLI Master Runner)
 └── README.md                       # เอกสารงานวิจัยและคู่มือการใช้งานระบบ
@@ -540,6 +548,50 @@ python run_pipeline.py --start-date 2024-01-01 --end-date 2026-09-30 --cadence-h
 
 ---
 
+#### 3.10 ชุดทดลอง Day / Night Split — Core-4 Trees และ Deep Learning Suite (4+1 Sub-Pipelines สำหรับ Colab GPU)
+เพื่อรองรับพลวัตบรรยากาศกลางวัน (`06:00–17:59 ICT`) และกลางคืน (`18:00–05:59 ICT`) ระบบมีชุด Benchmark แยกโมเดล **Single 24h vs Day / Night Split** บน GroupKFold (by `station_code`) + Out-of-Time 2026 (`>= 2026-01-01`) โดยมีทั้งฝั่ง **Core-4 Trees** (`scripts/benchmark_day_night.py`) และฝั่ง **Deep Learning 4 สถาปัตยกรรม (Pure PyTorch)** ที่แยกเป็น **4 Sub-Pipelines อิสระ + 1 Script กลาง**:
+
+| Pipeline ย่อย | สถาปัตยกรรม (สเปกใน `ai-docs/dl-arc/`) | อินพุต | Params (Pure Sat) | Loss ค่าเริ่มต้น (เปลี่ยนผ่าน `--loss` ได้) |
+| :--- | :--- | :---: | :---: | :---: |
+| `scripts/dl/run_01_temporal_ir_net.py` | **01. Physics-Gated Temporal IR-Net** (Dilated 1D-TCN + PLR Static Topo + Residual FiLM) | 48h Seq (`T=17`) + 8 Topo | ~316k | `tweedie` (`p=1.3`) |
+| `scripts/dl/run_02_tabm.py` | **02. TabM** (BatchEnsemble `k=32` + Piecewise-Linear Embeddings) | 2D Single-Row (`34`/`45` cols) | ~566k | `tweedie` (`p=1.3`) |
+| `scripts/dl/run_03_itransformer.py` | **03. iTransformer** (Inverted Variate-Token Pre-LN Transformer) | 48h Variate Tokens (`35` tokens) | ~466k | `tweedie` (`p=1.3`) |
+| `scripts/dl/run_04_tft_lite.py` | **04. TFT-Lite** (Static/Dynamic VSN + LSTM + Shared-Value IMHA) | 48h Seq (`T=17`) + 8 Static | ~316k | `pinball` (Non-Crossing `P10/P50/P90`) |
+
+> [!NOTE]
+> **Causal 48h Timeline & Colab Crash-Safety**:
+> - สำหรับโมเดล Sequence (`01`, `03`, `04`) ระบบจะสร้าง `CausalTimelineIndex` บนข้อมูล 24 ชม. ต่อเนื่อง **ก่อน** แยก target เป็นกลางวัน/กลางคืน เพื่อให้แถวช่วงเช้ายังคงมองเห็นสัญญาณการเย็นตัวและ inversion ย้อนหลัง 48 ชม. จากคืนก่อนหน้าได้ครบถ้วนโดยไม่มี Data Leakage
+> - ทุก Sub-Pipeline รองรับ Mixed Precision AMP (`fp16` บน T4 / `bf16` บน L4/A100) และบันทึก Checkpoint ราย Fold ลง Google Drive อัตโนมัติ (หาก Colab หลุด รันคำสั่งเดิมซ้ำจะ **Resume ต่อจาก Fold ที่เหลือทันที**)
+
+```bash
+# 1) ตรวจสอบจำนวนแถว Day/Night และ Schema ก่อนเริ่มเทรน (Dry-Run)
+!python scripts/dl/run_02_tabm.py \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --dry-run
+
+# 2) รันแยกทีละ Pipeline ย่อย (เปิดแยก Colab Tab หรือรันทีละโมเดล)
+!python scripts/dl/run_01_temporal_ir_net.py --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+!python scripts/dl/run_02_tabm.py            --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+!python scripts/dl/run_03_itransformer.py    --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+!python scripts/dl/run_04_tft_lite.py        --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+
+# 3) หรือรันผ่าน Script กลาง (เลือกบางตัว เช่น --models 01,02 หรือ --models all พร้อม --subprocess คืน VRAM ทุกโมเดล)
+!python scripts/benchmark_dl_day_night.py \
+    --models all --subprocess \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+
+# 4) รวมผลจากทุก Sub-Pipeline + เทียบกับผล Core-4 Day/Night (ถ้ามีไฟล์อยู่แล้ว) + คำนวณ DL NNLS Blend
+!python scripts/benchmark_dl_day_night.py \
+    --aggregate-only \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --pollutant pm25
+```
+
+---
+
 ### 4. คำสั่งการตรวจสอบและทดสอบระบบ (Auditing & Testing)
 
 #### 4.1 ตรวจสอบความถูกต้องของข้อมูล (Zero-Mock Verification Gate)
@@ -562,6 +614,9 @@ pytest -v tests/test_phase5.py
 
 # รันเฉพาะการทดสอบโมเดล PM10
 pytest -v tests/test_pm10.py
+
+# รันเฉพาะการทดสอบ Day/Night Core-4 และ Deep Learning Suite (4+1 Sub-Pipelines)
+pytest -v tests/test_day_night_benchmark.py tests/test_dl_day_night_pipeline.py
 ```
 
 ---
@@ -601,6 +656,8 @@ pytest -v tests/test_pm10.py
   - `ensemble_<pollutant>_2km.joblib`: ไฟล์ Stacking Ensemble พร้อมน้ำหนัก NNLS
   - `oof_predictions_<pollutant>_2km.parquet`: ผลการทำนาย Out-Of-Fold สำหรับตรวจสอบ
   - `model_metadata.json`: ข้อมูลบันทึกประวัติการเทรนและไฮเปอร์พารามิเตอร์
+  - `day_night_core4/`: โมเดล Core-4 แยก Single 24h / Day / Night พร้อม Router Manifest
+  - `day_night_dl/<arch>/`: ไฟล์ PyTorch Checkpoints ราย Fold (`fold_*.pt`), `oof_preds.parquet`, `oot_preds.parquet`, `stitched_day_night_*.parquet`, และ `day_night_dl_router_*.json` สำหรับ `DayNightDLPredictor`
 - **แผนที่ผลการพยากรณ์ (`outputs/<pollutant>/maps/`)**:
   - `nowcast_<pollutant>_500m.tif`, `nowcast_<pollutant>_1km.tif`, `2km.tif`, `3km.tif`: ไฟล์ราสเตอร์ GeoTIFF พิกัด UTM 47N
   - `nowcast_<pollutant>_<res>.parquet`: พิกัดกริดพร้อมค่าทำนายละเอียด
@@ -609,6 +666,7 @@ pytest -v tests/test_pm10.py
 - **รายงานและแผนภูมิประเมินผล (`outputs/<pollutant>/evaluation/` และ `reports/`)**:
   - กราฟ Parity Scatter Plot, Residual Analysis, AQI Confusion Matrix, Feature Importance Consensus
   - `multi_resolution_benchmark_<pollutant>.csv`: สรุปตัวชี้วัด $R^2$, MAE, RMSE, Latency เปรียบเทียบครบ 4 ขนาดกริด
+  - `reports/day_night_dl/`: รายงานแยกรายสถาปัตยกรรม (`<arch>/dl_<arch>_<pollutant>.{md,json,csv}`) และตาราง Leaderboard รวม (`dl_day_night_leaderboard_<pollutant>.{md,csv,json}`) พร้อมน้ำหนัก NNLS Blend
 
 ---
 
