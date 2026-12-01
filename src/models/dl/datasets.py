@@ -244,7 +244,7 @@ class CausalSequenceDataset(Dataset):
         seq_idx = self.lookback_indices[row]          # (T,)
         mask = self.lookback_mask[row].copy()         # (T,)
         safe_idx = np.maximum(seq_idx, 0)
-        x_dyn = self.dyn_scaled[safe_idx].copy()      # (T, C_dyn)
+        x_dyn = self.dyn_scaled[safe_idx]             # fancy indexing already returns a fresh copy (T, C_dyn)
 
         if self.training and self.step_dropout > 0.0 and mask.shape[0] > 1:
             # Randomly drop historical steps (never drop the current step T-1)

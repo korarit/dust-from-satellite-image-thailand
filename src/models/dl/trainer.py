@@ -398,6 +398,16 @@ def _safe_torch_load(path: Path) -> Dict[str, Any]:
         return torch.load(path, map_location="cpu")
 
 
+def _release_memory(device: Optional[torch.device] = None) -> None:
+    """Aggressively releases Python heap, CUDA allocator cache, and CUDA IPC handles."""
+    gc.collect()
+    use_cuda = (device is not None and device.type == "cuda") or torch.cuda.is_available()
+    if use_cuda and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+        if hasattr(torch.cuda, "ipc_collect"):
+            torch.cuda.ipc_collect()
+
+
 @torch.no_grad()
 def predict_dataloader(
     model: nn.Module,
@@ -481,6 +491,7 @@ def train_single_fold(
         train_loss_sum = 0.0
         n_batches = 0
 
+        batch = out = y = loss = None
         for batch in train_loader:
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
@@ -494,6 +505,7 @@ def train_single_fold(
                 )
 
             if not torch.isfinite(loss):
+                out = y = loss = None
                 continue
 
             if use_grad_scaler:
@@ -512,6 +524,8 @@ def train_single_fold(
             train_loss_sum += float(loss.detach().item())
             n_batches += 1
 
+        # Drop last batch autograd graph & GPU tensors BEFORE validation runs
+        batch = out = y = loss = None
         scheduler.step()
 
         # Evaluate Validation MAE in a single pass
@@ -564,6 +578,11 @@ def train_single_fold(
             break
 
     elapsed = time.perf_counter() - t0
+    # Release AdamW momentum/variance states and scheduler references immediately
+    optimizer.zero_grad(set_to_none=True)
+    del optimizer, scheduler, scaler
+    model.cpu()
+    _release_memory(device)
     return best_state, best_val_mae, best_epoch, elapsed
 
 
@@ -709,12 +728,52 @@ def _train_regime_cv(
     n_params = 0
 
     pin_mem = device.type == "cuda"
+    # Tabular datasets are already in-RAM tensors: num_workers=0 avoids Colab fork CoW spikes & /dev/shm pressure.
+    # Validation/OOT loaders also use 0 workers so we never keep overlapping worker pools alive simultaneously.
+    train_workers = 0 if input_mode == "tabular" else int(num_workers)
+    eval_workers = 0
+
+    # Pre-extract raw tabular arrays ONCE per regime instead of copying inside every fold
+    X_cont_all: Optional[np.ndarray] = None
+    X_bin_all: Optional[np.ndarray] = None
+    y_all_tab: Optional[np.ndarray] = None
+    X_cont_te_raw: Optional[np.ndarray] = None
+    X_bin_te_raw: Optional[np.ndarray] = None
+    y_te_tab: Optional[np.ndarray] = None
+    if input_mode == "tabular":
+        cont_cols = roles["continuous_cols"]
+        bin_cols = roles["binary_cols"]
+        X_cont_all = tr_regime_df[cont_cols].to_numpy(dtype=np.float32)
+        X_bin_all = (
+            np.clip(
+                np.nan_to_num(tr_regime_df[bin_cols].to_numpy(dtype=np.float32), nan=0.0),
+                0.0,
+                1.0,
+            )
+            if bin_cols
+            else np.zeros((n_tr_regime, 0), dtype=np.float32)
+        )
+        y_all_tab = tr_regime_df[target_col].to_numpy(dtype=np.float32)
+        if n_te_regime > 0:
+            X_cont_te_raw = te_regime_df[cont_cols].to_numpy(dtype=np.float32)
+            X_bin_te_raw = (
+                np.clip(
+                    np.nan_to_num(te_regime_df[bin_cols].to_numpy(dtype=np.float32), nan=0.0),
+                    0.0,
+                    1.0,
+                )
+                if bin_cols
+                else np.zeros((n_te_regime, 0), dtype=np.float32)
+            )
+            y_te_tab = te_regime_df[target_col].to_numpy(dtype=np.float32)
 
     for fold_idx, (f_tr_local, f_val_local) in enumerate(splits):
         ckpt_path = save_dir / f"fold_{fold_idx}.pt"
         log_prefix = f"  [{arch_key}|{regime_name}|F{fold_idx + 1}/{len(splits)}]"
 
         if resume and ckpt_path.exists():
+            ckpt = None
+            resumed_ok = False
             try:
                 ckpt = _safe_torch_load(ckpt_path)
                 if (
@@ -734,14 +793,16 @@ def _train_regime_cv(
                             oot_fold_aux.setdefault(ak, []).append(np.asarray(av, dtype=np.float32))
                     n_params = int(ckpt.get("n_params", n_params))
                     f_sec = float(ckpt.get("fit_seconds", 0.0))
+                    best_ep = int(ckpt.get("best_epoch", 0))
+                    best_vmae = float(ckpt.get("best_val_mae", float("nan")))
                     total_fit_sec += f_sec
                     fold_records.append({
                         "arch": arch_key,
                         "regime": regime_name,
                         "fold": fold_idx,
                         "n_params": n_params,
-                        "best_epoch": int(ckpt.get("best_epoch", 0)),
-                        "val_mae": float(ckpt.get("best_val_mae", float("nan"))),
+                        "best_epoch": best_ep,
+                        "val_mae": best_vmae,
                         "fit_seconds": round(f_sec, 1),
                         "resumed": True,
                     })
@@ -749,274 +810,292 @@ def _train_regime_cv(
                         "%s ♻ Resumed from %s (val_mae=%.3f, ep=%d)",
                         log_prefix,
                         ckpt_path.name,
-                        ckpt.get("best_val_mae", float("nan")),
-                        ckpt.get("best_epoch", 0),
+                        best_vmae,
+                        best_ep,
                     )
-                    continue
+                    resumed_ok = True
             except Exception as exc:
                 logger.warning("%s Could not resume %s (%s); retraining fold.", log_prefix, ckpt_path.name, exc)
+            finally:
+                del ckpt
+            if resumed_ok:
+                continue
 
         set_deterministic_seed(seed + fold_idx * 101)
 
-        if input_mode == "tabular":
-            cont_cols = roles["continuous_cols"]
-            bin_cols = roles["binary_cols"]
+        # Initialize fold-scoped handles so finally block can always free everything cleanly
+        tr_dyn_s = tr_stat_s = oot_dyn_s = oot_stat_s = None
+        X_cont_tr = X_cont_va = X_cont_te = None
+        train_ds = val_ds = oot_ds = None
+        train_loader = val_loader = oot_loader = None
+        model = best_state = ckpt_payload = None
 
-            X_cont_all = tr_regime_df[cont_cols].to_numpy(dtype=np.float32)
-            X_bin_all = (
-                tr_regime_df[bin_cols].to_numpy(dtype=np.float32)
-                if bin_cols
-                else np.zeros((n_tr_regime, 0), dtype=np.float32)
-            )
-            y_all = tr_regime_df[target_col].to_numpy(dtype=np.float32)
+        try:
+            if input_mode == "tabular":
+                assert X_cont_all is not None and X_bin_all is not None and y_all_tab is not None
+                cont_cols = roles["continuous_cols"]
 
-            # Fit scaler + PLE bin edges STRICTLY on training fold
-            cont_scaler = FoldFeatureScaler.fit(X_cont_all[f_tr_local], cont_cols)
-            X_cont_tr = cont_scaler.transform(X_cont_all[f_tr_local])
-            X_cont_va = cont_scaler.transform(X_cont_all[f_val_local])
-            ple_edges = compute_ple_bin_edges(X_cont_tr, n_bins=24)
+                # Fit scaler + PLE bin edges STRICTLY on training fold
+                cont_scaler = FoldFeatureScaler.fit(X_cont_all[f_tr_local], cont_cols)
+                X_cont_tr = cont_scaler.transform(X_cont_all[f_tr_local])
+                X_cont_va = cont_scaler.transform(X_cont_all[f_val_local])
+                ple_edges = compute_ple_bin_edges(X_cont_tr, n_bins=24)
 
-            X_bin_tr = np.clip(np.nan_to_num(X_bin_all[f_tr_local], nan=0.0), 0.0, 1.0)
-            X_bin_va = np.clip(np.nan_to_num(X_bin_all[f_val_local], nan=0.0), 0.0, 1.0)
+                train_ds = TabularDustDataset(X_cont_tr, X_bin_all[f_tr_local], y_all_tab[f_tr_local])
+                val_ds = TabularDustDataset(X_cont_va, X_bin_all[f_val_local], y_all_tab[f_val_local])
 
-            train_ds = TabularDustDataset(X_cont_tr, X_bin_tr, y_all[f_tr_local])
-            val_ds = TabularDustDataset(X_cont_va, X_bin_va, y_all[f_val_local])
+                if n_te_regime > 0:
+                    assert X_cont_te_raw is not None and X_bin_te_raw is not None and y_te_tab is not None
+                    X_cont_te = cont_scaler.transform(X_cont_te_raw)
+                    oot_ds = TabularDustDataset(X_cont_te, X_bin_te_raw, y_te_tab)
+                else:
+                    oot_ds = None
 
-            if n_te_regime > 0:
-                X_cont_te = cont_scaler.transform(te_regime_df[cont_cols].to_numpy(dtype=np.float32))
-                X_bin_te = (
-                    np.clip(
-                        np.nan_to_num(te_regime_df[bin_cols].to_numpy(dtype=np.float32), nan=0.0),
-                        0.0,
-                        1.0,
-                    )
-                    if bin_cols
-                    else np.zeros((n_te_regime, 0), dtype=np.float32)
+                model_kwargs = get_arch_model_kwargs(
+                    arch_key=arch_key,
+                    roles=roles,
+                    loss_name=loss_name,
+                    seq_len=1,
+                    size_preset=size_preset,
+                    ple_bin_edges=ple_edges,
+                    quantiles=quantiles,
                 )
-                y_te_dummy = te_regime_df[target_col].to_numpy(dtype=np.float32)
-                oot_ds: Optional[Any] = TabularDustDataset(X_cont_te, X_bin_te, y_te_dummy)
+                scaler_state = {"cont_scaler": cont_scaler.state_dict()}
+
             else:
-                oot_ds = None
+                assert train_timeline is not None and oot_timeline_pack is not None
+                oot_timeline, oot_orig_pos_all = oot_timeline_pack
 
-            model_kwargs = get_arch_model_kwargs(
-                arch_key=arch_key,
-                roles=roles,
-                loss_name=loss_name,
-                seq_len=1,
-                size_preset=size_preset,
-                ple_bin_edges=ple_edges,
-                quantiles=quantiles,
-            )
-            scaler_state = {"cont_scaler": cont_scaler.state_dict()}
+                # Zero-leakage scaler fit: use ONLY training-fold stations within train_df_24h (< split_date)
+                tr_station_set = set(groups_regime[f_tr_local].tolist())
+                scaler_fit_orig_pos = np.flatnonzero(
+                    np.isin(groups_all_tr, list(tr_station_set))
+                )
+                scaler_fit_tl_pos = train_timeline.map_orig_positions_to_timeline(scaler_fit_orig_pos)
 
-        else:
-            assert train_timeline is not None and oot_timeline_pack is not None
-            oot_timeline, oot_orig_pos_all = oot_timeline_pack
+                dyn_scaler = FoldFeatureScaler.fit(
+                    train_timeline.dyn_raw[scaler_fit_tl_pos], roles["dynamic_cols"]
+                )
+                stat_scaler = (
+                    FoldFeatureScaler.fit(train_timeline.stat_raw[scaler_fit_tl_pos], roles["static_cols"])
+                    if roles["static_cols"]
+                    else None
+                )
 
-            # Zero-leakage scaler fit: use ONLY training-fold stations within train_df_24h (< split_date)
-            tr_station_set = set(groups_regime[f_tr_local].tolist())
-            scaler_fit_orig_pos = np.flatnonzero(
-                np.isin(groups_all_tr, list(tr_station_set))
-            )
-            scaler_fit_tl_pos = train_timeline.map_orig_positions_to_timeline(scaler_fit_orig_pos)
+                tr_dyn_s, tr_stat_s = build_scaled_timeline_arrays(train_timeline, dyn_scaler, stat_scaler)
 
-            dyn_scaler = FoldFeatureScaler.fit(
-                train_timeline.dyn_raw[scaler_fit_tl_pos], roles["dynamic_cols"]
-            )
-            stat_scaler = (
-                FoldFeatureScaler.fit(train_timeline.stat_raw[scaler_fit_tl_pos], roles["static_cols"])
-                if roles["static_cols"]
-                else None
-            )
+                tr_tl_idx = train_timeline.map_orig_positions_to_timeline(tr_regime_pos[f_tr_local])
+                va_tl_idx = train_timeline.map_orig_positions_to_timeline(tr_regime_pos[f_val_local])
 
-            tr_dyn_s, tr_stat_s = build_scaled_timeline_arrays(train_timeline, dyn_scaler, stat_scaler)
-
-            tr_tl_idx = train_timeline.map_orig_positions_to_timeline(tr_regime_pos[f_tr_local])
-            va_tl_idx = train_timeline.map_orig_positions_to_timeline(tr_regime_pos[f_val_local])
-
-            train_ds = CausalSequenceDataset(
-                dyn_scaled=tr_dyn_s,
-                stat_scaled=tr_stat_s,
-                lookback_indices=train_timeline.lookback_indices,
-                lookback_mask=train_timeline.lookback_mask,
-                targets=train_timeline.targets,
-                sample_timeline_indices=tr_tl_idx,
-                step_dropout=step_dropout,
-                training=True,
-            )
-            val_ds = CausalSequenceDataset(
-                dyn_scaled=tr_dyn_s,
-                stat_scaled=tr_stat_s,
-                lookback_indices=train_timeline.lookback_indices,
-                lookback_mask=train_timeline.lookback_mask,
-                targets=train_timeline.targets,
-                sample_timeline_indices=va_tl_idx,
-                step_dropout=0.0,
-                training=False,
-            )
-
-            if n_te_regime > 0:
-                oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_timeline, dyn_scaler, stat_scaler)
-                oot_target_concat_pos = oot_orig_pos_all[te_regime_pos]
-                oot_tl_idx = oot_timeline.map_orig_positions_to_timeline(oot_target_concat_pos)
-                oot_ds = CausalSequenceDataset(
-                    dyn_scaled=oot_dyn_s,
-                    stat_scaled=oot_stat_s,
-                    lookback_indices=oot_timeline.lookback_indices,
-                    lookback_mask=oot_timeline.lookback_mask,
-                    targets=oot_timeline.targets,
-                    sample_timeline_indices=oot_tl_idx,
+                train_ds = CausalSequenceDataset(
+                    dyn_scaled=tr_dyn_s,
+                    stat_scaled=tr_stat_s,
+                    lookback_indices=train_timeline.lookback_indices,
+                    lookback_mask=train_timeline.lookback_mask,
+                    targets=train_timeline.targets,
+                    sample_timeline_indices=tr_tl_idx,
+                    step_dropout=step_dropout,
+                    training=True,
+                )
+                val_ds = CausalSequenceDataset(
+                    dyn_scaled=tr_dyn_s,
+                    stat_scaled=tr_stat_s,
+                    lookback_indices=train_timeline.lookback_indices,
+                    lookback_mask=train_timeline.lookback_mask,
+                    targets=train_timeline.targets,
+                    sample_timeline_indices=va_tl_idx,
                     step_dropout=0.0,
                     training=False,
                 )
-            else:
-                oot_ds = None
 
-            model_kwargs = get_arch_model_kwargs(
-                arch_key=arch_key,
-                roles=roles,
-                loss_name=loss_name,
-                seq_len=seq_len,
-                size_preset=size_preset,
-                quantiles=quantiles,
-            )
-            scaler_state = {
-                "dyn_scaler": dyn_scaler.state_dict(),
-                "stat_scaler": stat_scaler.state_dict() if stat_scaler is not None else None,
-            }
+                if n_te_regime > 0:
+                    oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_timeline, dyn_scaler, stat_scaler)
+                    oot_target_concat_pos = oot_orig_pos_all[te_regime_pos]
+                    oot_tl_idx = oot_timeline.map_orig_positions_to_timeline(oot_target_concat_pos)
+                    oot_ds = CausalSequenceDataset(
+                        dyn_scaled=oot_dyn_s,
+                        stat_scaled=oot_stat_s,
+                        lookback_indices=oot_timeline.lookback_indices,
+                        lookback_mask=oot_timeline.lookback_mask,
+                        targets=oot_timeline.targets,
+                        sample_timeline_indices=oot_tl_idx,
+                        step_dropout=0.0,
+                        training=False,
+                    )
+                else:
+                    oot_ds = None
 
-        eff_bs = min(batch_size, max(8, len(train_ds)))
-        train_loader = DataLoader(
-            train_ds,
-            batch_size=eff_bs,
-            shuffle=True,
-            drop_last=False,
-            num_workers=num_workers,
-            pin_memory=pin_mem,
-        )
-        val_loader = DataLoader(
-            val_ds,
-            batch_size=max(eff_bs, 256),
-            shuffle=False,
-            num_workers=num_workers,
-            pin_memory=pin_mem,
-        )
+                model_kwargs = get_arch_model_kwargs(
+                    arch_key=arch_key,
+                    roles=roles,
+                    loss_name=loss_name,
+                    seq_len=seq_len,
+                    size_preset=size_preset,
+                    quantiles=quantiles,
+                )
+                scaler_state = {
+                    "dyn_scaler": dyn_scaler.state_dict(),
+                    "stat_scaler": stat_scaler.state_dict() if stat_scaler is not None else None,
+                }
 
-        model = build_dl_model(arch_key, model_kwargs)
-        n_params = count_parameters(model)
-        if fold_idx == 0:
-            logger.info(
-                "%s Model built: %s params (%.2f MB fp32) | loss=%s | device=%s | amp=%s",
-                log_prefix,
-                f"{n_params:,}",
-                n_params * 4 / (1024 * 1024),
-                loss_name,
-                device,
-                str(amp_dtype) if amp_dtype is not None else "off",
-            )
-
-        best_state, best_val_mae, best_epoch, fit_sec = train_single_fold(
-            model=model,
-            train_loader=train_loader,
-            val_loader=val_loader,
-            input_mode=input_mode,
-            device=device,
-            amp_dtype=amp_dtype,
-            loss_name=loss_name,
-            tweedie_p=tweedie_p,
-            quantiles=quantiles,
-            epochs=epochs,
-            lr=lr,
-            weight_decay=weight_decay,
-            patience=patience,
-            grad_clip=grad_clip,
-            log_prefix=log_prefix,
-        )
-
-        # Reload best weights for OOF and OOT prediction
-        model.load_state_dict(best_state)
-        model.to(device)
-        val_p, val_aux_d = predict_dataloader(
-            model,
-            val_loader,
-            input_mode=input_mode,
-            device=device,
-            amp_dtype=amp_dtype,
-            loss_name=loss_name,
-            quantiles=quantiles,
-        )
-        oof_preds[f_val_local] = val_p
-        for ak, av in val_aux_d.items():
-            arr = oof_aux.setdefault(ak, np.full(n_tr_regime, np.nan, dtype=np.float32))
-            arr[f_val_local] = av
-
-        if oot_ds is not None:
-            oot_loader = DataLoader(
-                oot_ds,
-                batch_size=max(eff_bs, 256),
-                shuffle=False,
-                num_workers=num_workers,
+            eff_bs = min(batch_size, max(8, len(train_ds)))
+            train_loader = DataLoader(
+                train_ds,
+                batch_size=eff_bs,
+                shuffle=True,
+                drop_last=False,
+                num_workers=train_workers,
                 pin_memory=pin_mem,
             )
-            oot_p, oot_aux_d = predict_dataloader(
+            val_loader = DataLoader(
+                val_ds,
+                batch_size=max(eff_bs, 256),
+                shuffle=False,
+                num_workers=eval_workers,
+                pin_memory=pin_mem,
+            )
+
+            model = build_dl_model(arch_key, model_kwargs)
+            n_params = count_parameters(model)
+            if fold_idx == 0:
+                logger.info(
+                    "%s Model built: %s params (%.2f MB fp32) | loss=%s | device=%s | amp=%s",
+                    log_prefix,
+                    f"{n_params:,}",
+                    n_params * 4 / (1024 * 1024),
+                    loss_name,
+                    device,
+                    str(amp_dtype) if amp_dtype is not None else "off",
+                )
+
+            best_state, best_val_mae, best_epoch, fit_sec = train_single_fold(
+                model=model,
+                train_loader=train_loader,
+                val_loader=val_loader,
+                input_mode=input_mode,
+                device=device,
+                amp_dtype=amp_dtype,
+                loss_name=loss_name,
+                tweedie_p=tweedie_p,
+                quantiles=quantiles,
+                epochs=epochs,
+                lr=lr,
+                weight_decay=weight_decay,
+                patience=patience,
+                grad_clip=grad_clip,
+                log_prefix=log_prefix,
+            )
+
+            # Release training loader & dataset before final OOF/OOT inference
+            train_loader = None
+            train_ds = None
+
+            # Reload best weights for OOF and OOT prediction
+            model.load_state_dict(best_state)
+            model.to(device)
+            val_p, val_aux_d = predict_dataloader(
                 model,
-                oot_loader,
+                val_loader,
                 input_mode=input_mode,
                 device=device,
                 amp_dtype=amp_dtype,
                 loss_name=loss_name,
                 quantiles=quantiles,
             )
-            oot_fold_preds.append(oot_p)
-            for ak, av in oot_aux_d.items():
-                oot_fold_aux.setdefault(ak, []).append(av)
-        else:
-            oot_p = np.array([], dtype=np.float32)
-            oot_aux_d = {}
+            oof_preds[f_val_local] = val_p
+            for ak, av in val_aux_d.items():
+                arr = oof_aux.setdefault(ak, np.full(n_tr_regime, np.nan, dtype=np.float32))
+                arr[f_val_local] = av
 
-        # Crash-safe fold checkpoint write
-        ckpt_payload = {
-            "arch_key": arch_key,
-            "regime": regime_name,
-            "fold": fold_idx,
-            "input_mode": input_mode,
-            "loss_name": loss_name,
-            "tweedie_p": float(tweedie_p),
-            "quantiles": list(quantiles),
-            "seq_len": int(seq_len),
-            "cadence_hours": float(cadence_hours),
-            "feature_cols": list(feature_cols),
-            "roles": roles,
-            "model_kwargs": model_kwargs,
-            "model_state_dict": best_state,
-            "scalers": scaler_state,
-            "n_params": n_params,
-            "best_val_mae": float(best_val_mae),
-            "best_epoch": int(best_epoch),
-            "fit_seconds": float(fit_sec),
-            "val_indices": f_val_local.tolist(),
-            "val_preds": val_p.tolist(),
-            "val_aux": {k: v.tolist() for k, v in val_aux_d.items()},
-            "oot_preds": oot_p.tolist(),
-            "oot_aux": {k: v.tolist() for k, v in oot_aux_d.items()},
-        }
-        torch.save(ckpt_payload, ckpt_path)
-        total_fit_sec += fit_sec
-        fold_records.append({
-            "arch": arch_key,
-            "regime": regime_name,
-            "fold": fold_idx,
-            "n_params": n_params,
-            "best_epoch": best_epoch,
-            "val_mae": round(float(best_val_mae), 4),
-            "fit_seconds": round(float(fit_sec), 1),
-            "resumed": False,
-        })
+            val_loader = None
+            val_ds = None
 
-        del model, train_loader, val_loader, train_ds, val_ds, best_state
-        if device.type == "cuda":
-            torch.cuda.empty_cache()
-        gc.collect()
+            if oot_ds is not None:
+                oot_loader = DataLoader(
+                    oot_ds,
+                    batch_size=max(eff_bs, 256),
+                    shuffle=False,
+                    num_workers=eval_workers,
+                    pin_memory=pin_mem,
+                )
+                oot_p, oot_aux_d = predict_dataloader(
+                    model,
+                    oot_loader,
+                    input_mode=input_mode,
+                    device=device,
+                    amp_dtype=amp_dtype,
+                    loss_name=loss_name,
+                    quantiles=quantiles,
+                )
+                oot_fold_preds.append(oot_p)
+                for ak, av in oot_aux_d.items():
+                    oot_fold_aux.setdefault(ak, []).append(av)
+            else:
+                oot_p = np.array([], dtype=np.float32)
+                oot_aux_d = {}
+
+            # Crash-safe fold checkpoint write
+            ckpt_payload = {
+                "arch_key": arch_key,
+                "regime": regime_name,
+                "fold": fold_idx,
+                "input_mode": input_mode,
+                "loss_name": loss_name,
+                "tweedie_p": float(tweedie_p),
+                "quantiles": list(quantiles),
+                "seq_len": int(seq_len),
+                "cadence_hours": float(cadence_hours),
+                "feature_cols": list(feature_cols),
+                "roles": roles,
+                "model_kwargs": model_kwargs,
+                "model_state_dict": best_state,
+                "scalers": scaler_state,
+                "n_params": n_params,
+                "best_val_mae": float(best_val_mae),
+                "best_epoch": int(best_epoch),
+                "fit_seconds": float(fit_sec),
+                "val_indices": f_val_local.tolist(),
+                "val_preds": val_p.tolist(),
+                "val_aux": {k: v.tolist() for k, v in val_aux_d.items()},
+                "oot_preds": oot_p.tolist(),
+                "oot_aux": {k: v.tolist() for k, v in oot_aux_d.items()},
+            }
+            torch.save(ckpt_payload, ckpt_path)
+            total_fit_sec += fit_sec
+            fold_records.append({
+                "arch": arch_key,
+                "regime": regime_name,
+                "fold": fold_idx,
+                "n_params": n_params,
+                "best_epoch": best_epoch,
+                "val_mae": round(float(best_val_mae), 4),
+                "fit_seconds": round(float(fit_sec), 1),
+                "resumed": False,
+            })
+        finally:
+            if model is not None:
+                model.cpu()
+            del (
+                model,
+                train_loader,
+                val_loader,
+                oot_loader,
+                train_ds,
+                val_ds,
+                oot_ds,
+                best_state,
+                ckpt_payload,
+                tr_dyn_s,
+                tr_stat_s,
+                oot_dyn_s,
+                oot_stat_s,
+                X_cont_tr,
+                X_cont_va,
+                X_cont_te,
+            )
+            _release_memory(device)
+
+    del X_cont_all, X_bin_all, y_all_tab, X_cont_te_raw, X_bin_te_raw, y_te_tab
 
     # Aggregate K-fold OOT predictions (mean across CV folds)
     if oot_fold_preds:
@@ -1033,6 +1112,9 @@ def _train_regime_cv(
     _save_prediction_parquet(save_dir / "oof_preds.parquet", tr_regime_df, target_col, oof_preds, oof_aux)
     if n_te_regime > 0:
         _save_prediction_parquet(save_dir / "oot_preds.parquet", te_regime_df, target_col, oot_preds, oot_aux)
+
+    del tr_regime_df, te_regime_df, oot_fold_preds, oot_fold_aux
+    _release_memory(device)
 
     # Save regime manifest for DayNightDLPredictor
     regime_meta = {
@@ -1177,56 +1259,67 @@ class DayNightDLPredictor:
             )
 
         fold_preds: List[np.ndarray] = []
-        for ckpt_file in manifest["fold_checkpoints"]:
-            ckpt = _safe_torch_load(Path(ckpt_file))
-            model = build_dl_model(arch_key, ckpt["model_kwargs"])
-            model.load_state_dict(ckpt["model_state_dict"])
-            model.to(self.device)
+        try:
+            for ckpt_file in manifest["fold_checkpoints"]:
+                ckpt = model = ds = loader = None
+                dyn_s = stat_s = X_cont = X_bin = None
+                try:
+                    ckpt = _safe_torch_load(Path(ckpt_file))
+                    model = build_dl_model(arch_key, ckpt["model_kwargs"])
+                    model.load_state_dict(ckpt["model_state_dict"])
+                    model.to(self.device)
 
-            if input_mode == "tabular":
-                sub_df = df_full_24h.iloc[target_pos]
-                cont_scaler = FoldFeatureScaler.from_state_dict(ckpt["scalers"]["cont_scaler"])
-                X_cont = cont_scaler.transform(sub_df[roles["continuous_cols"]].to_numpy(dtype=np.float32))
-                X_bin = (
-                    np.clip(
-                        np.nan_to_num(sub_df[roles["binary_cols"]].to_numpy(dtype=np.float32), nan=0.0),
-                        0.0,
-                        1.0,
+                    if input_mode == "tabular":
+                        sub_df = df_full_24h.iloc[target_pos]
+                        cont_scaler = FoldFeatureScaler.from_state_dict(ckpt["scalers"]["cont_scaler"])
+                        X_cont = cont_scaler.transform(sub_df[roles["continuous_cols"]].to_numpy(dtype=np.float32))
+                        X_bin = (
+                            np.clip(
+                                np.nan_to_num(sub_df[roles["binary_cols"]].to_numpy(dtype=np.float32), nan=0.0),
+                                0.0,
+                                1.0,
+                            )
+                            if roles["binary_cols"]
+                            else np.zeros((len(target_pos), 0), dtype=np.float32)
+                        )
+                        ds = TabularDustDataset(X_cont, X_bin, np.zeros(len(target_pos), dtype=np.float32))
+                    else:
+                        assert tl is not None
+                        dyn_scaler = FoldFeatureScaler.from_state_dict(ckpt["scalers"]["dyn_scaler"])
+                        stat_sc_state = ckpt["scalers"].get("stat_scaler")
+                        stat_scaler = FoldFeatureScaler.from_state_dict(stat_sc_state) if stat_sc_state else None
+                        dyn_s, stat_s = build_scaled_timeline_arrays(tl, dyn_scaler, stat_scaler)
+                        tl_idx = tl.map_orig_positions_to_timeline(target_pos)
+                        ds = CausalSequenceDataset(
+                            dyn_scaled=dyn_s,
+                            stat_scaled=stat_s,
+                            lookback_indices=tl.lookback_indices,
+                            lookback_mask=tl.lookback_mask,
+                            targets=np.zeros(len(df_full_24h), dtype=np.float32),
+                            sample_timeline_indices=tl_idx,
+                            step_dropout=0.0,
+                            training=False,
+                        )
+
+                    loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=0)
+                    p_arr, _ = predict_dataloader(
+                        model,
+                        loader,
+                        input_mode=input_mode,
+                        device=self.device,
+                        amp_dtype=self.amp_dtype,
+                        loss_name=loss_name,
+                        quantiles=quantiles,
                     )
-                    if roles["binary_cols"]
-                    else np.zeros((len(target_pos), 0), dtype=np.float32)
-                )
-                ds: Any = TabularDustDataset(X_cont, X_bin, np.zeros(len(target_pos), dtype=np.float32))
-            else:
-                assert tl is not None
-                dyn_scaler = FoldFeatureScaler.from_state_dict(ckpt["scalers"]["dyn_scaler"])
-                stat_sc_state = ckpt["scalers"].get("stat_scaler")
-                stat_scaler = FoldFeatureScaler.from_state_dict(stat_sc_state) if stat_sc_state else None
-                dyn_s, stat_s = build_scaled_timeline_arrays(tl, dyn_scaler, stat_scaler)
-                tl_idx = tl.map_orig_positions_to_timeline(target_pos)
-                ds = CausalSequenceDataset(
-                    dyn_scaled=dyn_s,
-                    stat_scaled=stat_s,
-                    lookback_indices=tl.lookback_indices,
-                    lookback_mask=tl.lookback_mask,
-                    targets=np.zeros(len(df_full_24h), dtype=np.float32),
-                    sample_timeline_indices=tl_idx,
-                    step_dropout=0.0,
-                    training=False,
-                )
-
-            loader = DataLoader(ds, batch_size=batch_size, shuffle=False)
-            p_arr, _ = predict_dataloader(
-                model,
-                loader,
-                input_mode=input_mode,
-                device=self.device,
-                amp_dtype=self.amp_dtype,
-                loss_name=loss_name,
-                quantiles=quantiles,
-            )
-            fold_preds.append(p_arr)
-            del model
+                    fold_preds.append(p_arr)
+                finally:
+                    if model is not None:
+                        model.cpu()
+                    del model, ckpt, loader, ds, dyn_s, stat_s, X_cont, X_bin
+                    _release_memory(self.device)
+        finally:
+            del tl
+            _release_memory(self.device)
 
         return np.maximum(np.mean(np.stack(fold_preds, axis=0), axis=0), 0.0).astype(np.float64)
 
@@ -1432,7 +1525,27 @@ def run_dl_arch_benchmark(
     logger.info("  • Reports Dir  : %s", reports_out)
     logger.info("=" * 84)
 
-    df = pd.read_parquet(matrix_path)
+    # Load ONLY required columns from Parquet to reduce RAM footprint by ~30-40% on Colab
+    needed_cols = {
+        target_col,
+        "station_code",
+        "grid_id",
+        "provider",
+        "source",
+        "timestamp",
+        "timestamp_utc",
+    }
+    for fs_name in feature_sets:
+        needed_cols.update(FEATURE_SET_MAP[fs_name])
+    try:
+        import pyarrow.parquet as pq
+
+        avail_cols = set(pq.ParquetFile(matrix_path).schema_arrow.names)
+        read_cols = [c for c in sorted(needed_cols) if c in avail_cols]
+        df = pd.read_parquet(matrix_path, columns=read_cols if read_cols else None)
+    except Exception:
+        df = pd.read_parquet(matrix_path)
+
     if target_col not in df.columns:
         raise ValueError(f"Target column '{target_col}' not found in {matrix_path}.")
     df = df.dropna(subset=[target_col]).copy().reset_index(drop=True)
@@ -1442,8 +1555,8 @@ def run_dl_arch_benchmark(
     split_ts = pd.to_datetime(split_date, utc=True)
     train_all = df[ts_utc < split_ts].copy().reset_index(drop=True)
     test_all = df[ts_utc >= split_ts].copy().reset_index(drop=True)
-    del df
-    gc.collect()
+    del df, ts_utc
+    _release_memory(torch_device)
 
     payload: Dict[str, Any] = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -1634,6 +1747,7 @@ def run_dl_arch_benchmark(
                 oof_day_m = compute_full_slice_metrics(y_tr_all[tr_day_mask], oof_p[tr_day_mask], pollutant=pol)
                 oof_night_m = compute_full_slice_metrics(y_tr_all[~tr_day_mask], oof_p[~tr_day_mask], pollutant=pol)
 
+                oot_p = None
                 if not te_p.empty:
                     oot_p = res_24h["oot_preds"]
                     oot_all_m = compute_full_slice_metrics(y_te_all, oot_p, pollutant=pol)
@@ -1683,12 +1797,17 @@ def run_dl_arch_benchmark(
                     oof_all_m["mae"], oof_all_m["r2"], oot_all_m["mae"], oot_all_m["r2"],
                     oot_day_m["mae"], oot_night_m["mae"],
                 )
+                # Free Single-24h arrays immediately before training Day & Night regimes
+                del res_24h, oof_p, oot_p
+                _release_memory(torch_device)
 
             # ------------------------------------------------------------------
             # B. Day Model (06:00-17:59 local) + Night Model (18:00-05:59 local)
             # ------------------------------------------------------------------
             if int(tr_day_mask.sum()) < 4 or int((~tr_day_mask).sum()) < 4:
                 logger.warning("[%s | %s] Insufficient Day or Night rows; skipping split.", fs_name, prov)
+                del common_kwargs, shared_train_tl, shared_oot_pack, tr_p, te_p, y_tr_all, y_te_all
+                _release_memory(torch_device)
                 continue
 
             d_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_day_{pol}"
@@ -1755,6 +1874,7 @@ def run_dl_arch_benchmark(
             sp_oof_night = compute_full_slice_metrics(y_tr_all[~tr_day_mask], res_night["oof_preds"], pollutant=pol)
 
             # Stitch Day + Night OOT predictions
+            stitched_oot = None
             if not te_p.empty:
                 stitched_oot = np.full(len(te_p), np.nan, dtype=np.float32)
                 if np.any(te_day_mask):
@@ -1887,8 +2007,26 @@ def run_dl_arch_benchmark(
             # Crash-safe incremental report write after every combo
             write_arch_reports(reports_out, key, pol, payload, comparison_rows, all_fold_rows)
 
-            del shared_train_tl, shared_oot_pack
-            gc.collect()
+            # Explicitly release ALL combo-level references (including common_kwargs!)
+            del (
+                common_kwargs,
+                shared_train_tl,
+                shared_oot_pack,
+                res_day,
+                res_night,
+                stitched_oof,
+                stitched_oot,
+                tr_p,
+                te_p,
+                y_tr_all,
+                y_te_all,
+                tr_day_mask,
+                te_day_mask,
+            )
+            _release_memory(torch_device)
+
+    del train_all, test_all
+    _release_memory(torch_device)
 
     written = write_arch_reports(reports_out, key, pol, payload, comparison_rows, all_fold_rows)
     logger.info("\n" + "=" * 84)

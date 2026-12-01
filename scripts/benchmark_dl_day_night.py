@@ -522,8 +522,14 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         "--subprocess",
         dest="use_subprocess",
         action="store_true",
-        default=False,
-        help="Run each sub-pipeline in an isolated child Python process (full GPU/RAM reclamation between models)",
+        default=None,
+        help="Run each sub-pipeline in an isolated child Python process (default automatically enabled when running >1 model)",
+    )
+    p.add_argument(
+        "--in-process",
+        dest="use_subprocess",
+        action="store_false",
+        help="Force running selected sub-pipelines inside the current Python process instead of isolated subprocesses",
     )
     p.add_argument(
         "--continue-on-error",
@@ -549,10 +555,14 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     providers = [x.strip() for x in args.providers.split(",") if x.strip()]
     feature_sets = [x.strip() for x in args.feature_sets.split(",") if x.strip()]
 
+    # Automatically isolate each architecture in its own subprocess when running >1 model
+    # so the OS reclaims 100% of CUDA allocator cache and glibc heap between architectures.
+    eff_subprocess = args.use_subprocess if args.use_subprocess is not None else (len(selected_models) > 1)
+
     logger.info("=" * 84)
     logger.info("🚀 CENTRAL DL DAY/NIGHT SUITE (%s) | Selected (%d): %s",
                 args.pollutant.upper(), len(selected_models), ", ".join(selected_models))
-    logger.info("  • Mode: %s", "isolated subprocesses" if args.use_subprocess else "in-process sequential")
+    logger.info("  • Mode: %s", "isolated subprocesses (full RAM/VRAM reclaim)" if eff_subprocess else "in-process")
     logger.info("=" * 84)
 
     failures: Dict[str, str] = {}
@@ -562,7 +572,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         logger.info("▶ SUB-PIPELINE [%d/%d]: %s (%s)", idx, len(selected_models), arch_key, spec.display_name)
         logger.info("#" * 84)
         try:
-            if args.use_subprocess:
+            if eff_subprocess:
                 cmd = _build_subprocess_cmd(arch_key, args)
                 logger.info("  Executing: %s", " ".join(cmd))
                 subprocess.run(cmd, check=True)
@@ -604,9 +614,11 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
             if not args.continue_on_error:
                 raise
         finally:
+            gc.collect()
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
-            gc.collect()
+                if hasattr(torch.cuda, "ipc_collect"):
+                    torch.cuda.ipc_collect()
 
     leaderboard = aggregate_dl_leaderboard(pollutant=args.pollutant)
     leaderboard["failures"] = failures
