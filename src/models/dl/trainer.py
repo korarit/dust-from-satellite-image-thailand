@@ -24,6 +24,7 @@ import gc
 import json
 import logging
 import math
+import multiprocessing as mp
 import os
 import sys
 import time
@@ -406,6 +407,38 @@ def _release_memory(device: Optional[torch.device] = None) -> None:
         torch.cuda.empty_cache()
         if hasattr(torch.cuda, "ipc_collect"):
             torch.cuda.ipc_collect()
+
+
+def _resolve_dataloader_mp_kwargs(num_workers: int) -> Dict[str, Any]:
+    """
+    Returns safe DataLoader multiprocessing kwargs for Python 3.12+/3.13+ (Colab Linux & Windows).
+    Uses 'forkserver' when available to avoid multi-threaded os.fork() DeprecationWarning / deadlocks,
+    and enables persistent_workers so worker processes are reused across epochs instead of respawned.
+    """
+    if num_workers <= 0:
+        return {}
+    kwargs: Dict[str, Any] = {"persistent_workers": True}
+    if "forkserver" in mp.get_all_start_methods():
+        kwargs["multiprocessing_context"] = "forkserver"
+    return kwargs
+
+
+def _shutdown_dataloader(loader: Optional[DataLoader]) -> None:
+    """Deterministically shuts down persistent DataLoader worker processes to free RAM immediately."""
+    if loader is None:
+        return
+    iterator = getattr(loader, "_iterator", None)
+    if iterator is not None:
+        shutdown = getattr(iterator, "_shutdown_workers", None)
+        if callable(shutdown):
+            try:
+                shutdown()
+            except Exception:
+                pass
+        try:
+            loader._iterator = None
+        except Exception:
+            pass
 
 
 @torch.no_grad()
@@ -946,6 +979,7 @@ def _train_regime_cv(
                 drop_last=False,
                 num_workers=train_workers,
                 pin_memory=pin_mem,
+                **_resolve_dataloader_mp_kwargs(train_workers),
             )
             val_loader = DataLoader(
                 val_ds,
@@ -987,6 +1021,7 @@ def _train_regime_cv(
             )
 
             # Release training loader & dataset before final OOF/OOT inference
+            _shutdown_dataloader(train_loader)
             train_loader = None
             train_ds = None
 
@@ -1073,6 +1108,9 @@ def _train_regime_cv(
                 "resumed": False,
             })
         finally:
+            _shutdown_dataloader(train_loader)
+            _shutdown_dataloader(val_loader)
+            _shutdown_dataloader(oot_loader)
             if model is not None:
                 model.cpu()
             del (
