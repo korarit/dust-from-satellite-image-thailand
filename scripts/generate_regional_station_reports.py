@@ -414,12 +414,14 @@ def _write_station_markdown(
     pollutant: str,
     top_k: int,
     csv_name: str,
+    min_samples: int = 30,
 ) -> None:
     lines: List[str] = [
         f"# รายงานผลการประเมินรายสถานี ({pollutant.upper()}) — Per-Station Breakdown",
         "",
         f"> Generated: `{datetime.now(timezone.utc).isoformat()}`",
         f"> Full Per-Station CSV (ทุกสถานี): [`{csv_name}`]({csv_name})",
+        f"> Top-{top_k} Ranking Filter: stations with `N >= {int(min_samples)}` samples (all stations remain in CSV).",
         "",
     ]
     if stn_df.empty:
@@ -433,17 +435,23 @@ def _write_station_markdown(
         valid_grp = grp.dropna(subset=["mae"]).copy()
         if valid_grp.empty:
             continue
-        lines.append(f"## `{arch}` | `{regime}` | `{fs_name}` | `{prov}` (`{split.upper()}` — {len(valid_grp)} สถานี)")
+        ranked_grp = valid_grp[valid_grp["n"] >= int(min_samples)].copy()
+        if ranked_grp.empty:
+            ranked_grp = valid_grp
+        lines.append(
+            f"## `{arch}` | `{regime}` | `{fs_name}` | `{prov}` "
+            f"(`{split.upper()}` — {len(valid_grp)} สถานีทั้งหมด / {len(ranked_grp)} สถานีที่ N >= {int(min_samples)})"
+        )
         lines.append("")
         lines.append(
-            f"- Median Station MAE: **{_fmt_num(valid_grp['mae'].median(), 3)}** | "
-            f"Mean Station MAE: **{_fmt_num(valid_grp['mae'].mean(), 3)}** | "
-            f"Median Station RMSE: **{_fmt_num(valid_grp['rmse'].median(), 3)}**"
+            f"- Median Station MAE (N>={int(min_samples)}): **{_fmt_num(ranked_grp['mae'].median(), 3)}** | "
+            f"Mean Station MAE: **{_fmt_num(ranked_grp['mae'].mean(), 3)}** | "
+            f"Median Station RMSE: **{_fmt_num(ranked_grp['rmse'].median(), 3)}**"
         )
         lines.append("")
 
-        best = valid_grp.nsmallest(top_k, "mae")
-        worst = valid_grp.nlargest(top_k, "mae")
+        best = ranked_grp.nsmallest(top_k, "mae")
+        worst = ranked_grp.nlargest(top_k, "mae")
 
         for title, sub in [(f"Top {min(top_k, len(best))} สถานีที่แม่นยำที่สุด (Lowest MAE)", best),
                            (f"Top {min(top_k, len(worst))} สถานีที่คลาดเคลื่อนสูงสุด (Highest MAE)", worst)]:
@@ -476,6 +484,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--split", choices=["oot", "oof", "both"], default="oot", help="Which prediction split to evaluate (default: oot)")
     parser.add_argument("--report-dir", default=None, help="Output directory for generated CSV/MD reports")
     parser.add_argument("--top-k", type=int, default=15, help="Number of best/worst stations shown in Markdown tables (default: 15)")
+    parser.add_argument("--min-samples", type=int, default=30, help="Minimum samples per station to appear in Top-K Markdown tables (default: 30; CSV always keeps all stations)")
     parser.add_argument("--preds-parquet", default=None, help="Optional single prediction parquet file to evaluate directly")
     return parser.parse_args()
 
@@ -549,7 +558,7 @@ def main() -> None:
     reg_df.to_csv(reg_csv, index=False)
     stn_df.to_csv(stn_csv, index=False)
     _write_regional_markdown(reg_md, reg_df, pol)
-    _write_station_markdown(stn_md, stn_df, pol, top_k=args.top_k, csv_name=stn_csv.name)
+    _write_station_markdown(stn_md, stn_df, pol, top_k=args.top_k, csv_name=stn_csv.name, min_samples=args.min_samples)
 
     logger.info("Saved regional CSV : %s (%d rows)", reg_csv, len(reg_df))
     logger.info("Saved station CSV  : %s (%d rows)", stn_csv, len(stn_df))

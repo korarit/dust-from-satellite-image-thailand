@@ -149,10 +149,20 @@ def test_aqi_metadata_retrieval():
 def test_spatial_region_assignment():
     """Verifies physical bounding box assignment for Thailand regions."""
     assert assign_thailand_region(19.0, 99.0) == "north"
+    assert assign_thailand_region(16.82, 100.26) == "north"      # Phitsanulok
+    assert assign_thailand_region(16.73, 98.57) == "north"       # Mae Sot, Tak
     assert assign_thailand_region(16.5, 103.0) == "northeast"
+    assert assign_thailand_region(17.48, 101.73) == "northeast"  # Loei
     assert assign_thailand_region(13.8, 100.5) == "central"
+    assert assign_thailand_region(13.855, 100.863) == "central"  # Nong Chok, Bangkok
+    assert assign_thailand_region(12.578, 99.954) == "central"   # Hua Hin (West/Central)
     assert assign_thailand_region(13.0, 101.5) == "east"
+    assert assign_thailand_region(12.679, 101.235) == "east"     # Rayong
+    assert assign_thailand_region(12.235, 102.524) == "east"     # Trat
+    assert assign_thailand_region(13.119, 100.919) == "east"     # Laem Chabang, Chonburi
     assert assign_thailand_region(8.0, 99.0) == "south"
+    assert assign_thailand_region(10.495, 99.189) == "south"     # Chumphon
+    assert assign_thailand_region(5.764, 101.068) == "south"     # Betong
 
 
 def test_regional_holdout_cv(regional_grid_dataset):

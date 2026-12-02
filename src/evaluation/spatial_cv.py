@@ -45,18 +45,27 @@ REGION_LABELS_TH = {
 def assign_thailand_region(lat: float, lon: float) -> str:
     """
     Deterministically assigns a geographic coordinate (lat, lon) to one of
-    the 5 Thailand regions based on standard physical boundary boxes.
+    the 5 Thailand regions aligned with official Thai geography & Air4Thai:
+      - south     : Chumphon / Ranong down to Narathiwat / Betong (lat < 11.2)
+      - east      : Chonburi (incl. Laem Chabang), Rayong, Chanthaburi, Trat,
+                    Chachoengsao, Prachinburi, Sa Kaeo, Nakhon Nayok
+                    (11.2 <= lat < 14.45 and lon >= 100.90)
+      - northeast : Isan plateau east of Phetchabun/Sankamphaeng range
+                    (lat >= 14.45 and lon >= 101.35)
+      - north     : Upper & lower North incl. Tak/Mae Sot, Phitsanulok,
+                    Sukhothai, Uttaradit (lat >= 17.5 or (lat >= 16.5 and lon < 101.35))
+      - central   : Central & Western Thailand incl. Bangkok Metro (Nong Chok <= 100.86E),
+                    Saraburi, Kanchanaburi, Phetchaburi, Prachuap Khiri Khan (Hua Hin)
     """
-    if lat < 13.0:
+    if lat < 11.2:
         return "south"
-    elif lat >= 14.5 and lon >= 101.3:
-        return "northeast"
-    elif 11.5 <= lat < 14.5 and 101.0 <= lon <= 103.0:
+    if 11.2 <= lat < 14.45 and lon >= 100.90:
         return "east"
-    elif lat >= 17.5 or (lat >= 17.0 and lon < 100.5):
+    if lat >= 14.45 and lon >= 101.35:
+        return "northeast"
+    if lat >= 17.5 or (lat >= 16.5 and lon < 101.35):
         return "north"
-    else:
-        return "central"
+    return "central"
 
 
 def attach_region_column(df: pd.DataFrame, lat_col: str = "lat", lon_col: str = "lon") -> pd.DataFrame:
