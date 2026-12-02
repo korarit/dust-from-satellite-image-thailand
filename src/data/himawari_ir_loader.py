@@ -65,6 +65,104 @@ DEFAULT_TEST_SEGS = [3, 4, 5]
 
 PHYSICAL_BT_MIN_K = 150.0
 PHYSICAL_BT_MAX_K = 350.0
+CLOUD_OCCLUSION_BT13_K = 260.0
+
+
+def extract_station_textures_from_2d(
+    b13_2d: np.ndarray,
+    b15_2d: Optional[np.ndarray],
+    rows: np.ndarray,
+    cols: np.ndarray,
+    valid_mask: np.ndarray,
+) -> Dict[str, np.ndarray]:
+    """
+    Computes the 12 authentic Himawari spatial texture features around each station's
+    matched satellite pixel (row, col) directly from the 2D calibrated IR grids:
+      - 3x3 (~6x6 km): b13_mean/std/min/max_3x3, b15_mean/std_3x3, btd_15_13_mean/std_3x3
+      - rad3 / 7x7 (~14x14 km): b13_mean/std_rad3, btd_15_13_mean/std_rad3
+    Strictly preserves NaN for out-of-bounds pixels (Zero-Mock).
+    """
+    n = len(rows)
+    h, w = b13_2d.shape
+    out: Dict[str, np.ndarray] = {
+        "b13_mean_3x3": np.full(n, np.nan, dtype=np.float32),
+        "b13_std_3x3": np.full(n, np.nan, dtype=np.float32),
+        "b13_min_3x3": np.full(n, np.nan, dtype=np.float32),
+        "b13_max_3x3": np.full(n, np.nan, dtype=np.float32),
+        "b15_mean_3x3": np.full(n, np.nan, dtype=np.float32),
+        "b15_std_3x3": np.full(n, np.nan, dtype=np.float32),
+        "btd_15_13_mean_3x3": np.full(n, np.nan, dtype=np.float32),
+        "btd_15_13_std_3x3": np.full(n, np.nan, dtype=np.float32),
+        "b13_mean_rad3": np.full(n, np.nan, dtype=np.float32),
+        "b13_std_rad3": np.full(n, np.nan, dtype=np.float32),
+        "btd_15_13_mean_rad3": np.full(n, np.nan, dtype=np.float32),
+        "btd_15_13_std_rad3": np.full(n, np.nan, dtype=np.float32),
+    }
+
+    b13 = np.where(
+        (b13_2d >= PHYSICAL_BT_MIN_K) & (b13_2d <= PHYSICAL_BT_MAX_K),
+        b13_2d,
+        np.nan,
+    ).astype(np.float32, copy=False)
+
+    has_b15 = b15_2d is not None and b15_2d.shape == b13_2d.shape
+    if has_b15:
+        b15 = np.where(
+            (b15_2d >= PHYSICAL_BT_MIN_K) & (b15_2d <= PHYSICAL_BT_MAX_K),
+            b15_2d,
+            np.nan,
+        ).astype(np.float32, copy=False)
+        btd = (b15 - b13).astype(np.float32, copy=False)
+    else:
+        b15 = None
+        btd = None
+
+    for i in range(n):
+        if not valid_mask[i]:
+            continue
+        r, c = int(rows[i]), int(cols[i])
+        if r < 0 or r >= h or c < 0 or c >= w:
+            continue
+
+        # 3x3 window (radius 1)
+        r0, r1 = max(0, r - 1), min(h, r + 2)
+        c0, c1 = max(0, c - 1), min(w, c + 2)
+        w13 = b13[r0:r1, c0:c1]
+        v13 = w13[np.isfinite(w13)]
+        if v13.size > 0:
+            out["b13_mean_3x3"][i] = float(v13.mean())
+            out["b13_std_3x3"][i] = float(v13.std())
+            out["b13_min_3x3"][i] = float(v13.min())
+            out["b13_max_3x3"][i] = float(v13.max())
+
+        if has_b15 and b15 is not None and btd is not None:
+            w15 = b15[r0:r1, c0:c1]
+            v15 = w15[np.isfinite(w15)]
+            if v15.size > 0:
+                out["b15_mean_3x3"][i] = float(v15.mean())
+                out["b15_std_3x3"][i] = float(v15.std())
+            wbtd = btd[r0:r1, c0:c1]
+            vbtd = wbtd[np.isfinite(wbtd)]
+            if vbtd.size > 0:
+                out["btd_15_13_mean_3x3"][i] = float(vbtd.mean())
+                out["btd_15_13_std_3x3"][i] = float(vbtd.std())
+
+        # rad3 / 7x7 window (radius 3)
+        rr0, rr1 = max(0, r - 3), min(h, r + 4)
+        cc0, cc1 = max(0, c - 3), min(w, c + 4)
+        w13_r3 = b13[rr0:rr1, cc0:cc1]
+        v13_r3 = w13_r3[np.isfinite(w13_r3)]
+        if v13_r3.size > 0:
+            out["b13_mean_rad3"][i] = float(v13_r3.mean())
+            out["b13_std_rad3"][i] = float(v13_r3.std())
+        if has_b15 and btd is not None:
+            wbtd_r3 = btd[rr0:rr1, cc0:cc1]
+            vbtd_r3 = wbtd_r3[np.isfinite(wbtd_r3)]
+            if vbtd_r3.size > 0:
+                out["btd_15_13_mean_rad3"][i] = float(vbtd_r3.mean())
+                out["btd_15_13_std_rad3"][i] = float(vbtd_r3.std())
+
+    return out
 
 
 def get_himawari_bucket_and_sat(target_dt: pd.Timestamp) -> Tuple[str, str]:
@@ -507,6 +605,75 @@ class HimawariIRLoader:
 
         return result_df
 
+    def sample_at_coordinates_with_textures(
+        self,
+        scene: Scene,
+        coords_df: pd.DataFrame,
+        bands: Optional[List[str]] = None,
+        lat_col: str = "latitude",
+        lon_col: str = "longitude",
+        segments: Optional[List[int]] = None,
+        max_dist_deg: float = 0.05,
+    ) -> pd.DataFrame:
+        """
+        Extracts centroid Brightness Temperatures PLUS all 12 genuine 2D spatial texture
+        features (3x3 and rad3 7x7 windows) and cloud_occluded_flag directly from the
+        calibrated Satpy scene before raw .DAT files are deleted.
+        """
+        bands = bands or self.bands
+        use_segments = segments if segments is not None else self.segments
+        result_df = self.sample_at_coordinates(
+            scene=scene,
+            coords_df=coords_df,
+            bands=bands,
+            lat_col=lat_col,
+            lon_col=lon_col,
+            segments=use_segments,
+            max_dist_deg=max_dist_deg,
+        )
+
+        # Recover cached (bbox_mask, idxs, valid_dist_mask) -> 2D (row, col) pixel indices
+        import hashlib
+        query_lats = coords_df[lat_col].to_numpy()
+        query_lons = coords_df[lon_col].to_numpy()
+        _coord_bytes = np.ascontiguousarray(
+            np.column_stack([
+                np.round(query_lats.astype(np.float64), 4),
+                np.round(query_lons.astype(np.float64), 4),
+            ])
+        ).tobytes()
+        cache_key = (
+            tuple(sorted(use_segments)),
+            len(coords_df),
+            round(float(max_dist_deg), 4),
+            hashlib.md5(_coord_bytes).hexdigest(),
+        )
+        bbox_mask, idxs, valid_dist_mask = self._cached_spatial_index[cache_key]
+        flat_rc = np.argwhere(bbox_mask)  # (M_bbox, 2) -> (row, col) in 2D scene
+        matched_rc = flat_rc[idxs]
+        rows_2d = matched_rc[:, 0]
+        cols_2d = matched_rc[:, 1]
+
+        if "B13" in bands:
+            b13_2d = np.asarray(scene["B13"].values, dtype=np.float32)
+            b15_2d = np.asarray(scene["B15"].values, dtype=np.float32) if "B15" in bands else None
+            tex = extract_station_textures_from_2d(
+                b13_2d=b13_2d,
+                b15_2d=b15_2d,
+                rows=rows_2d,
+                cols=cols_2d,
+                valid_mask=valid_dist_mask,
+            )
+            for col_name, arr in tex.items():
+                result_df[col_name] = arr
+            if "bt_b13" in result_df.columns:
+                bt13 = result_df["bt_b13"].to_numpy(dtype=np.float32)
+                result_df["cloud_occluded_flag"] = np.where(
+                    np.isfinite(bt13) & (bt13 < CLOUD_OCCLUSION_BT13_K), 1, 0
+                ).astype(np.int32)
+
+        return result_df
+
     def fetch_range_snapshots(
         self,
         start_date: pd.Timestamp,
@@ -556,11 +723,12 @@ class HimawariIRLoader:
         lon_col: str = "longitude",
         cleanup_raw: bool = True,
         max_dist_deg: float = 0.05,
+        include_textures: bool = False,
     ) -> pd.DataFrame:
         """
         Downloads the required bands for target_dt, loads the scene,
-        extracts Brightness Temperature & physics BTDs at station coordinates,
-        and immediately deletes raw .DAT segment files to maintain zero disk footprint.
+        extracts Brightness Temperature & physics BTDs (plus optional 12 spatial textures)
+        at station coordinates, and immediately deletes raw .DAT segment files.
         """
         bands = bands or self.bands
         use_segments = segments if segments is not None else self.segments
@@ -572,15 +740,26 @@ class HimawariIRLoader:
 
         try:
             scene = self.load_scene(files_by_band, bands_to_load=bands)
-            station_features = self.sample_at_coordinates(
-                scene,
-                stations_df,
-                bands=bands,
-                lat_col=lat_col,
-                lon_col=lon_col,
-                segments=use_segments,
-                max_dist_deg=max_dist_deg,
-            )
+            if include_textures:
+                station_features = self.sample_at_coordinates_with_textures(
+                    scene,
+                    stations_df,
+                    bands=bands,
+                    lat_col=lat_col,
+                    lon_col=lon_col,
+                    segments=use_segments,
+                    max_dist_deg=max_dist_deg,
+                )
+            else:
+                station_features = self.sample_at_coordinates(
+                    scene,
+                    stations_df,
+                    bands=bands,
+                    lat_col=lat_col,
+                    lon_col=lon_col,
+                    segments=use_segments,
+                    max_dist_deg=max_dist_deg,
+                )
 
             # Drop stations that fall outside the loaded segments extent (where bt_b13 is NaN)
             if "bt_b13" in station_features.columns:

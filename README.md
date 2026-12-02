@@ -296,6 +296,7 @@ dust-prediction-satelite/
 │   ├── benchmark_day_night.py      # สคริปต์เทียบ Day/Night Split สำหรับ Core-4 Trees (v1 ML)
 │   ├── benchmark_dl_day_night.py   # สคริปต์กลาง Orchestrator + Leaderboard Aggregator ของ DL v1 (01–04 + Single 24h / RegBlend)
 │   ├── benchmark_dl_v2.py          # สคริปต์กลาง Next-Gen v2 (ครบ 5 แนวทาง + Hybrid DL & Lag-GBDT Meta-Stack)
+│   ├── expand_historical_dataset.py # ไปป์ไลน์ 5 เฟสแบบหยุด-ทำต่อได้ ขยายข้อมูลรายเดือน 2020–2023 + ECMWF IFS 2020–2026
 │   └── dl/                         # 8 Sub-Pipelines แยกอิสระสำหรับรันบน Colab GPU
 │       ├── run_01_temporal_ir_net.py   # v1-01: Physics-Gated Temporal IR-Net (TCN+PLR+FiLM)
 │       ├── run_02_tabm.py              # v1-02: TabM (BatchEnsemble k=32 + PLE)
@@ -307,7 +308,7 @@ dust-prediction-satelite/
 │       └── run_08_spatiotemporal_gnn.py # v2-08: Spatio-Temporal Satellite Context GNN (ST-SatGNN)
 ├── src/
 │   ├── config/                     # การจัดการ Path และตัวโหลดคอนฟิก
-│   ├── data/                       # ไปป์ไลน์ดาวน์โหลดและตรวจเช็คข้อมูล (Himawari, HII, Ground Truth)
+│   ├── data/                       # ไปป์ไลน์ดาวน์โหลดและตรวจเช็คข้อมูล (Himawari-8/9 + 12 Textures, Open-Meteo ECMWF IFS, HII, OpenAQ)
 │   ├── evaluation/                 # ระบบคำนวณเมทริกซ์ Spatial-Temporal CV และพล็อตเตอร์
 │   ├── features/                   # เอนจินสร้างกริด, Satellite Tabularizer, Directional Weather Engine
 │   └── models/                     # โมเดล Tree/Stacking Ensemble, lag_gbdt.py และ dl/ (สถาปัตยกรรม PyTorch v1 + v2)
@@ -679,6 +680,57 @@ python run_pipeline.py --start-date 2024-01-01 --end-date 2026-09-30 --cadence-h
 
 ---
 
+#### 3.12 ขยายข้อมูลย้อนหลัง 2020–2023 แบบแบ่งเฟสและรายเดือน (`scripts/expand_historical_dataset.py`)
+ออกแบบมาเพื่อให้ครอบคลุมวัฏจักร ENSO เต็มรอบ (**La Niña 2020–2022 → El Niño 2023–2024 → 2025–2026**) ด้วยข้อมูลรายเดือนแยกโฟลเดอร์ตามปี (`01_ground_truth/`, `02_satellite_ir/`, `03_weather_ecmwf/`, `04_monthly_features/`, `05_assembled/`) พร้อมเขียนไฟล์แบบ Atomic + Manifest (`manifest_pm25.json`) สามารถหยุดและรันต่อได้ทุกเมื่อ:
+
+- **สภาพอากาศ (W3 — Unified Open-Meteo ECMWF IFS 9 km)**: ใช้ `src/data/openmeteo_ecmwf_loader.py` (`models=ecmwf_ifs`, ย้อนหลังครบตั้งแต่ปี 2017) ครอบคลุม **ทุกปี 2020–2026** เพื่อให้ข้อมูลอดีตและ `2024–2026` ใช้โมเดลอุตุฯ มาตรฐานเดียวกัน (แก้ปัญหา HII ไม่มีข้อมูล 2020–2023 และตัด Domain Shift) พร้อมเก็บตัวแปรเสริม (`blh_m`, `wind_u10`, `wind_v10`, `temp_2m_c`, `precip_mm`, `cloud_cover_pct`)
+- **ดาวเทียม Himawari-8/9 ครบทั้งประเทศ**: โหลด Segments `[3, 4, 5]` ครบ 5 แบนด์หลัก + สกัด **12 Spatial Textures (`3×3` และ `rad3 7×7`)** จาก Satpy Scene โดยตรงก่อนลบ `.DAT` ทันที และสลับ `H08` (`< 2022-12-13 05:00 UTC`) → `H09` อัตโนมัติ (Cadence คงที่ `3h`)
+- **Ground Truth ทุก Provider**: โหลดครบทุกสถานีในไทยที่มีบน OpenAQ (`--provider all`) โดยคงคอลัมน์ `provider` ไว้สำหรับแยกเทรน `Air4Thai` / `AirGradient`
+- **Auto-Check & Skip ของที่ขาดจริง (`unavailable_pm25.json` / `unavailable_report_pm25.md`)**: แยกชัดเจนระหว่างของที่ **ไม่มีจริงบนต้นทาง** (เช่น JMA outage / เดือนที่ไม่มีบน OpenAQ → บันทึกเข้า Registry และข้ามอัตโนมัติไม่โหลดซ้ำ ยกเว้นสั่ง `--retry-unavailable`) กับ **Error ชั่วคราว** (เน็ตหลุด/timeout → เก็บเป็น partial เพื่อ auto-retry รอบถัดไป)
+- **Auto-Backup ตัวเก่า + Promote / Rollback พร้อมใช้กับ Pipeline Train เดิมทันที**: Phase 5 จะทำ SHA-256 Backup ให้ `features/unified_pm25_matrix.parquet` เดิมไว้ใน `features/backups/` อัตโนมัติ และหากใส่ `--promote` จะสลับ `unified_pm25_matrix_2020_2026.parquet` เข้าแทนที่แบบ Atomic ทำให้ทุกสคริปต์เทรนเดิม (`run_pipeline.py`, `benchmark_day_night.py`, `benchmark_dl_day_night.py`, `benchmark_dl_v2.py`) ใช้งานต่อได้ทันทีโดยไม่ต้องแก้โค้ด (และย้อนกลับได้ตลอดด้วย `--phase rollback`)
+
+```bash
+# ⭐ วิธีแนะนำ (คำสั่งเดียวจบ): Auto-check สถานะ -> ดาวน์โหลดต่อจากจุดเดิม -> ข้ามของที่ขาดจริง -> Backup ตัวเก่า -> สลับใช้งานทันที
+!python scripts/expand_historical_dataset.py --phase auto --promote --s3-only \
+    --dir-data /content/drive/MyDrive/dust_project/data
+
+# 0) ตรวจสถานะความคืบหน้าทุกเฟส + รายการที่ขาดจริง + สถานะ Backup (ออฟไลน์ ไม่ต่อเน็ต)
+!python scripts/expand_historical_dataset.py --phase status \
+    --dir-data /content/drive/MyDrive/dust_project/data
+
+# หรือเลือกรันแยกทีละเฟสก็ได้ (หยุดกลางคันแล้วรันซ้ำหรือสลับไปใช้ --phase auto ได้เลย):
+# 1) Phase 1: ดาวน์โหลด Ground Truth รายเดือน (2020-2023, ครบทุก provider)
+!python scripts/expand_historical_dataset.py --phase 1 \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --years 2020,2021,2022,2023 --provider all --s3-only
+
+# 2) Phase 2: สกัด Himawari-8/9 IR + 12 Textures (แนะนำรันทีละปี หยุดแล้วรันต่อได้กลางเดือน)
+!python scripts/expand_historical_dataset.py --phase 2 \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --years 2020 --segments 3,4,5 --cadence-hours 3 --checkpoint-interval 20
+
+# 3) Phase 3: ดาวน์โหลดอากาศ Open-Meteo ECMWF IFS ครบทุกปี 2020-2026 (รวมปี 2024-2026 เพื่อให้ distribution เดียวกัน)
+!python scripts/expand_historical_dataset.py --phase 3 \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --weather-years 2020,2021,2022,2023,2024,2025,2026 --cadence-hours 3
+
+# 4) Phase 4: ประกอบฟีเจอร์รายเดือน 2020-2023 (ยังไม่ impute, ต่อเนื่องข้ามรอยต่อเดือน)
+!python scripts/expand_historical_dataset.py --phase 4 \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --years 2020,2021,2022,2023
+
+# 5) Phase 5: Auto-Backup ตัวเก่า -> รวมไฟล์ 2020-2026 (Impute เฉพาะ < 2026-01-01) -> --promote สลับเข้า active matrix
+!python scripts/expand_historical_dataset.py --phase 5 --promote \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --years 2020,2021,2022,2023 --split-date 2026-01-01
+
+# 6) หากต้องการย้อนกลับไปใช้ไฟล์ 2024-2026 เดิมจาก Backup:
+!python scripts/expand_historical_dataset.py --phase rollback \
+    --dir-data /content/drive/MyDrive/dust_project/data
+```
+
+---
+
 ### 4. คำสั่งการตรวจสอบและทดสอบระบบ (Auditing & Testing)
 
 #### 4.1 ตรวจสอบความถูกต้องของข้อมูล (Zero-Mock Verification Gate)
@@ -702,8 +754,8 @@ pytest -v tests/test_phase5.py
 # รันเฉพาะการทดสอบโมเดล PM10
 pytest -v tests/test_pm10.py
 
-# รันเฉพาะการทดสอบ Day/Night Core-4 และ Deep Learning Suite (v1 + Next-Gen v2)
-pytest -v tests/test_day_night_benchmark.py tests/test_dl_day_night_pipeline.py tests/test_dl_v2_pipeline.py
+# รันเฉพาะการทดสอบ Day/Night Core-4, Deep Learning Suite (v1 + Next-Gen v2) และไปป์ไลน์ขยายข้อมูล 2020-2026
+pytest -v tests/test_day_night_benchmark.py tests/test_dl_day_night_pipeline.py tests/test_dl_v2_pipeline.py tests/test_historical_expansion.py
 ```
 
 ---
