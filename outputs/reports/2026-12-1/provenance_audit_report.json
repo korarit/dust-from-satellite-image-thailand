@@ -1,0 +1,98 @@
+{
+  "audit_timestamp_utc": "2026-10-17T20:13:06.833233+00:00",
+  "overall_decision": "CERTIFIED_REAL_OBSERVATIONS_PASS",
+  "is_synthetic": false,
+  "gate_version": "1.0-strict-zero-mock",
+  "components": {
+    "codebase_ast_scanner": {
+      "scanner_status": "PASS",
+      "violations_count": 0,
+      "violations": []
+    },
+    "himawari_satellite": {
+      "status": "NO_CACHE_FILES",
+      "files_count": 0,
+      "verified": true
+    },
+    "master_grid_copernicus_dem": {
+      "status": "PASS",
+      "verified": true,
+      "total_cells": 276317,
+      "min_elevation_m": 1.0,
+      "max_elevation_m": 2421.89990234375,
+      "mean_elevation_m": 317.47222900390625,
+      "source": "Copernicus_GLO_30_AWS_OpenData",
+      "sha256_prefix": "618e9cbaa1cc3eed"
+    },
+    "hii_telemetry": {
+      "status": "PASS",
+      "files_count": 4,
+      "verified": true,
+      "datasets": [
+        {
+          "filename": "hii_pressure_test_2026.parquet",
+          "records": 24456,
+          "stations": 7,
+          "sha256_prefix": "0a922c5f15bd1559",
+          "schema_valid": true
+        },
+        {
+          "filename": "hii_pressure_train_2024_2025.parquet",
+          "records": 65414,
+          "stations": 7,
+          "sha256_prefix": "3bab71161642ef6e",
+          "schema_valid": true
+        },
+        {
+          "filename": "hii_humidity_test_2026.parquet",
+          "records": 33551,
+          "stations": 7,
+          "sha256_prefix": "dffb360fec8a857d",
+          "schema_valid": true
+        },
+        {
+          "filename": "hii_humidity_train_2024_2025.parquet",
+          "records": 97762,
+          "stations": 8,
+          "sha256_prefix": "f44a42c5b4074e57",
+          "schema_valid": true
+        }
+      ]
+    },
+    "ground_target_pm25": {
+      "status": "PASS",
+      "files_count": 4,
+      "verified": true,
+      "datasets": [
+        {
+          "filename": "openaq_pm25_historical.parquet",
+          "records": 6049821,
+          "stations": 574,
+          "within_bounds": true,
+          "sha256_prefix": "5b627954bd51d937"
+        },
+        {
+          "filename": "ground_truth_train_2024_2025.parquet",
+          "records": 3974857,
+          "stations": 478,
+          "within_bounds": true,
+          "sha256_prefix": "a9bbeb4c7f89b7b1"
+        },
+        {
+          "filename": "ground_truth_test_2026.parquet",
+          "records": 2075135,
+          "stations": 611,
+          "within_bounds": true,
+          "sha256_prefix": "8fea400f0ae6f92d"
+        },
+        {
+          "filename": "openaq_pm25_checkpoint.parquet",
+          "records": 6049821,
+          "stations": 574,
+          "within_bounds": true,
+          "sha256_prefix": "5b627954bd51d937"
+        }
+      ]
+    }
+  }
+}
