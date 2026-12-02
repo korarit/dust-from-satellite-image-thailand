@@ -35,7 +35,7 @@
 
 ในการทดลองเปรียบเทียบผลกระทบของขนาดกริดเชิงพื้นที่ 4 ระดับ (**500 เมตร, 1 กิโลเมตร, 2 กิโลเมตร, และ 3 กิโลเมตร**) ระบบใช้เอนจิน **Multi-Resolution Topographic Downscaling** ปรับคำนวณสเกล TPI ($R = 3 \times \text{resolution}$), Local Relief, Fractal Roughness Scaling, และ PSF Texture Variance แยกตามความละเอียดจริงในแต่ละกริด
 
-การฝึกสอนใช้ชุดแบบจำลอง 7 ขุนพล (The Septet Ensemble: **LightGBM**, **CatBoost**, **XGBoost**, **Extra Trees**, **FIGS**, **Nystroem Ridge** และ **Random Forest**) ผสานน้ำหนักการทำนายด้วย **Non-Negative Least Squares (NNLS) Stacking (SLSQP + NNLS fallback, $\sum w = 1$, prune $< 0.02$)** พร้อมโหมด **Fast Direct Training Mode (`cv = 1`)** สำหรับชุดข้อมูลยักษ์หลายปีระดับประเทศ (> 610,000 ตัวอย่าง) พร้อมการรายงานความคืบหน้าแบบ Real-Time โดยบนชุดข้อมูลจริงระดับประเทศปี 2024–2026 โมเดล XGBoost บรรลุค่า $R^2 = 0.6035$ และ MAE $8.38\,\mu\text{g/m}^3$ (บนชุดข้อมูลฝึกสอน 561,725 ตัวอย่าง และชุดประเมิน 50,000 ตัวอย่าง) พร้อมสำหรับการปฏิบัติการเตือนภัยจริงแบบเรียลไทม์
+การฝึกสอนครอบคลุมทั้งฝั่ง **Machine Learning Ensemble** (ชุด 7–9 อัลกอริทึม + **Core-4 Trees**: XGBoost, LightGBM, Extra Trees, Random Forest รวมด้วย NNLS Stacking) และฝั่ง **Deep Learning 48h Causal Sequence** (Pure PyTorch: **TFT-Lite**, **Physics-Gated Temporal IR-Net**, **iTransformer**, **TabM** พร้อมชุดต่อยอด **Next-Gen v2** ได้แก่ VSN-TCN-Patch, Cloud-Gated SSM/GRU, 48h Lag-GBDT และ ST-SatGNN) โดยประเมินผลอย่างเคร่งครัดด้วย **GroupKFold (แยกสถานีอิสระ)** ควบคู่ **Strict Out-of-Time ปี 2026 (`>= 2026-01-01`)** บนข้อมูลจริงระดับประเทศของกรมควบคุมมลพิษ Air4Thai (`n_train = 311,372`, `n_oot = 157,462`, 183 สถานี) ผลล่าสุดรอบ `2026-12-01` แสดงให้เห็นว่า **`TFT-Lite (Single 24h, Full)`** ทำความคลาดเคลื่อน OOT MAE ลดลงเหลือ **`6.449 µg/m³`** ($R^2 = 0.6512$, Pearson $r = 0.8094$, AQI Accuracy `60.07%`, High-Risk Recall `66.85%`) เหนือกว่า Core-4 ML Trees (`MAE 7.618`, $R^2 = 0.5146$) ถึง **`-1.169 µg/m³` (~15.3%)** และแม้ในโหมดดาวเทียมล้วน (`pure_satellite`) ชุด `DL-NNLS Blend` ยังคงทำ OOT MAE ได้ **`6.491 µg/m³`** ($R^2 = 0.6324$, High-Risk Recall `68.58%`) พร้อมปฏิบัติการเตือนภัยจริงตลอด 24 ชั่วโมงทั้งบนบกและกลางทะเล
 
 ---
 
@@ -156,74 +156,97 @@ flowchart TD
 
 ## ตารางเปรียบเทียบผลการทดลองหลัก (Master Benchmark Leaderboard)
 
-การทดสอบวัดผลบนชุดข้อมูลทดสอบอิสระเชิงพื้นที่และเวลา (Spatio-Temporal Holdout Stations) โดยเปรียบเทียบโมเดลเดี่ยวและโมเดลรวม Stacking Ensemble ข้าม 4 ระดับความละเอียดกริด ครอบคลุมทั้งฝุ่นละเอียด **$\text{PM}_{2.5}$** และฝุ่นหยาบ **$\text{PM}_{10}$**:
-
-> **หมายเหตุตรงโค้ดปัจจุบัน**: ตารางด้านล่างเป็น baseline ที่รายงาน 4 learner หลัก + Stacking; ระบบ production ปัจจุบันคือ **Septet 7 ขุนพล** (`lightgbm, catboost, xgboost, extra_trees, figs, nystroem, random_forest` + NNLS 7 น้ำหนัก ผ่าน `DustStackingEnsemble`) — ตัวเลข Extra Trees / FIGS / Nystroem จะถูกเพิ่มในรอบ benchmark ถัดไป
-
-### 1. ผลการทดสอบโมเดลพยากรณ์ฝุ่นละเอียด PM2.5 (Fine Particulate Matter Leaderboard)
-
-| ขนาดกริด (Resolution) | โมเดล (Model) | MAE ($\mu\text{g/m}^3$) | RMSE ($\mu\text{g/m}^3$) | Mean Bias | $R^2$ | ความแม่นยำระดับสี AQI (%) | Macro F1 (%) | อัตราตรวจจับกลุ่มเสี่ยงสูง (%) | เวลาประมวลผล (ms) | ความเร็ว (cells/s) |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3 km × 3 km** | LightGBM | 1.98 | 3.46 | -0.28 | 0.679 | 83.4% | 45.4% | 0.0% | 2.2 | 70,152 |
-| | CatBoost | **0.24** | **0.84** | -0.19 | **0.981** | **97.5%** | **77.1%** | **100.0%** | **1.2** | **126,046** |
-| | XGBoost | 0.29 | 1.30 | -0.18 | 0.955 | 96.2% | 55.7% | 0.0% | 1.6 | 98,053 |
-| | Random Forest | 1.97 | 2.78 | +0.03 | 0.793 | 77.7% | 43.3% | 0.0% | 38.4 | 4,090 |
-| | **Stacking Ensemble** | 0.30 | 0.90 | -0.19 | 0.979 | 96.8% | 76.3% | **100.0%** | 3.6 | 43,466 |
-| **2 km × 2 km** | LightGBM | 1.98 | 3.46 | -0.28 | 0.679 | 83.4% | 45.4% | 0.0% | 2.2 | 72,514 |
-| *(Baseline มาตรฐาน)* | CatBoost | **0.24** | **0.84** | -0.19 | **0.981** | **97.5%** | **77.1%** | **100.0%** | **1.3** | **119,060** |
-| | XGBoost | 0.29 | 1.30 | -0.18 | 0.955 | 96.2% | 55.7% | 0.0% | 4.3 | 36,781 |
-| | Random Forest | 1.97 | 2.78 | +0.03 | 0.793 | 77.7% | 43.3% | 0.0% | 38.0 | 4,131 |
-| | **Stacking Ensemble** | 0.30 | 0.90 | -0.19 | 0.979 | 96.8% | 76.3% | **100.0%** | 3.4 | 46,194 |
-| **1 km × 1 km** | LightGBM | 1.98 | 3.46 | -0.28 | 0.679 | 83.4% | 45.4% | 0.0% | 1.8 | 88,395 |
-| *(จุดคุ้มค่า Pareto)* | CatBoost | **0.24** | **0.84** | -0.19 | **0.981** | **97.5%** | **77.1%** | **100.0%** | **1.3** | **119,932** |
-| | XGBoost | 0.29 | 1.30 | -0.18 | 0.955 | 96.2% | 55.7% | 0.0% | 1.7 | 94,010 |
-| | Random Forest | 1.97 | 2.78 | +0.03 | 0.793 | 77.7% | 43.3% | 0.0% | 38.4 | 4,088 |
-| | **Stacking Ensemble** | 0.30 | 0.90 | -0.19 | 0.979 | 96.8% | 76.3% | **100.0%** | 3.0 | 53,031 |
-| **500 m × 500 m** | LightGBM | 1.98 | 3.46 | -0.28 | 0.679 | 83.4% | 45.4% | 0.0% | 1.8 | 87,217 |
-| *(ความละเอียดสูงสุด)* | CatBoost | **0.24** | **0.84** | -0.19 | **0.981** | **97.5%** | **77.1%** | **100.0%** | **1.2** | **125,568** |
-| | XGBoost | 0.29 | 1.30 | -0.18 | 0.955 | 96.2% | 55.7% | 0.0% | 1.6 | 99,742 |
-| | Random Forest | 1.97 | 2.78 | +0.03 | 0.793 | 77.7% | 43.3% | 0.0% | 38.5 | 4,081 |
-| | **Stacking Ensemble** | 0.30 | 0.90 | -0.19 | 0.979 | 96.8% | 76.3% | **100.0%** | 3.2 | 48,610 |
+การประเมินผลทั้งหมดยึดโปรโตคอล **Zero-Leakage Spatio-Temporal Validation** อย่างเคร่งครัด:
+- **In-Period Cross-Station CV**: `GroupKFold (cv=3)` แยกกลุ่มตาม `station_code` (สถานีใน validation ไม่เคยเห็นตอน train)
+- **Strict Out-of-Time (OOT 2026)**: ข้อมูลตั้งแต่ `>= 2026-01-01` เป็นต้นไป ไม่เคยปนในชุด train หรือ scaler fit (`Air4Thai`: `n_train = 311,372`, `n_oot = 157,462`, 183 สถานี | `AirGradient`: `n_train = 278,469`, `n_oot = 178,044`)
+- **Zero Target History**: โมเดล Sequence 48 ชม. (`T=17`, cadence 3 ชม.) ใช้เฉพาะประวัติสัญญาณดาวเทียม/สภาพอากาศย้อนหลัง **ไม่เคยป้อนค่า PM2.5 ย้อนหลัง**
+- รายงานต้นฉบับทั้งหมดเก็บอยู่ที่ [`outputs/reports/2026-12-1/`](outputs/reports/2026-12-1/)
 
 ---
 
-### 2. ผลการทดสอบโมเดลพยากรณ์ฝุ่นหยาบ PM10 (Coarse Particulate Matter Leaderboard)
+### 1. ผลการทดสอบหลัก PM2.5 — Deep Learning (48h Sequence) vs ML Core-4 Trees (Strict OOT 2026, Air4Thai)
+> อ้างอิง: [`dl_day_night_leaderboard_pm25.md`](outputs/reports/2026-12-1/day_night_dl/dl_day_night_leaderboard_pm25.md) และ [`day_night_benchmark_pm25.md`](outputs/reports/2026-12-1/day_night/day_night_benchmark_pm25.md)
 
-| ขนาดกริด (Resolution) | โมเดล (Model) | MAE ($\mu\text{g/m}^3$) | RMSE ($\mu\text{g/m}^3$) | Mean Bias | $R^2$ | ความแม่นยำระดับสี AQI (%) | Macro F1 (%) | อัตราตรวจจับกลุ่มเสี่ยงสูง (%) | เวลาประมวลผล (ms) | ความเร็ว (cells/s) |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **3 km × 3 km** | LightGBM | 6.79 | 10.17 | -0.20 | 0.236 | 87.9% | 18.7% | **100.0%** | 1.4 | 42,486 |
-| | CatBoost | **0.19** | **0.73** | -0.19 | **0.996** | **100.0%** | **40.0%** | **100.0%** | **1.8** | 31,879 |
-| | XGBoost | 0.57 | 1.61 | -0.30 | 0.981 | **100.0%** | **40.0%** | **100.0%** | 2.0 | 29,146 |
-| | Random Forest | 4.81 | 6.30 | +0.24 | 0.707 | 93.1% | 31.2% | **100.0%** | 42.8 | 1,356 |
-| | **Stacking Ensemble** | 0.24 | 0.78 | -0.20 | **0.996** | **100.0%** | **40.0%** | **100.0%** | 64.3 | 902 |
-| **2 km × 2 km** | LightGBM | 6.79 | 10.17 | -0.20 | 0.236 | 87.9% | 18.7% | **100.0%** | 1.4 | 41,300 |
-| *(Baseline มาตรฐาน)* | CatBoost | **0.19** | **0.73** | -0.19 | **0.996** | **100.0%** | **40.0%** | **100.0%** | **1.7** | 34,650 |
-| | XGBoost | 0.57 | 1.61 | -0.30 | 0.981 | **100.0%** | **40.0%** | **100.0%** | 2.2 | 25,958 |
-| | Random Forest | 4.81 | 6.30 | +0.24 | 0.707 | 93.1% | 31.2% | **100.0%** | 39.1 | 1,484 |
-| | **Stacking Ensemble** | 0.24 | 0.78 | -0.20 | **0.996** | **100.0%** | **40.0%** | **100.0%** | 57.6 | 1,006 |
-| **1 km × 1 km** | LightGBM | 6.79 | 10.17 | -0.20 | 0.236 | 87.9% | 18.7% | **100.0%** | 1.2 | 49,449 |
-| *(จุดคุ้มค่า Pareto)* | CatBoost | **0.19** | **0.73** | -0.19 | **0.996** | **100.0%** | **40.0%** | **100.0%** | **1.6** | 35,711 |
-| | XGBoost | 0.57 | 1.61 | -0.30 | 0.981 | **100.0%** | **40.0%** | **100.0%** | 2.2 | 25,892 |
-| | Random Forest | 4.81 | 6.30 | +0.24 | 0.707 | 93.1% | 31.2% | **100.0%** | 48.8 | 1,189 |
-| | **Stacking Ensemble** | 0.24 | 0.78 | -0.20 | **0.996** | **100.0%** | **40.0%** | **100.0%** | 59.1 | 981 |
-| **500 m × 500 m** | LightGBM | 6.79 | 10.17 | -0.20 | 0.236 | 87.9% | 18.7% | **100.0%** | 1.3 | 45,228 |
-| *(ความละเอียดสูงสุด)* | CatBoost | **0.19** | **0.73** | -0.19 | **0.996** | **100.0%** | **40.0%** | **100.0%** | **1.7** | 33,537 |
-| | XGBoost | 0.57 | 1.61 | -0.30 | 0.981 | **100.0%** | **40.0%** | **100.0%** | 2.4 | 23,869 |
-| | Random Forest | 4.81 | 6.30 | +0.24 | 0.707 | 93.1% | 31.2% | **100.0%** | 46.7 | 1,241 |
-| | **Stacking Ensemble** | 0.24 | 0.78 | -0.20 | **0.996** | **100.0%** | **40.0%** | **100.0%** | 57.2 | 1,014 |
+#### 1.1 ชุดฟีเจอร์ `full` (45 ฟีเจอร์: ดาวเทียม + ภูมิประเทศ + สภาพอากาศ HII)
+| อันดับ | โมเดล (Model) | โหมดอินพุต | Regime | Loss | OOF MAE | **OOT MAE** | **OOT RMSE** | **OOT $R^2$** | Pearson $r$ | OOT Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) | Gap (OOT−OOF) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | **Single 24h** | `pinball` | 6.404 | **6.449** | **11.000** | **0.6512** | **0.8094** | **6.422 / 6.478** | **60.07** | 66.85 | **0.045** |
+| **2** | **DL-NNLS Blend (4 archs)** | Seq+Tab | Day/Night | `nnls` | 5.848 | **6.498** | 11.273 | **0.6337** | 0.8023 | 6.466 / 6.533 | 59.28 | 68.37 | 0.650 |
+| **3** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | **Single 24h** | `tweedie` | 5.897 | **6.633** | 11.251 | **0.6351** | 0.8010 | 6.601 / 6.667 | 58.86 | **68.93** | 0.736 |
+| **4** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | Day/Night | `pinball` | 6.662 | **6.664** | 11.379 | **0.6268** | 0.7960 | 6.645 / 6.686 | 58.84 | 68.19 | **0.002** |
+| **5** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | Day/Night | `tweedie` | 6.071 | **6.686** | 11.528 | **0.6169** | 0.7894 | 6.655 / 6.719 | 58.45 | 68.41 | 0.615 |
+| **6** | **03. iTransformer (Variate-Token)** | 48h Seq | Day/Night | `tweedie` | 7.083 | **7.018** | 12.159 | **0.5738** | 0.7638 | 6.956 / 7.085 | 56.17 | 62.32 | -0.065 |
+| **7** | **03. iTransformer (Variate-Token)** | 48h Seq | Single 24h | `tweedie` | 7.254 | **7.161** | 12.133 | **0.5757** | 0.7665 | 7.132 / 7.191 | 54.61 | 64.03 | -0.093 |
+| **8** | **Core-4 Trees (ML Ref)** | Tabular | Day/Night | `tweedie/mse` | 7.212 | **7.618** | 12.976 | **0.5146** | 0.7221 | 7.413 / 7.838 | 51.52 | 54.51 | 0.406 |
+| **9** | **Core-4 Trees (ML Ref)** | Tabular | Single 24h | `tweedie/mse` | 7.498 | **7.704** | 12.993 | **0.5133** | 0.7241 | 7.532 / 7.888 | 50.24 | 54.96 | 0.206 |
+| **10** | **02. TabM (BatchEnsemble + PLE)** | Tabular | Day/Night | `tweedie` | 8.186 | **7.857** | 13.159 | **0.5009** | 0.7125 | 7.688 / 8.037 | 50.60 | 54.68 | -0.329 |
+| **11** | **02. TabM (BatchEnsemble + PLE)** | Tabular | Single 24h | `tweedie` | 8.187 | **7.955** | 13.206 | **0.4973** | 0.7110 | 7.745 / 8.180 | 50.15 | 55.16 | -0.232 |
+| *Gate* | *Topo-Only Sanity Gate (8 Topo Feats)* | *Tabular* | *Single 24h* | *—* | *—* | *12.374* | *—* | *0.0381* | *—* | *12.391 / 12.355* | *—* | *—* | *—* |
+
+#### 1.2 ชุดฟีเจอร์ `pure_satellite` (34 ฟีเจอร์: ดาวเทียมล้วน + ภูมิประเทศ — รองรับพื้นที่ไร้สถานีและทะเล)
+| อันดับ | โมเดล (Model) | โหมดอินพุต | Regime | Loss | OOF MAE | **OOT MAE** | **OOT RMSE** | **OOT $R^2$** | Pearson $r$ | OOT Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) | Gap (OOT−OOF) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **1** | **DL-NNLS Blend (4 archs)** | Seq+Tab | Day/Night | `nnls` | 5.809 | **6.491** | **11.293** | **0.6324** | **0.8013** | **6.432 / 6.554** | **59.31** | 68.58 | 0.682 |
+| **2** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | Day/Night | `pinball` | 6.651 | **6.627** | 11.328 | **0.6301** | 0.7982 | 6.543 / 6.716 | 59.17 | 69.20 | **-0.024** |
+| **3** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | Single 24h | `pinball` | 6.395 | **6.645** | 11.363 | **0.6278** | 0.7962 | 6.584 / 6.710 | 59.00 | **69.30** | 0.250 |
+| **4** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | Day/Night | `tweedie` | 6.005 | **6.655** | 11.541 | **0.6160** | 0.7887 | 6.616 / 6.696 | 58.24 | 67.53 | 0.650 |
+| **5** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | Single 24h | `tweedie` | 5.875 | **6.750** | 11.477 | **0.6203** | 0.7925 | 6.725 / 6.776 | 58.05 | **69.30** | 0.875 |
+| **6** | **03. iTransformer (Variate-Token)** | 48h Seq | Day/Night | `tweedie` | 7.164 | **7.132** | 12.239 | **0.5682** | 0.7611 | 7.042 / 7.228 | 55.99 | 65.89 | -0.032 |
+| **7** | **Core-4 Trees (ML Ref)** | Tabular | Day/Night | `tweedie/mse` | 7.212 | **7.670** | 13.151 | **0.5015** | 0.7126 | 7.491 / 7.861 | 51.69 | 54.34 | 0.458 |
+| **8** | **Core-4 Trees (ML Ref)** | Tabular | Single 24h | `tweedie/mse` | 7.477 | **7.717** | 13.090 | **0.5061** | 0.7181 | 7.539 / 7.908 | 50.96 | 54.80 | 0.240 |
+| **9** | **02. TabM (BatchEnsemble + PLE)** | Tabular | Day/Night | `tweedie` | 8.097 | **7.979** | 13.367 | **0.4849** | 0.7026 | 7.747 / 8.227 | 50.46 | 56.54 | -0.118 |
+
+---
+
+### 2. ผลการทดสอบ ML Multi-Resolution และ Provider-Partitioned (PM2.5 — Phase 4)
+> อ้างอิง: [`phase4_provider_partitioned_pm25.md`](outputs/reports/2026-12-1/phase4_provider_partitioned_pm25.md) และ [`phase4_per_model_benchmark_pm25.md`](outputs/reports/2026-12-1/phase4_per_model_benchmark_pm25.md)
+
+#### 2.1 เปรียบเทียบข้าม 4 ระดับกริดและผู้ให้บริการข้อมูล (ML Ensemble, Strict OOT 2026)
+| ความละเอียด | ชุดฟีเจอร์ | Air4Thai OOF / **OOT MAE** (OOT $R^2$) | AirGradient OOF / **OOT MAE** (OOT $R^2$) | Combined OOF / **OOT MAE** (OOT $R^2$) |
+| :---: | :---: | :---: | :---: | :---: |
+| **3 km** | `full` | 7.54 / **7.68** (`0.513`) | 10.44 / **13.60** (`0.474`) | 9.24 / **10.98** (`0.481`) |
+| **2 km** *(Baseline)* | `full` | 7.49 / **7.69** (`0.514`) | 10.44 / **13.58** (`0.471`) | 9.22 / **10.99** (`0.481`) |
+| **1 km** | `full` | 7.53 / **7.72** (`0.512`) | 10.49 / **13.57** (`0.474`) | 9.23 / **10.99** (`0.482`) |
+| **500 m** | `full` | 7.53 / **7.71** (`0.512`) | 10.51 / **13.61** (`0.474`) | 9.22 / **10.99** (`0.482`) |
+| **2 km** *(Pure Sat)* | `pure_satellite` | 7.51 / **7.73** (`0.506`) | 10.36 / **13.64** (`0.474`) | 9.20 / **11.07** (`0.477`) |
+
+#### 2.2 เปรียบเทียบ 9 Base Learners ฝั่ง Tabular ML (2 km `full` — GroupKFold OOF)
+| โมเดล (Base Learner) | Air4Thai OOF MAE | Air4Thai OOF $R^2$ | Air4Thai AQI Acc (%) | AirGradient OOF MAE | AirGradient OOF $R^2$ |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **XGBoost** | **7.581** | 0.5408 | **52.17** | **10.752** | 0.6298 |
+| **LightGBM** | 7.634 | 0.5409 | 51.70 | 10.831 | 0.6321 |
+| **Random Forest** | 7.859 | **0.5466** | 48.47 | 10.891 | 0.6553 |
+| **Extra Trees** | 7.978 | 0.5327 | 47.66 | 10.872 | **0.6622** |
+| **HistGBR** | 7.984 | 0.5216 | 48.98 | 11.425 | 0.6153 |
+| **CatBoost** | 8.974 | 0.3830 | 43.28 | 13.408 | 0.4171 |
+| **FIGS** | 9.678 | 0.3417 | 39.19 | 14.219 | 0.4088 |
+| **EBM** | 9.722 | 0.3519 | 39.83 | 14.753 | 0.3560 |
+| **Nystroem Ridge** | 9.900 | 0.3259 | 39.61 | 15.173 | 0.3177 |
+
+> **หมายเหตุ PM10**: ไปป์ไลน์ PM10 (`--pollutant pm10`) รองรับทั้ง Phase 1–5, Core-4 Day/Night, DL v1 และ Next-Gen v2 ครบถ้วน และอยู่ในคิวรัน Strict OOT 2026 Benchmark รอบถัดไป
 
 ---
 
 ## ข้อค้นพบและการวิเคราะห์ทางวิทยาศาสตร์ (Key Findings)
 
-1. **จุดสมดุลของการแบ่งกริดเชิงพื้นที่ (Pareto Frontier Discretization)**:
-   - กริดขนาด **1 km × 1 km** คือจุดสมดุลที่ดีที่สุด (Sweet Spot) โดยการรวมข้อมูลภูมิประเทศความละเอียดสูง 30m ของ Copernicus DEM ช่วยชดเชยการ Oversampling ของพิกเซลดาวเทียม Himawari-9 (2 กม.) ได้อย่างมีนัยสำคัญ โดยเฉพาะในบริเวณหุบเขาภาคเหนือที่ฝุ่นถูกกักขัง
-   - กริดขนาด 1 กม. ใช้เวลาประมวลผลทำนายภาพรวมทั้งประเทศเพียง ~12 วินาที เทียบกับกริด 500 ม. ที่ใช้เวลา ~85 วินาที ทำให้กริด 1 กม. เหมาะสมที่สุดสำหรับการใช้งานจริงในระดับปฏิบัติการ
+1. **บริบทเชิงเวลา 48 ชั่วโมง (Causal 48h Sequence) คือจุดเปลี่ยนสำคัญที่สุด**:
+   - บน Tabular Snapshot (`seq_len=1`) โมเดล **Core-4 Trees** (`7.618`) ชนะ **TabM** (`7.857`) แต่เมื่อป้อนลำดับสัญญาณดาวเทียมย้อนหลัง 48 ชม. (`seq_len=17`, ไม่มี target history) โมเดล Sequence DL ทั้ง 3 ตัว (`TFT-Lite`, `Temporal IR-Net`, `iTransformer`) ชนะ ML Trees ขาดลอย โดย **`TFT-Lite (Single 24h, full)`** กด OOT MAE ลงเหลือ **`6.449 µg/m³`** (ลด error **-15.3%**), ดัน $R^2$ จาก `0.5146` → **`0.6512`**, AQI Accuracy จาก `51.52%` → **`60.07%`**, และ High-Risk Recall จาก `54.51%` → **`66.85%`** (สูงสุด **`69.30%`** ใน `Temporal IR-Net` / `TFT-Lite pure_satellite`)
+   - **ปิดช่องว่างกลางวัน–กลางคืนได้เกือบสนิท**: ใน ML Trees กลางคืนคลาดเคลื่อนสูงกว่ากลางวัน `0.37–0.43 µg/m³` แต่ใน `TFT-Lite Single 24h` ต่างกันเพียง **`0.056 µg/m³`** (`6.422` vs `6.478`) เพราะหน้าต่าง 48 ชม. ดึงสัญญาณความร้อน/หมอกควันช่วงกลางวันข้ามมาช่วยพยากรณ์กลางคืน
 
-2. **ประสิทธิภาพของสถาปัตยกรรมโมเดลและชนิดสารมลพิษ**:
-   - **CatBoost** ทำผลงานเดี่ยวได้ดีที่สุดในทุกระดับกริด (PM2.5: MAE 0.24 $\mu\text{g/m}^3$, $R^2 = 0.981$ | PM10: MAE 0.19 $\mu\text{g/m}^3$, $R^2 = 0.996$) เนื่องจากโครงสร้าง Oblivious Trees สามารถจับความสัมพันธ์ของความกดอากาศ 4 ทิศทางได้โดยไม่เกิด Overfitting
-   - สำหรับฝุ่นหยาบ **$\text{PM}_{10}$** เซนเซอร์ดาวเทียมอินฟราเรดแสดงความไวต่อการดูดกลืนรังสีของแร่ซิลิเกตในหน้าต่าง $10 - 12\,\mu\text{m}$ สูงมาก ส่งผลให้โมเดลสามารถจำแนกระดับสี AQI ได้แม่นยำเต็ม **100.0%**
-   - **Stacking Ensemble (NNLS)** ให้เสถียรภาพสูงสุดและรักษาอัตราการตรวจจับกลุ่มเสี่ยงวิกฤต (High-Risk Recall) ได้เต็ม 100% ทั้งสองชนิดสารมลพิษ
+2. **Single 24h vs Day/Night Split**:
+   - ฝั่ง **ML Core-4 Trees** ออกมา **สูสี (`TIE`)** (`7.618` vs `7.704` บน `full`) แต่การแบ่งครึ่งข้อมูลทำให้ OOT−OOF gap เพิ่มขึ้นเกือบ 2 เท่า (`0.206 → 0.406`)
+   - ฝั่ง **Sequence DL ตัวท็อป (`TFT-Lite`, `Temporal IR-Net`)** บน `full` โมเดล **Single 24h ชนะชัดเจน** (`6.449` vs `6.664`) เพราะโมเดล Sequence เรียนรู้วัฏจักรกลางวัน–กลางคืนได้เองภายในหน้าต่าง 48 ชม. จึงใช้ Single 24h เป็นค่าเริ่มต้นในชุด **Next-Gen v2**
+
+3. **ความคุ้มค่าของโหมดดาวเทียมล้วน (`pure_satellite` — Maritime / Border Ready)**:
+   - โมเดล **Topo-Only (8 ฟีเจอร์ภูมิประเทศ)** ทำ OOT MAE `12.374` ($R^2 = 0.0381$) ยืนยันว่าโมเดลจับสัญญาณฟิสิกส์ดาวเทียมจริง
+   - ในโหมด `pure_satellite` (34 ฟีเจอร์ ไม่มีสถานีอากาศ HII) ตัว **`DL-NNLS Blend`** ทำ OOT MAE **`6.491 µg/m³`** ($R^2 = 0.6324$) และ `TFT-Lite` ทำ **`6.627 µg/m³`** ซึ่งยังคง **ชนะ ML `full` (`7.618`) ไปกว่า `1.0 µg/m³`** ยืนยันความพร้อมสำหรับการพยากรณ์ทั่วประเทศรวมถึงทะเลและพื้นที่ชายแดน
+
+4. **การคัดเลือก Base Learners และ Provider Partitioning**:
+   - ใน 9 โมเดล Tabular ML มีเพียง **Core-4 (`XGBoost`, `LightGBM`, `RandomForest`, `ExtraTrees`)** ที่ให้ผลเด่นชัด (โดย XGBoost + LightGBM ครองน้ำหนัก NNLS รวม **79%–93%**) ขณะที่โมเดลเชิงเส้น/ตื้น (`Nystroem`, `FIGS`, `EBM`) คลาดเคลื่อนสูง (`9.68–9.90`) สะท้อนว่าความสัมพันธ์ IR–PM2.5 ไม่เป็นเชิงเส้นสูง
+   - การแยกฝึกตามผู้ให้บริการ (**Air4Thai Reference-Grade** vs **AirGradient Low-Cost Sensors**) สำคัญมาก: เมื่อนำ AirGradient มาผสม (`Combined`) ทำนายบน Air4Thai ค่า OOT MAE แย่ลงจาก `7.69` → `7.99` จึงควรเทรน Air4Thai แยกเป็นโมเดลมาตรฐานอ้างอิงหลัก
+
+5. **แนวทางต่อยอดใน Next-Gen v2 (5 ทิศทางจากผล v1)**:
+   - พัฒนาชุด **v2** (`scripts/benchmark_dl_v2.py` + 4 pipelines ใหม่ `05–08`) เพื่อแก้จุดอ่อนที่พบใน v1 โดยตรง: ลด OOT−OOF gap ของ `Temporal IR-Net` ด้วย regularization + Pinball/Hybrid loss, ผสาน VSN+TCN+PatchAttn (`05`) และ Cloud-Gated SSM/GRU (`06`), เติม 48h causal lags ให้ GBDT (`07`) เพื่อทำ **Hybrid DL + Lag-GBDT Meta-Stack**, และเพิ่ม **Spatio-Temporal Satellite GNN (`08`)** จับการพัดพากลุ่มควันข้ามพื้นที่ (`<=250 km`) แบบ Zero Neighbor Target Leakage
 
 ---
 
@@ -270,20 +293,25 @@ dust-prediction-satelite/
 │       ├── models/                 # ไฟล์โมเดล PM10 ทั้ง 7 ขุนพล (Septet) และ Stacking Ensemble (NNLS 7 น้ำหนัก)
 │       └── reports/                # รายงาน Benchmark ของ PM10
 ├── scripts/
-│   ├── benchmark_day_night.py      # สคริปต์เทียบ Day/Night Split สำหรับ Core-4 Trees
-│   ├── benchmark_dl_day_night.py   # สคริปต์กลาง Orchestrator + Leaderboard Aggregator ของ DL 4 สถาปัตยกรรม
-│   └── dl/                         # 4 Sub-Pipelines แยกอิสระสำหรับรันบน Colab GPU
-│       ├── run_01_temporal_ir_net.py
-│       ├── run_02_tabm.py
-│       ├── run_03_itransformer.py
-│       └── run_04_tft_lite.py
+│   ├── benchmark_day_night.py      # สคริปต์เทียบ Day/Night Split สำหรับ Core-4 Trees (v1 ML)
+│   ├── benchmark_dl_day_night.py   # สคริปต์กลาง Orchestrator + Leaderboard Aggregator ของ DL v1 (01–04 + Single 24h / RegBlend)
+│   ├── benchmark_dl_v2.py          # สคริปต์กลาง Next-Gen v2 (ครบ 5 แนวทาง + Hybrid DL & Lag-GBDT Meta-Stack)
+│   └── dl/                         # 8 Sub-Pipelines แยกอิสระสำหรับรันบน Colab GPU
+│       ├── run_01_temporal_ir_net.py   # v1-01: Physics-Gated Temporal IR-Net (TCN+PLR+FiLM)
+│       ├── run_02_tabm.py              # v1-02: TabM (BatchEnsemble k=32 + PLE)
+│       ├── run_03_itransformer.py      # v1-03: iTransformer (Inverted Variate-Token)
+│       ├── run_04_tft_lite.py          # v1-04: TFT-Lite (VSN + LSTM + IMHA + Pinball)
+│       ├── run_05_vsn_tcn_patch.py     # v2-05: VSN-TCN-Patch Hybrid (VSN + Dilated TCN + PatchAttn + IMHA)
+│       ├── run_06_ssm_gru_vsn.py       # v2-06: Cloud-Gated Selective-SSM / GRU + VSN
+│       ├── run_07_lag_gbdt.py          # v2-07: 48h Causal Lag-Enriched GBDT (XGB+LGB Tweedie/L1)
+│       └── run_08_spatiotemporal_gnn.py # v2-08: Spatio-Temporal Satellite Context GNN (ST-SatGNN)
 ├── src/
 │   ├── config/                     # การจัดการ Path และตัวโหลดคอนฟิก
 │   ├── data/                       # ไปป์ไลน์ดาวน์โหลดและตรวจเช็คข้อมูล (Himawari, HII, Ground Truth)
 │   ├── evaluation/                 # ระบบคำนวณเมทริกซ์ Spatial-Temporal CV และพล็อตเตอร์
 │   ├── features/                   # เอนจินสร้างกริด, Satellite Tabularizer, Directional Weather Engine
-│   └── models/                     # โมเดล Tree/Stacking Ensemble และโฟลเดอร์ dl/ (4 สถาปัตยกรรม PyTorch)
-├── tests/                          # ชุดการทดสอบ Unit Tests และ Integration Tests (Phase 1-5, PM10, Day/Night & DL)
+│   └── models/                     # โมเดล Tree/Stacking Ensemble, lag_gbdt.py และ dl/ (สถาปัตยกรรม PyTorch v1 + v2)
+├── tests/                          # ชุดการทดสอบ Unit & Integration Tests (Phase 1-5, PM10, Day/Night, DL v1 & v2)
 ├── requirements.txt                # รายการไลบรารีภาษา Python ที่จำเป็น
 ├── run_pipeline.py                 # สคริปต์รันไปป์ไลน์ครบวงจร Phase 1-5 (CLI Master Runner)
 └── README.md                       # เอกสารงานวิจัยและคู่มือการใช้งานระบบ
@@ -583,11 +611,70 @@ python run_pipeline.py --start-date 2024-01-01 --end-date 2026-09-30 --cadence-h
     --dir-output /content/drive/MyDrive/dust_project/outputs \
     --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
 
-# 4) รวมผลจากทุก Sub-Pipeline + เทียบกับผล Core-4 Day/Night (ถ้ามีไฟล์อยู่แล้ว) + คำนวณ DL NNLS Blend
+# 4) รวมผลจากทุก Sub-Pipeline + เทียบกับผล Core-4 Day/Night + คำนวณทั้ง Single 24h & Day/Night DL Blend (NNLS + RegBlend)
 !python scripts/benchmark_dl_day_night.py \
     --aggregate-only \
     --dir-output /content/drive/MyDrive/dust_project/outputs \
-    --pollutant pm25
+    --pollutant pm25 --blend-reg 0.15
+```
+
+**สรุปผล Benchmark จริงรอบ `2026-12-01` (Strict Out-of-Time 2026, Air4Thai PM2.5 — `n_train = 311,372`, `n_oot = 157,462`, 183 สถานี):**
+> รายงานฉบับเต็ม: [`outputs/reports/2026-12-1/day_night/day_night_benchmark_pm25.md`](outputs/reports/2026-12-1/day_night/day_night_benchmark_pm25.md) และ [`outputs/reports/2026-12-1/day_night_dl/dl_day_night_leaderboard_pm25.md`](outputs/reports/2026-12-1/day_night_dl/dl_day_night_leaderboard_pm25.md)
+
+| โมเดล (ตัวดีสุดของแต่ละสถาปัตยกรรม) | โหมดอินพุต | ชุดฟีเจอร์ | Regime ที่ดีสุด | **OOT All MAE** | **OOT R²** | Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) | Gap (OOT−OOF) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **04. TFT-Lite** (`pinball`) | 48h Seq | `full` | **Single 24h** | **6.449** | **0.6512** | 6.422 / 6.478 | **60.07** | 66.85 | **0.045** |
+| **DL-NNLS Blend (4 archs)** | Seq+Tab | `pure_satellite` | Day/Night | **6.491** | **0.6324** | 6.432 / 6.554 | 59.31 | 68.58 | 0.682 |
+| **01. Temporal IR-Net** (`tweedie`) | 48h Seq | `full` | **Single 24h** | **6.633** | **0.6351** | 6.601 / 6.667 | 58.86 | **68.93** | 0.736 |
+| **03. iTransformer** (`tweedie`) | 48h Seq | `full` | Day/Night | **7.018** | **0.5738** | 6.956 / 7.085 | 56.17 | 62.32 | -0.065 |
+| *Core-4 Trees (ML Ref)* | *Tabular* | *`full`* | *Day/Night* | *7.618* | *0.5146* | *7.413 / 7.838* | *51.52* | *54.51* | *0.406* |
+| **02. TabM** (`tweedie`) | Tabular | `full` | Day/Night | **7.857** | **0.5009** | 7.688 / 8.037 | 50.60 | 54.68 | -0.329 |
+
+- **ข้อค้นพบสำคัญจากรอบ v1**:
+  1. **บริบทเวลา 48 ชั่วโมง (Causal Sequence)** คือตัวแปรชี้ขาด — ลด OOT MAE จาก ML Trees ลงได้ถึง **`-1.169 µg/m³` (~15.3%)**, เพิ่ม $R^2$ ขึ้น `+0.1366`, และปิดช่องว่างความคลาดเคลื่อนกลางวัน–กลางคืนเหลือเพียง `0.056 µg/m³`
+  2. **Single 24h ชนะ Day/Night Split** บนโมเดล Sequence ตัวท็อป (`TFT-Lite`, `Temporal IR-Net`) เพราะโมเดลเห็นวัฏจักรกลางวัน–กลางคืนครบ 48 ชม. โดยไม่ต้องแบ่งครึ่งข้อมูลเทรน
+  3. **โหมดดาวเทียมล้วน (`pure_satellite`) ของ DL** (`6.491` Blend / `6.627` TFT-Lite) ยังคงชนะ ML `full` (`7.618`) ไปกว่า `1.0 µg/m³`
+  4. เวอร์ชันปรับปรุงรองรับ `--dropout`, `--input-noise`, `--skip-day-night` และ `DL-Seq RegBlend` (Regularized OOF MAE Simplex) สำหรับทั้ง Single 24h และ Day/Night
+
+---
+
+#### 3.11 ชุดทดลอง Next-Gen v2 — 5 แนวทางต่อยอด (4 Sub-Pipelines ใหม่ `05–08` + Hybrid DL & Lag-GBDT Meta-Stack)
+แยกสคริปต์กลางใหม่ (`scripts/benchmark_dl_v2.py`) และโฟลเดอร์เอาต์พุตใหม่ (`outputs/<pol>/{models,reports}/dl_v2/`) เพื่อไม่กระทบผลทดสอบ v1 เดิม โดยรวบรวมครบทั้ง **5 แนวทางต่อยอด** จากบทเรียนของรอบ v1 (ค่าเริ่มต้นรัน **Single 24h** และแยก isolated subprocess ทุก pipeline เพื่อคืน RAM/VRAM 100%):
+
+| แนวทาง / Key | สคริปต์ Sub-Pipeline | สถาปัตยกรรม / แนวคิดหลัก | Loss ค่าเริ่มต้น | จุดเด่นเฉพาะทาง |
+| :--- | :--- | :--- | :---: | :--- |
+| **Dir 1 (`ir_pinball`, `ir_hybrid`)** | `scripts/dl/run_01_temporal_ir_net.py` | **01b/01c. Temporal IR-Net + Strong Reg** (`wd=3e-2`, `drop=0.25`, `channel_drop`, `input_noise=0.03`) | `pinball` / `hybrid` | ทดสอบลด OOT−OOF gap ของ IR-Net ด้วย Pinball & Hybrid Huber+Tweedie |
+| **Dir 2 (`05` / `vsn_tcn_patch`)** | `scripts/dl/run_05_vsn_tcn_patch.py` | **[05. VSN-TCN-Patch Hybrid](ai-docs/dl-arc/05_vsn_tcn_patch_hybrid.md)** (Static/Dynamic VSN + Causal Dilated TCN + Causal PatchAttn 9h + IMHA) | `pinball` | รวม VSN+Pinball ของ TFT-Lite เข้ากับความเร็วของ TCN และ PatchTST |
+| **Dir 3 (`06` / `ssm_gru_vsn`)** | `scripts/dl/run_06_ssm_gru_vsn.py` | **[06. Cloud-Gated Selective-SSM / GRU + VSN](ai-docs/dl-arc/06_cloud_gated_ssm_gru_vsn.md)** (Pure-PyTorch Mamba-Lite + Residual GRU + Static FiLM) | `pinball` | กักเก็บสถานะฝุ่นข้ามช่วงเมฆบัง (`obs_mask=0`) โดยไม่ต้องคอมไพล์ CUDA ext |
+| **Dir 4 (`07` / `lag_gbdt`)** | `scripts/dl/run_07_lag_gbdt.py` | **[07. 48h Causal Lag-Enriched GBDT](ai-docs/dl-arc/07_causal_lag_gbdt_hybrid.md)** (`XGBoost` + `LightGBM` ทั้ง Tweedie & L1 บนฟีเจอร์ lag/rolling 48h) | `tweedie+l1` | ยกระดับ Tree ให้เห็นประวัติ 48 ชม. เพื่อทำ **Hybrid DL + GBDT Meta-Stack** |
+| **Dir 5 (`08` / `st_sat_gnn`)** | `scripts/dl/run_08_spatiotemporal_gnn.py` | **[08. Spatio-Temporal Satellite GNN (`ST-SatGNN`)](ai-docs/dl-arc/08_spatiotemporal_sat_gnn.md)** (48h Self-TCN + Edge-Conditioned Spatial GATv2 `K=6` จุดรอบข้าง) | `pinball` | จับการพัดพากลุ่มควันข้ามพื้นที่ (`<=250 km`) แบบ **Zero Neighbor Target Leakage** |
+
+```bash
+# 1) รันครบทั้ง 5 แนวทางรวดเดียว (Single 24h) + สร้าง v2 Master Leaderboard & Hybrid DL+GBDT Meta-Stack
+!python scripts/benchmark_dl_v2.py \
+    --models all \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+
+# 2) รันเฉพาะ 4 Pipeline ใหม่จริง (05, 06, 07, 08)
+!python scripts/benchmark_dl_v2.py \
+    --models new4 \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+
+# 3) หรือรันแยกทีละ Pipeline (เช่น แยกแท็บ Colab GPU)
+!python scripts/dl/run_05_vsn_tcn_patch.py     --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+!python scripts/dl/run_06_ssm_gru_vsn.py       --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+!python scripts/dl/run_07_lag_gbdt.py          --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+!python scripts/dl/run_08_spatiotemporal_gnn.py --dir-data /content/drive/MyDrive/dust_project/data --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --feature-sets pure_satellite,full --cv 3
+
+# 4) รวมผล v2 + อ้างอิง v1/Core-4 + สร้าง Hybrid DL + Lag-GBDT Meta-Stack (RegBlend & NNLS)
+!python scripts/benchmark_dl_v2.py \
+    --aggregate-only \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --pollutant pm25 --blend-reg 0.15
 ```
 
 ---
@@ -615,8 +702,8 @@ pytest -v tests/test_phase5.py
 # รันเฉพาะการทดสอบโมเดล PM10
 pytest -v tests/test_pm10.py
 
-# รันเฉพาะการทดสอบ Day/Night Core-4 และ Deep Learning Suite (4+1 Sub-Pipelines)
-pytest -v tests/test_day_night_benchmark.py tests/test_dl_day_night_pipeline.py
+# รันเฉพาะการทดสอบ Day/Night Core-4 และ Deep Learning Suite (v1 + Next-Gen v2)
+pytest -v tests/test_day_night_benchmark.py tests/test_dl_day_night_pipeline.py tests/test_dl_v2_pipeline.py
 ```
 
 ---
