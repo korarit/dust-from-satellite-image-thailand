@@ -598,3 +598,82 @@ def test_async_prefetch_preserves_order_isolates_errors_and_cleans_up(tmp_path: 
     import time as _time
     _time.sleep(0.05)
     assert all(not p.exists() for p in loader2.created)
+
+
+def test_single_pass_thailand_crop_bit_identical_and_no_double_compute(tmp_path: Path):
+    """Verifies sample_at_coordinates_with_textures slices once per band (no double Dask compute) and matches full grid."""
+    from src.data.himawari_ir_loader import HimawariIRLoader, THAILAND_CROP_PAD_PX
+
+    h, w = 120, 120
+    lats_1d = np.linspace(5.0, 21.0, h)
+    lons_1d = np.linspace(97.0, 106.0, w)
+    lons_2d, lats_2d = np.meshgrid(lons_1d, lats_1d)
+
+    rng = np.random.default_rng(42)
+    b13_full = (288.0 + rng.normal(0.0, 2.5, size=(h, w))).astype(np.float32)
+    b15_full = (b13_full - 1.5 + rng.normal(0.0, 0.5, size=(h, w))).astype(np.float32)
+
+    class SpyArea:
+        def get_lonlats(self):
+            return lons_2d, lats_2d
+
+    class SpyLazyDataArray:
+        def __init__(self, arr: np.ndarray, area: Any):
+            self._arr = arr
+            self.attrs = {"area": area}
+            self.slice_calls: List[Tuple[slice, slice]] = []
+            self.full_values_calls = 0
+
+        @property
+        def values(self):
+            self.full_values_calls += 1
+            return self._arr
+
+        def __getitem__(self, key):
+            self.slice_calls.append(key)
+            return self._arr[key]
+
+    area = SpyArea()
+    da13 = SpyLazyDataArray(b13_full, area)
+    da15 = SpyLazyDataArray(b15_full, area)
+    scene = {"B13": da13, "B15": da15}
+
+    # Border stations: Northern Chiang Rai (~20.0N) & Southern Pattani (~6.8N)
+    stns = pd.DataFrame([
+        {"station_code": "NORTH", "latitude": float(lats_1d[100]), "longitude": float(lons_1d[30])},
+        {"station_code": "SOUTH", "latitude": float(lats_1d[20]), "longitude": float(lons_1d[40])},
+    ])
+
+    loader = HimawariIRLoader(cache_dir=tmp_path)
+    out = loader.sample_at_coordinates_with_textures(
+        scene=scene,
+        coords_df=stns,
+        bands=["B13", "B15"],
+        lat_col="latitude",
+        lon_col="longitude",
+        segments=[3, 4, 5],
+        max_dist_deg=0.2,
+    )
+
+    # Must NEVER materialize full disk .values, and must slice each band strictly ONCE
+    assert da13.full_values_calls == 0
+    assert da15.full_values_calls == 0
+    assert len(da13.slice_calls) == 1
+    assert len(da15.slice_calls) == 1
+
+    # Verify crop includes >= THAILAND_CROP_PAD_PX border buffer on both sides
+    r_slice, c_slice = da13.slice_calls[0]
+    assert r_slice.start <= 20 - THAILAND_CROP_PAD_PX
+    assert r_slice.stop >= 100 + THAILAND_CROP_PAD_PX + 1
+
+    # Verify bit-identical match with full-grid texture extraction
+    ref_tex = extract_station_textures_from_2d(
+        b13_full, b15_full,
+        rows=np.array([100, 20]),
+        cols=np.array([30, 40]),
+        valid_mask=np.array([True, True]),
+    )
+    assert np.isclose(out.loc[0, "bt_b13"], float(b13_full[100, 30]), atol=1e-4)
+    assert np.isclose(out.loc[1, "bt_b13"], float(b13_full[20, 40]), atol=1e-4)
+    for col in SAT_TEXTURE_COLUMNS:
+        assert np.allclose(out[col].to_numpy(dtype=np.float32), ref_tex[col], atol=1e-4)

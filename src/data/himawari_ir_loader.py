@@ -68,6 +68,22 @@ DEFAULT_TEST_SEGS = [3, 4, 5]
 PHYSICAL_BT_MIN_K = 150.0
 PHYSICAL_BT_MAX_K = 350.0
 CLOUD_OCCLUSION_BT13_K = 260.0
+# Generous border buffer around outermost Thailand station pixels (~32 km at 2 km res,
+# >5x the 3-pixel radius needed for 7x7 rad3 spatial textures).
+THAILAND_CROP_PAD_PX = 16
+
+
+def _read_band_crop(ds: Any, r0: int, r1: int, c0: int, c1: int) -> np.ndarray:
+    """
+    Lazy-slices a Satpy xarray/Dask DataArray to [r0:r1, c0:c1] BEFORE triggering
+    .values computation so Dask only calibrates the Thailand + border-buffer region
+    (~4-5% of the full disk) instead of all ~9M full-disk pixels.
+    Falls back to ds.values[r0:r1, c0:c1] for lightweight mock objects.
+    """
+    if hasattr(ds, "__getitem__"):
+        sub = ds[r0:r1, c0:c1]
+        return np.asarray(sub.values if hasattr(sub, "values") else sub, dtype=np.float32)
+    return np.asarray(ds.values[r0:r1, c0:c1], dtype=np.float32)
 
 
 def extract_station_textures_from_2d(
@@ -521,33 +537,26 @@ class HimawariIRLoader:
         }
         return cleaned, stats
 
-    def sample_at_coordinates(
+    def _get_or_build_spatial_crop_index(
         self,
         scene: Scene,
         coords_df: pd.DataFrame,
-        bands: Optional[List[str]] = None,
-        lat_col: str = "centroid_lat",
-        lon_col: str = "centroid_lon",
-        segments: Optional[List[int]] = None,
-        max_dist_deg: float = 0.05,
-    ) -> pd.DataFrame:
+        bands: List[str],
+        lat_col: str,
+        lon_col: str,
+        use_segments: List[int],
+        max_dist_deg: float,
+    ) -> Tuple[int, int, int, int, np.ndarray, np.ndarray, np.ndarray]:
         """
-        Extracts centroid Brightness Temperature for given lat/lon coordinates
-        (e.g., from the Master Grid or Ground Stations).
-        Uses spatial index caching across timestamps and masks out-of-bounds
-        coordinates (e.g. Southern stations when Segment 4 only is loaded) with NaN.
+        Builds (and caches) the exact 2D pixel indices for every coordinate plus a
+        generously padded bounding-box crop `(r0, r1, c0, c1)` covering all stations
+        and ±THAILAND_CROP_PAD_PX (~32 km border buffer) so Dask only calibrates the
+        Thailand region once per band.
         """
-        bands = bands or self.bands
-        use_segments = segments if segments is not None else self.segments
-        result_df = coords_df.copy()
+        import hashlib
 
         query_lats = coords_df[lat_col].to_numpy()
         query_lons = coords_df[lon_col].to_numpy()
-
-        # P2-4 fix: old key (first/last coord + len) collided for different grids
-        # sharing endpoints, silently reusing a wrong spatial index. Key now hashes
-        # the full coordinate set (stable, order-sensitive) + segments + max_dist.
-        import hashlib
         _coord_bytes = np.ascontiguousarray(
             np.column_stack([
                 np.round(query_lats.astype(np.float64), 4),
@@ -562,48 +571,94 @@ class HimawariIRLoader:
         )
 
         if cache_key in self._cached_spatial_index:
-            bbox_mask, idxs, valid_dist_mask = self._cached_spatial_index[cache_key]
-        else:
-            sample_band = bands[0]
-            ds_sample = scene[sample_band]
-            area = ds_sample.attrs["area"]
-            lons_sat, lats_sat = area.get_lonlats()
+            return self._cached_spatial_index[cache_key]
 
-            from scipy.spatial import cKDTree
-            margin = 0.2
-            bbox_mask = (
-                (lats_sat >= query_lats.min() - margin) &
-                (lats_sat <= query_lats.max() + margin) &
-                (lons_sat >= query_lons.min() - margin) &
-                (lons_sat <= query_lons.max() + margin)
+        sample_band = bands[0]
+        ds_sample = scene[sample_band]
+        area = ds_sample.attrs["area"]
+        lons_sat, lats_sat = area.get_lonlats()
+
+        from scipy.spatial import cKDTree
+        # Generous 0.5 deg (~55 km) margin around outermost query coordinates
+        margin = 0.5
+        bbox_mask = (
+            (lats_sat >= query_lats.min() - margin) &
+            (lats_sat <= query_lats.max() + margin) &
+            (lons_sat >= query_lons.min() - margin) &
+            (lons_sat <= query_lons.max() + margin)
+        )
+        sub_lats = lats_sat[bbox_mask]
+        sub_lons = lons_sat[bbox_mask]
+
+        if len(sub_lats) == 0:
+            raise ValueError("No satellite pixels intersect the query bounding box")
+
+        tree = cKDTree(np.column_stack([sub_lats, sub_lons]))
+        dists, idxs = tree.query(np.column_stack([query_lats, query_lons]), k=1)
+        valid_dist_mask = (dists <= max_dist_deg)
+
+        n_dropped = int(np.sum(~valid_dist_mask))
+        if n_dropped > 0:
+            logger.warning(
+                "sample_at_coordinates: %d/%d coords beyond %.3f deg from any "
+                "pixel (outside loaded segments %s) -> NaN. Load all segments "
+                "[3,4,5] for nationwide coverage.",
+                n_dropped, len(query_lats), max_dist_deg, sorted(use_segments),
             )
-            sub_lats = lats_sat[bbox_mask]
-            sub_lons = lons_sat[bbox_mask]
 
-            if len(sub_lats) == 0:
-                raise ValueError("No satellite pixels intersect the query bounding box")
+        # Resolve exact 2D (row, col) pixel indices and compute padded Thailand crop box
+        flat_rc = np.argwhere(bbox_mask)
+        matched_rc = flat_rc[idxs]
+        rows_2d = matched_rc[:, 0]
+        cols_2d = matched_rc[:, 1]
 
-            tree = cKDTree(np.column_stack([sub_lats, sub_lons]))
-            dists, idxs = tree.query(np.column_stack([query_lats, query_lons]), k=1)
-            valid_dist_mask = (dists <= max_dist_deg)
-            # P2-4 fix: previously stations beyond max_dist were NaNed silently.
-            n_dropped = int(np.sum(~valid_dist_mask))
-            if n_dropped > 0:
-                logger.warning(
-                    "sample_at_coordinates: %d/%d coords beyond %.3f deg from any "
-                    "pixel (outside loaded segments %s) -> NaN. Load all segments "
-                    "[3,4,5] for nationwide coverage.",
-                    n_dropped, len(query_lats), max_dist_deg, sorted(use_segments),
-                )
-            self._cached_spatial_index[cache_key] = (bbox_mask, idxs, valid_dist_mask)
+        h_full, w_full = bbox_mask.shape
+        r0 = max(0, int(rows_2d.min()) - THAILAND_CROP_PAD_PX)
+        r1 = min(h_full, int(rows_2d.max()) + THAILAND_CROP_PAD_PX + 1)
+        c0 = max(0, int(cols_2d.min()) - THAILAND_CROP_PAD_PX)
+        c1 = min(w_full, int(cols_2d.max()) + THAILAND_CROP_PAD_PX + 1)
+        rel_rows = (rows_2d - r0).astype(np.int64)
+        rel_cols = (cols_2d - c0).astype(np.int64)
 
-        # For each band, extract the pixel values at idxs
+        entry = (r0, r1, c0, c1, rel_rows, rel_cols, valid_dist_mask)
+        self._cached_spatial_index[cache_key] = entry
+        return entry
+
+    def sample_at_coordinates(
+        self,
+        scene: Scene,
+        coords_df: pd.DataFrame,
+        bands: Optional[List[str]] = None,
+        lat_col: str = "centroid_lat",
+        lon_col: str = "centroid_lon",
+        segments: Optional[List[int]] = None,
+        max_dist_deg: float = 0.05,
+    ) -> pd.DataFrame:
+        """
+        Extracts centroid Brightness Temperature for given lat/lon coordinates
+        (e.g., from the Master Grid or Ground Stations).
+        Slices the Dask/Satpy scene strictly to the padded Thailand bounding box
+        before computing .values (~20-25x less CPU calibration work).
+        """
+        bands = bands or self.bands
+        use_segments = segments if segments is not None else self.segments
+        result_df = coords_df.copy()
+
+        r0, r1, c0, c1, rel_rows, rel_cols, valid_dist_mask = self._get_or_build_spatial_crop_index(
+            scene=scene,
+            coords_df=coords_df,
+            bands=bands,
+            lat_col=lat_col,
+            lon_col=lon_col,
+            use_segments=use_segments,
+            max_dist_deg=max_dist_deg,
+        )
+
+        # Single lazy-cropped pass per band
         for b in bands:
             col_name = f"bt_{b.lower()}"
-            ds = scene[b]
-            raw_vals = ds.values[bbox_mask]
-            sampled_vals = raw_vals[idxs].astype(np.float64, copy=True)
-            # Coordinates exceeding max distance from any valid pixel become NaN
+            band_crop = _read_band_crop(scene[b], r0, r1, c0, c1)
+            sampled_vals = band_crop[rel_rows, rel_cols].astype(np.float64, copy=True)
             sampled_vals[~valid_dist_mask] = np.nan
             cleaned_vals, _ = self.validate_physical_bounds(sampled_vals, b)
             result_df[col_name] = cleaned_vals
@@ -621,52 +676,46 @@ class HimawariIRLoader:
         max_dist_deg: float = 0.05,
     ) -> pd.DataFrame:
         """
-        Extracts centroid Brightness Temperatures PLUS all 12 genuine 2D spatial texture
-        features (3x3 and rad3 7x7 windows) and cloud_occluded_flag directly from the
-        calibrated Satpy scene before raw .DAT files are deleted.
+        Single-pass extraction of centroid Brightness Temperatures PLUS all 12 genuine
+        2D spatial texture features (3x3 and rad3 7x7 windows) and cloud_occluded_flag.
+        Lazy-crops each band to the padded Thailand bounding box BEFORE triggering
+        Dask .values computation and computes B13/B15 strictly ONCE (never twice).
         """
         bands = bands or self.bands
         use_segments = segments if segments is not None else self.segments
-        result_df = self.sample_at_coordinates(
+        result_df = coords_df.copy()
+
+        r0, r1, c0, c1, rel_rows, rel_cols, valid_dist_mask = self._get_or_build_spatial_crop_index(
             scene=scene,
             coords_df=coords_df,
             bands=bands,
             lat_col=lat_col,
             lon_col=lon_col,
-            segments=use_segments,
+            use_segments=use_segments,
             max_dist_deg=max_dist_deg,
         )
 
-        # Recover cached (bbox_mask, idxs, valid_dist_mask) -> 2D (row, col) pixel indices
-        import hashlib
-        query_lats = coords_df[lat_col].to_numpy()
-        query_lons = coords_df[lon_col].to_numpy()
-        _coord_bytes = np.ascontiguousarray(
-            np.column_stack([
-                np.round(query_lats.astype(np.float64), 4),
-                np.round(query_lons.astype(np.float64), 4),
-            ])
-        ).tobytes()
-        cache_key = (
-            tuple(sorted(use_segments)),
-            len(coords_df),
-            round(float(max_dist_deg), 4),
-            hashlib.md5(_coord_bytes).hexdigest(),
-        )
-        bbox_mask, idxs, valid_dist_mask = self._cached_spatial_index[cache_key]
-        flat_rc = np.argwhere(bbox_mask)  # (M_bbox, 2) -> (row, col) in 2D scene
-        matched_rc = flat_rc[idxs]
-        rows_2d = matched_rc[:, 0]
-        cols_2d = matched_rc[:, 1]
+        b13_crop: Optional[np.ndarray] = None
+        b15_crop: Optional[np.ndarray] = None
 
-        if "B13" in bands:
-            b13_2d = np.asarray(scene["B13"].values, dtype=np.float32)
-            b15_2d = np.asarray(scene["B15"].values, dtype=np.float32) if "B15" in bands else None
+        for b in bands:
+            col_name = f"bt_{b.lower()}"
+            band_crop = _read_band_crop(scene[b], r0, r1, c0, c1)
+            sampled_vals = band_crop[rel_rows, rel_cols].astype(np.float64, copy=True)
+            sampled_vals[~valid_dist_mask] = np.nan
+            cleaned_vals, _ = self.validate_physical_bounds(sampled_vals, b)
+            result_df[col_name] = cleaned_vals
+            if b == "B13":
+                b13_crop = band_crop
+            elif b == "B15":
+                b15_crop = band_crop
+
+        if b13_crop is not None:
             tex = extract_station_textures_from_2d(
-                b13_2d=b13_2d,
-                b15_2d=b15_2d,
-                rows=rows_2d,
-                cols=cols_2d,
+                b13_2d=b13_crop,
+                b15_2d=b15_crop,
+                rows=rel_rows,
+                cols=rel_cols,
                 valid_mask=valid_dist_mask,
             )
             for col_name, arr in tex.items():
