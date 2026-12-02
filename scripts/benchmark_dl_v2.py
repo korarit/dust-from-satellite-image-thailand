@@ -252,6 +252,18 @@ def _discover_prediction_parquets(
             out_map.setdefault(("Day/Night Split", fs, prov), {})[model_key] = (oof_p, oot_p)
 
 
+def _read_pred_parquet_minimal(path: Path) -> pd.DataFrame:
+    """Loads only the columns required for OOF/OOT blending to cut peak RAM ~50%."""
+    wanted = ("y_true", "y_pred", "timestamp", "timestamp_utc")
+    try:
+        import pyarrow.parquet as pq
+        avail = set(pq.ParquetFile(path).schema_arrow.names)
+        cols = [c for c in wanted if c in avail]
+        return pd.read_parquet(path, columns=cols if cols else None)
+    except Exception:
+        return pd.read_parquet(path)
+
+
 def _compute_v2_meta_blends(
     v2_models_root: Path,
     v1_models_root: Optional[Path],
@@ -334,8 +346,8 @@ def _compute_v2_meta_blends(
         all_keys = sorted(k_map.keys())
         if len(all_keys) < 2:
             continue
-        oof_map = {k: pd.read_parquet(k_map[k][0]) for k in all_keys}
-        oot_map = {k: pd.read_parquet(k_map[k][1]) for k in all_keys}
+        oof_map = {k: _read_pred_parquet_minimal(k_map[k][0]) for k in all_keys}
+        oot_map = {k: _read_pred_parquet_minimal(k_map[k][1]) for k in all_keys}
 
         avail_v2_dl = [k for k in all_keys if k in v2_dl_keys]
         avail_all_dl = [k for k in all_keys if k in v2_dl_keys or k in v1_seq_keys]
@@ -370,6 +382,9 @@ def _compute_v2_meta_blends(
                 method="nnls",
                 label=f"Hybrid DL + Lag-GBDT NNLS ({len(avail_all_dl)} DL + GBDT)",
             )
+
+        del oof_map, oot_map
+        gc.collect()
 
     return blend_results
 

@@ -970,15 +970,6 @@ def _train_st_regime_cv(
                 targets=train_tl.targets, graph_index=train_graph,
                 sample_timeline_indices=va_tl_idx, training=False,
             )
-            if n_te > 0:
-                oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_tl, dyn_scaler, stat_scaler)
-                oot_tl_idx = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
-                oot_ds = SpatioTemporalSatDataset(
-                    dyn_scaled=oot_dyn_s, stat_scaled=oot_stat_s,
-                    lookback_indices=oot_tl.lookback_indices, lookback_mask=oot_tl.lookback_mask,
-                    targets=oot_tl.targets, graph_index=oot_graph,
-                    sample_timeline_indices=oot_tl_idx, training=False,
-                )
 
             eff_bs = min(batch_size, max(8, len(train_ds)))
             train_loader = DataLoader(
@@ -1014,8 +1005,18 @@ def _train_st_regime_cv(
                 arr[f_val_local] = av
             val_loader = None
             val_ds = None
+            # Free training scaled arrays BEFORE allocating OOT scaled arrays
+            tr_dyn_s = tr_stat_s = None
 
-            if oot_ds is not None:
+            if n_te > 0:
+                oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_tl, dyn_scaler, stat_scaler)
+                oot_tl_idx = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
+                oot_ds = SpatioTemporalSatDataset(
+                    dyn_scaled=oot_dyn_s, stat_scaled=oot_stat_s,
+                    lookback_indices=oot_tl.lookback_indices, lookback_mask=oot_tl.lookback_mask,
+                    targets=oot_tl.targets, graph_index=oot_graph,
+                    sample_timeline_indices=oot_tl_idx, training=False,
+                )
                 oot_loader = DataLoader(oot_ds, batch_size=max(eff_bs, 256), shuffle=False, num_workers=0, pin_memory=pin_mem)
                 oot_p, oot_aux_d = _predict_st_loader(model, oot_loader, device, amp_dtype, loss_name, quantiles)
                 oot_fold_preds.append(oot_p)
@@ -1075,6 +1076,9 @@ def _train_st_regime_cv(
     _save_prediction_parquet(save_dir / "oof_preds.parquet", tr_regime_df, target_col, oof_preds, oof_aux)
     if n_te > 0:
         _save_prediction_parquet(save_dir / "oot_preds.parquet", te_regime_df, target_col, oot_preds, oot_aux)
+
+    del tr_regime_df, te_regime_df, oot_fold_preds, oot_fold_aux, oof_aux, oot_aux
+    _release_memory(device)
 
     return {
         "oof_preds": oof_preds,
@@ -1306,6 +1310,8 @@ def run_st_gnn_benchmark(
                 "oot_night_mae": oot_night_m["mae"],
                 "fit_total_seconds": res_24h["fit_total_seconds"],
             })
+            del res_24h
+            _release_memory(torch_device)
 
             combo_entry: Dict[str, Any] = {
                 "feature_set": fs_name,
@@ -1352,6 +1358,7 @@ def run_st_gnn_benchmark(
                     tr_p, target_col, st_oof, {},
                 )
                 sp_oof_all = compute_full_slice_metrics(y_tr_all, st_oof, pollutant=pol)
+                st_oot = None
                 if not te_p.empty:
                     st_oot = np.full(len(te_p), np.nan, dtype=np.float32)
                     if np.any(te_day_mask):
@@ -1395,10 +1402,14 @@ def run_st_gnn_benchmark(
                     "oot_night_mae": sp_oot_night["mae"],
                     "fit_total_seconds": sp_fit,
                 })
+                del res_day, res_night, st_oof, st_oot
 
             payload["comparisons"][combo_key] = combo_entry
-            del tr_tl, tr_graph, oot_pack, tr_p, te_p
+            del tr_tl, tr_graph, oot_pack, tr_p, te_p, y_tr_all, y_te_all, tr_day_mask, te_day_mask
             _release_memory(torch_device)
+
+    del train_all, test_all
+    _release_memory(torch_device)
 
     json_path = reports_out / f"dl_st_sat_gnn_{pol}.json"
     with open(json_path, "w", encoding="utf-8") as f:

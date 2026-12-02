@@ -456,34 +456,12 @@ def _train_lag_gbdt_regime(
 
     tr_df = train_df_24h.iloc[tr_pos].reset_index(drop=True)
     te_df = test_df_24h.iloc[te_pos].reset_index(drop=True) if n_te > 0 else pd.DataFrame()
-
-    # Build 48h causal lag features once for this regime
-    t_fe = time.perf_counter()
-    tr_tl_pos = train_timeline.map_orig_positions_to_timeline(tr_pos)
-    X_tr, lag_feat_names = build_causal_lag_feature_matrix(
-        tr_df, train_timeline, tr_tl_pos, base_feature_cols
-    )
     y_tr = tr_df[target_col].to_numpy(dtype=np.float32)
-
-    if n_te > 0:
-        oot_tl, oot_orig_pos_all = oot_timeline_pack
-        te_tl_pos = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
-        X_te, _ = build_causal_lag_feature_matrix(
-            te_df, oot_tl, te_tl_pos, base_feature_cols
-        )
-    else:
-        X_te = np.zeros((0, X_tr.shape[1]), dtype=np.float32)
-
-    logger.info(
-        "  ⏱ [lag_gbdt|%s] Built %d causal 48h features (base=%d) in %.2fs | X_tr=%s X_te=%s",
-        regime_name, len(lag_feat_names), len(base_feature_cols),
-        time.perf_counter() - t_fe, X_tr.shape, X_te.shape,
-    )
 
     groups_all = derive_groups(train_df_24h)
     splits = make_cv_splits(n_tr, groups_all[tr_pos], cv=cv, seed=seed)
 
-    # Probe learner keys
+    # Probe learner keys FIRST and attempt checkpoint resume BEFORE building 48h X_tr/X_te
     probe_learners = _build_gbdt_learners(
         n_estimators=n_estimators,
         learning_rate=learning_rate,
@@ -501,10 +479,13 @@ def _train_lag_gbdt_regime(
     fit_sec_by_model: Dict[str, float] = {}
     per_model_records: List[Dict[str, Any]] = []
     total_fit_sec = 0.0
+    lag_feat_names: List[str] = []
 
-    for l_idx, l_key in enumerate(learner_keys):
-        ckpt_file = save_dir / f"{l_key}_cv.joblib"
-        if resume and ckpt_file.exists():
+    if resume:
+        for l_key in learner_keys:
+            ckpt_file = save_dir / f"{l_key}_cv.joblib"
+            if not ckpt_file.exists():
+                continue
             try:
                 saved = joblib.load(ckpt_file)
                 if len(saved.get("oof_preds", [])) == n_tr and len(saved.get("oot_preds", [])) == n_te:
@@ -512,11 +493,43 @@ def _train_lag_gbdt_regime(
                     oot_by_model[l_key] = np.asarray(saved["oot_preds"], dtype=np.float32)
                     fit_sec_by_model[l_key] = float(saved.get("fit_seconds", 0.0))
                     total_fit_sec += fit_sec_by_model[l_key]
+                    if not lag_feat_names and saved.get("feature_names"):
+                        lag_feat_names = list(saved["feature_names"])
                     logger.info("  ♻ [%s|%s] Resumed from %s", regime_name, l_key, ckpt_file.name)
-                    continue
+                del saved
             except Exception as exc:
-                logger.warning("  Could not resume %s (%s); refitting.", ckpt_file.name, exc)
+                logger.warning("  Could not resume %s (%s); will refit.", ckpt_file.name, exc)
 
+    pending_keys = [k for k in learner_keys if k not in oof_by_model]
+
+    # Build 48h causal lag features ONLY when at least one learner needs fitting
+    X_tr: Optional[np.ndarray] = None
+    X_te: Optional[np.ndarray] = None
+    if pending_keys:
+        t_fe = time.perf_counter()
+        tr_tl_pos = train_timeline.map_orig_positions_to_timeline(tr_pos)
+        X_tr, lag_feat_names = build_causal_lag_feature_matrix(
+            tr_df, train_timeline, tr_tl_pos, base_feature_cols
+        )
+        if n_te > 0:
+            oot_tl, oot_orig_pos_all = oot_timeline_pack
+            te_tl_pos = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
+            X_te, _ = build_causal_lag_feature_matrix(
+                te_df, oot_tl, te_tl_pos, base_feature_cols
+            )
+        else:
+            X_te = np.zeros((0, X_tr.shape[1]), dtype=np.float32)
+        logger.info(
+            "  ⏱ [lag_gbdt|%s] Built %d causal 48h features (base=%d) in %.2fs | X_tr=%s X_te=%s",
+            regime_name, len(lag_feat_names), len(base_feature_cols),
+            time.perf_counter() - t_fe, X_tr.shape, X_te.shape,
+        )
+
+    for l_idx, l_key in enumerate(learner_keys):
+        if l_key in oof_by_model:
+            continue
+        assert X_tr is not None and X_te is not None
+        ckpt_file = save_dir / f"{l_key}_cv.joblib"
         oof_m = np.full(n_tr, np.nan, dtype=np.float32)
         oot_folds: List[np.ndarray] = []
         t0 = time.perf_counter()
@@ -546,9 +559,17 @@ def _train_lag_gbdt_regime(
                 oot_folds.append(np.maximum(est.predict(X_te), 0.0).astype(np.float32))
             del est, fresh
             gc.collect()
+            if use_gpu:
+                try:
+                    import torch
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                except Exception:
+                    pass
 
         f_sec = time.perf_counter() - t0
         oot_m = np.mean(np.stack(oot_folds, axis=0), axis=0).astype(np.float32) if oot_folds else np.array([], dtype=np.float32)
+        del oot_folds
         oof_by_model[l_key] = oof_m
         oot_by_model[l_key] = oot_m
         fit_sec_by_model[l_key] = round(f_sec, 1)
@@ -581,9 +602,11 @@ def _train_lag_gbdt_regime(
     weights = _fit_simplex_mae_weights(P_oof[valid], y_tr[valid].astype(np.float64), reg_lambda=0.05)
 
     ens_oof = np.maximum(P_oof @ weights, 0.0).astype(np.float32)
+    del P_oof
     if n_te > 0:
         P_oot = np.column_stack([oot_by_model[k].astype(np.float64) for k in learner_keys])
         ens_oot = np.maximum(P_oot @ weights, 0.0).astype(np.float32)
+        del P_oot
     else:
         ens_oot = np.array([], dtype=np.float32)
 
@@ -605,12 +628,13 @@ def _train_lag_gbdt_regime(
     if n_te > 0:
         _save_prediction_parquet(save_dir / "oot_preds.parquet", te_df, target_col, ens_oot, {})
 
+    n_lag_features = len(lag_feat_names) if lag_feat_names else len(base_feature_cols)
     manifest = {
         "arch_key": "lag_gbdt",
         "regime": regime_name,
         "pollutant": pollutant,
         "n_base_features": len(base_feature_cols),
-        "n_lag_features": len(lag_feat_names),
+        "n_lag_features": n_lag_features,
         "weights": {k: round(float(w), 4) for k, w in zip(learner_keys, weights)},
         "fit_total_seconds": round(total_fit_sec, 1),
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -618,10 +642,13 @@ def _train_lag_gbdt_regime(
     with open(save_dir / "regime_manifest.json", "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
 
+    del tr_df, te_df, oof_by_model, oot_by_model
+    gc.collect()
+
     return {
         "oof_preds": ens_oof,
         "oot_preds": ens_oot,
-        "n_features": len(lag_feat_names),
+        "n_features": n_lag_features,
         "weights": manifest["weights"],
         "per_model_records": per_model_records,
         "fit_total_seconds": round(total_fit_sec, 1),
@@ -833,6 +860,9 @@ def run_lag_gbdt_benchmark(
                 "oot_night_mae": oot_night_m["mae"],
                 "fit_total_seconds": res_24h["fit_total_seconds"],
             })
+            n_lag_feat_24h = res_24h["n_features"]
+            del res_24h
+            gc.collect()
 
             split_summary: Optional[Dict[str, Any]] = None
             if include_day_night and int(tr_day_mask.sum()) >= 4 and int((~tr_day_mask).sum()) >= 4:
@@ -865,6 +895,7 @@ def run_lag_gbdt_benchmark(
                     tr_p, target_col, st_oof, {},
                 )
                 sp_oof_all = compute_full_slice_metrics(y_tr_all, st_oof, pollutant=pol)
+                st_oot = None
                 if not te_p.empty:
                     st_oot = np.full(len(te_p), np.nan, dtype=np.float32)
                     if np.any(te_day_mask):
@@ -908,18 +939,25 @@ def run_lag_gbdt_benchmark(
                     "oot_night_mae": sp_oot_night["mae"],
                     "fit_total_seconds": sp_fit,
                 })
+                del res_day, res_night, st_oof, st_oot
+                gc.collect()
 
             combo_entry: Dict[str, Any] = {
                 "feature_set": fs_name,
                 "provider": prov,
                 "n_base_features": len(active_cols),
-                "n_lag_features": res_24h["n_features"],
+                "n_lag_features": n_lag_feat_24h,
                 "single_24h": single_summary,
                 "saved_paths": saved_paths,
             }
             if split_summary is not None:
                 combo_entry["day_night_split"] = split_summary
             payload["comparisons"][combo_key] = combo_entry
+            del train_tl, oot_pack, tr_p, te_p, y_tr_all, y_te_all, tr_day_mask, te_day_mask
+            gc.collect()
+
+    del train_all, test_all
+    gc.collect()
 
     json_path = reports_out / f"dl_lag_gbdt_{pol}.json"
     with open(json_path, "w", encoding="utf-8") as f:
