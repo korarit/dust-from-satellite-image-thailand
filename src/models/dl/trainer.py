@@ -54,13 +54,16 @@ from src.features.feature_matrix_builder import (
 )
 from src.models.base_model import compute_dust_metrics
 from src.models.dl import (
+    ALL_DL_ARCH_REGISTRY,
     DL_ARCH_KEYS,
     DL_ARCH_REGISTRY,
     DLArchSpec,
+    CloudGatedSSMGRUDustNet,
     ITransformerDustNet,
     PhysicsGatedTemporalIRNet,
     TFTLiteDustNet,
     TabMDustNet,
+    VSNTCNPatchDustNet,
 )
 from src.models.dl.common import (
     DEFAULT_QUANTILES,
@@ -219,7 +222,7 @@ def build_dl_model(
     arch_key: str,
     model_kwargs: Dict[str, Any],
 ) -> nn.Module:
-    """Instantiates one of the 4 DL architectures from explicit serializable kwargs."""
+    """Instantiates one of the registered v1 or v2 DL architectures from serializable kwargs."""
     key = arch_key.lower()
     if key == "temporal_ir_net":
         return PhysicsGatedTemporalIRNet(**model_kwargs)
@@ -229,7 +232,11 @@ def build_dl_model(
         return ITransformerDustNet(**model_kwargs)
     if key == "tft_lite":
         return TFTLiteDustNet(**model_kwargs)
-    raise ValueError(f"Unknown DL architecture '{arch_key}'. Valid: {DL_ARCH_KEYS}")
+    if key == "vsn_tcn_patch":
+        return VSNTCNPatchDustNet(**model_kwargs)
+    if key == "ssm_gru_vsn":
+        return CloudGatedSSMGRUDustNet(**model_kwargs)
+    raise ValueError(f"Unknown DL architecture '{arch_key}'. Valid: {tuple(ALL_DL_ARCH_REGISTRY)}")
 
 
 def get_arch_model_kwargs(
@@ -248,7 +255,7 @@ def get_arch_model_kwargs(
     head_mode = "quantile" if loss_name.lower() == "pinball" else "point"
     n_dyn = len(roles["dynamic_cols"])
     n_stat = len(roles["static_cols"])
-    spec_drop = DL_ARCH_REGISTRY[key].default_dropout if key in DL_ARCH_REGISTRY else 0.15
+    spec_drop = ALL_DL_ARCH_REGISTRY[key].default_dropout if key in ALL_DL_ARCH_REGISTRY else 0.15
     eff_drop = float(dropout if dropout is not None else spec_drop)
 
     if key == "temporal_ir_net":
@@ -327,6 +334,51 @@ def get_arch_model_kwargs(
             "d_vsn": d_vsn,
             "n_heads": n_heads,
             "dropout": eff_drop,
+            "head_mode": head_mode,
+            "quantiles": list(quantiles),
+        }
+
+    if key == "vsn_tcn_patch":
+        if preset == "compact":
+            d_model, d_vsn, n_heads, patch_layers = 48, 24, 4, 1
+        elif preset == "large":
+            d_model, d_vsn, n_heads, patch_layers = 96, 48, 4, 2
+        else:
+            d_model, d_vsn, n_heads, patch_layers = 64, 32, 4, 2
+        return {
+            "n_dyn_features": n_dyn,
+            "n_stat_features": n_stat,
+            "d_model": d_model,
+            "d_vsn": d_vsn,
+            "dilations": [1, 2, 4],
+            "kernel_size": 3,
+            "patch_len": 3,
+            "patch_stride": 2,
+            "patch_layers": patch_layers,
+            "n_heads": n_heads,
+            "dropout": eff_drop,
+            "channel_dropout": round(min(0.18, eff_drop * 0.4), 3),
+            "head_mode": head_mode,
+            "quantiles": list(quantiles),
+        }
+
+    if key == "ssm_gru_vsn":
+        if preset == "compact":
+            d_model, d_vsn, d_state, n_ssm = 48, 24, 12, 1
+        elif preset == "large":
+            d_model, d_vsn, d_state, n_ssm = 96, 48, 24, 2
+        else:
+            d_model, d_vsn, d_state, n_ssm = 64, 32, 16, 2
+        return {
+            "n_dyn_features": n_dyn,
+            "n_stat_features": n_stat,
+            "d_model": d_model,
+            "d_vsn": d_vsn,
+            "d_state": d_state,
+            "n_ssm_layers": n_ssm,
+            "ssm_expand": 2,
+            "dropout": eff_drop,
+            "plr_frequencies": 8,
             "head_mode": head_mode,
             "quantiles": list(quantiles),
         }
@@ -1412,7 +1464,7 @@ def write_arch_reports(
     report_dir.mkdir(parents=True, exist_ok=True)
     pol = pollutant.lower()
     pol_up = pol.upper()
-    spec = DL_ARCH_REGISTRY[arch_key]
+    spec = ALL_DL_ARCH_REGISTRY[arch_key]
 
     json_path = report_dir / f"dl_{arch_key}_{pol}.json"
     with open(json_path, "w", encoding="utf-8") as f:
@@ -1530,10 +1582,10 @@ def run_dl_arch_benchmark(
 ) -> Dict[str, Any]:
     """Runs the complete Day/Night (+ Single 24h) benchmark for ONE DL architecture."""
     key = arch_key.lower()
-    if key not in DL_ARCH_REGISTRY:
-        raise ValueError(f"Unknown DL architecture '{arch_key}'. Valid: {DL_ARCH_KEYS}")
+    if key not in ALL_DL_ARCH_REGISTRY:
+        raise ValueError(f"Unknown DL architecture '{arch_key}'. Valid: {tuple(ALL_DL_ARCH_REGISTRY)}")
 
-    spec = DL_ARCH_REGISTRY[key]
+    spec = ALL_DL_ARCH_REGISTRY[key]
     pol = pollutant.lower()
     target_col = "observed_pm10" if pol == "pm10" else "observed_pm25"
     providers = providers or ["Air4Thai"]
@@ -2225,17 +2277,21 @@ def add_common_dl_cli_args(parser: argparse.ArgumentParser, spec: Optional[DLArc
                         help="Force retraining all folds from scratch")
     parser.add_argument("--seed", type=int, default=42,
                         help="Random seed (default: 42)")
+    parser.add_argument("--models-root", default=None,
+                        help="Optional explicit directory for saving checkpoints/predictions (overrides default)")
+    parser.add_argument("--report-dir", default=None,
+                        help="Optional explicit directory for saving reports (overrides default)")
     parser.add_argument("--dry-run", action="store_true", default=False,
                         help="Inspect split counts and schema without training")
 
 
 def run_subpipeline_cli(arch_key: str, argv: Optional[List[str]] = None) -> Dict[str, Any]:
-    """Entrypoint helper invoked by each of the 4 standalone sub-pipeline scripts."""
+    """Entrypoint helper invoked by each of the standalone v1 sub-pipeline scripts."""
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s [%(levelname)s] %(name)s - %(message)s",
     )
-    spec = DL_ARCH_REGISTRY[arch_key]
+    spec = ALL_DL_ARCH_REGISTRY[arch_key]
     parser = argparse.ArgumentParser(
         description=f"Standalone Day/Night DL Sub-Pipeline: {spec.display_name}"
     )
@@ -2282,5 +2338,81 @@ def run_subpipeline_cli(arch_key: str, argv: Optional[List[str]] = None) -> Dict
         skip_day_night=args.skip_day_night,
         resume=args.resume,
         seed=args.seed,
+        models_root=Path(args.models_root) if args.models_root else None,
+        report_dir=Path(args.report_dir) if args.report_dir else None,
+        dry_run=args.dry_run,
+    )
+
+
+def run_v2_subpipeline_cli(arch_key: str, argv: Optional[List[str]] = None) -> Dict[str, Any]:
+    """
+    Entrypoint helper for v2 standalone DL sub-pipelines (05_vsn_tcn_patch, 06_ssm_gru_vsn).
+    Defaults to Single 24h (pass --include-day-night to also train Day/Night split) and writes
+    cleanly under outputs/<pol>/{models,reports}/dl_v2/<arch_key>/.
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s - %(message)s",
+    )
+    spec = ALL_DL_ARCH_REGISTRY[arch_key]
+    parser = argparse.ArgumentParser(
+        description=f"Standalone Next-Gen v2 DL Sub-Pipeline: {spec.display_name}"
+    )
+    add_common_dl_cli_args(parser, spec=spec)
+    parser.add_argument(
+        "--include-day-night",
+        action="store_true",
+        default=False,
+        help="Also train Day/Night split models in addition to Single 24h (v2 defaults to Single 24h only)",
+    )
+    args = parser.parse_args(argv)
+
+    if args.dir_data or args.dir_output:
+        configure_paths(data_dir=args.dir_data, outputs_dir=args.dir_output)
+    ensure_directories(seed_reference_data=False)
+
+    pol = args.pollutant.lower()
+    matrix_path = resolve_matrix_path(pol, args.matrix)
+    providers = [x.strip() for x in args.providers.split(",") if x.strip()]
+    feature_sets = [x.strip() for x in args.feature_sets.split(",") if x.strip()]
+
+    models_root = Path(args.models_root) if args.models_root else (get_models_dir(pol) / "dl_v2" / arch_key)
+    report_dir = Path(args.report_dir) if args.report_dir else (get_reports_dir(pol) / "dl_v2" / arch_key)
+    eff_skip_day_night = (not args.include_day_night) or bool(args.skip_day_night)
+
+    return run_dl_arch_benchmark(
+        arch_key=arch_key,
+        matrix_path=matrix_path,
+        pollutant=pol,
+        providers=providers,
+        feature_sets=feature_sets,
+        split_date=args.split_date,
+        tz=args.tz,
+        day_start_hour=args.day_start_hour,
+        day_end_hour=args.day_end_hour,
+        cv=args.cv,
+        loss_name=args.loss,
+        tweedie_p=args.tweedie_p,
+        size_preset=args.size_preset,
+        seq_len=args.seq_len,
+        cadence_hours=args.cadence_hours,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        weight_decay=args.weight_decay,
+        patience=args.patience,
+        grad_clip=args.grad_clip,
+        step_dropout=args.step_dropout,
+        dropout=args.dropout,
+        input_noise=args.input_noise,
+        device=args.device,
+        use_amp=args.use_amp,
+        num_workers=args.num_workers,
+        skip_single_24h=args.skip_single_24h,
+        skip_day_night=eff_skip_day_night,
+        resume=args.resume,
+        seed=args.seed,
+        models_root=models_root,
+        report_dir=report_dir,
         dry_run=args.dry_run,
     )

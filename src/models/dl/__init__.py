@@ -17,6 +17,8 @@ from src.models.dl.temporal_ir_net import PhysicsGatedTemporalIRNet
 from src.models.dl.tabm_model import TabMDustNet
 from src.models.dl.itransformer_model import ITransformerDustNet
 from src.models.dl.tft_lite_model import TFTLiteDustNet
+from src.models.dl.vsn_tcn_patch import VSNTCNPatchDustNet
+from src.models.dl.ssm_gru_vsn import CloudGatedSSMGRUDustNet
 
 
 @dataclass(frozen=True)
@@ -108,12 +110,56 @@ DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
 
 DL_ARCH_KEYS: Tuple[str, ...] = tuple(DL_ARCH_REGISTRY.keys())
 
+# Next-Gen v2 Sequence DL architectures (kept separate from v1 DL_ARCH_KEYS for backward compatibility)
+DL_V2_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
+    "vsn_tcn_patch": DLArchSpec(
+        key="vsn_tcn_patch",
+        display_name="05. VSN-TCN-Patch Hybrid (VSN + Dilated TCN + PatchAttn + IMHA)",
+        input_mode="sequence",
+        default_loss="pinball",
+        default_lr=1.0e-3,
+        default_weight_decay=2e-2,
+        default_batch_size=512,
+        default_epochs=45,
+        default_patience=8,
+        default_grad_clip=0.5,
+        default_step_dropout=0.10,
+        default_seq_len=17,
+        default_dropout=0.18,
+        default_input_noise=0.02,
+    ),
+    "ssm_gru_vsn": DLArchSpec(
+        key="ssm_gru_vsn",
+        display_name="06. Cloud-Gated Selective-SSM / GRU + VSN",
+        input_mode="sequence",
+        default_loss="pinball",
+        default_lr=1.0e-3,
+        default_weight_decay=2e-2,
+        default_batch_size=512,
+        default_epochs=45,
+        default_patience=8,
+        default_grad_clip=0.5,
+        default_step_dropout=0.10,
+        default_seq_len=17,
+        default_dropout=0.18,
+        default_input_noise=0.02,
+    ),
+}
+
+DL_V2_ARCH_KEYS: Tuple[str, ...] = tuple(DL_V2_ARCH_REGISTRY.keys())
+ALL_DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {**DL_ARCH_REGISTRY, **DL_V2_ARCH_REGISTRY}
+
 __all__ = [
     "DLArchSpec",
     "DL_ARCH_REGISTRY",
     "DL_ARCH_KEYS",
+    "DL_V2_ARCH_REGISTRY",
+    "DL_V2_ARCH_KEYS",
+    "ALL_DL_ARCH_REGISTRY",
     "PhysicsGatedTemporalIRNet",
     "TabMDustNet",
     "ITransformerDustNet",
     "TFTLiteDustNet",
+    "VSNTCNPatchDustNet",
+    "CloudGatedSSMGRUDustNet",
 ]
