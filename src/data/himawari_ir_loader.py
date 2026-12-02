@@ -49,6 +49,8 @@ HIMAWARI_CUTOVER_UTC = pd.Timestamp("2022-12-13 05:00:00", tz="UTC")
 # from 2025-10-11 23:20 UTC until operations were restored to Himawari-9 on 2025-11-26 04:50 UTC.
 H8_ANOMALY_BACKUP_START = pd.Timestamp("2025-10-11 15:30:00", tz="UTC")
 H8_ANOMALY_BACKUP_END = pd.Timestamp("2025-11-26 04:50:00", tz="UTC")
+# Earliest date Himawari-9 had archive files on NOAA S3 (avoids 15 futile 404s on 2020-2022 outages)
+HIMAWARI_9_EARLIEST_UTC = pd.Timestamp("2022-09-01 00:00:00", tz="UTC")
 
 # 5 Core Physical IR Bands (Satellite-Only Dust, Fire, Moisture & Inversion)
 CORE_5_IR_BANDS = ["B07", "B10", "B11", "B13", "B15"]
@@ -233,14 +235,14 @@ def build_s3_prefix_and_keys(
 _SHARED_S3_CLIENT: Optional[Any] = None
 
 
-def get_shared_s3_client(max_pool_connections: int = 10) -> Any:
+def get_shared_s3_client(max_pool_connections: int = 32) -> Any:
     """Returns a shared S3 client with persistent HTTPS connection pooling."""
     global _SHARED_S3_CLIENT
     if _SHARED_S3_CLIENT is None:
         _SHARED_S3_CLIENT = boto3.client(
             "s3",
             region_name="us-east-1",
-            config=Config(signature_version=UNSIGNED, max_pool_connections=max_pool_connections)
+            config=Config(signature_version=UNSIGNED, max_pool_connections=max(32, int(max_pool_connections)))
         )
     return _SHARED_S3_CLIENT
 
@@ -339,7 +341,7 @@ class HimawariIRLoader:
         segments: Optional[List[int]] = None,
         train_segments: Optional[List[int]] = None,
         test_segments: Optional[List[int]] = None,
-        max_workers: int = 10,
+        max_workers: int = 15,
     ):
         self.cache_dir = Path(cache_dir)
         self.bands = bands or ALL_IR_BANDS
@@ -348,8 +350,8 @@ class HimawariIRLoader:
         self.test_segments = test_segments or DEFAULT_TEST_SEGS
         self.max_workers = max_workers
         self.cache_dir.mkdir(parents=True, exist_ok=True)
-        # Shared S3 client with connection pool matching max_workers (default 10)
-        self.s3_client = get_shared_s3_client(max_pool_connections=max(10, self.max_workers))
+        # Shared S3 client with connection pool sized for concurrent segment + prefetch waves
+        self.s3_client = get_shared_s3_client(max_pool_connections=max(32, self.max_workers * 3))
         # Spatial Index Cache to eliminate redundant area.get_lonlats() and cKDTree recomputations
         self._cached_spatial_index: Dict[Tuple, Any] = {}
 
@@ -409,7 +411,10 @@ class HimawariIRLoader:
             b for b in bands
             if not any(is_cached or (k in downloaded_results) for k, _, is_cached in band_segments_map[b])
         ]
-        if missing_bands:
+        dt_utc_chk = dt.tz_localize("UTC") if dt.tzinfo is None else dt.tz_convert("UTC")
+        alt_sat_new_preview = "H08" if primary_bucket == BUCKET_H9 else "H09"
+        skip_pre_h9_fallback = (alt_sat_new_preview == "H09" and dt_utc_chk < HIMAWARI_9_EARLIEST_UTC)
+        if missing_bands and not skip_pre_h9_fallback:
             alt_bucket = BUCKET_H8 if primary_bucket == BUCKET_H9 else BUCKET_H9
             alt_sat_old = "H09" if primary_bucket == BUCKET_H9 else "H08"
             alt_sat_new = "H08" if primary_bucket == BUCKET_H9 else "H09"
@@ -724,16 +729,22 @@ class HimawariIRLoader:
         cleanup_raw: bool = True,
         max_dist_deg: float = 0.05,
         include_textures: bool = False,
+        prefetched_files: Optional[Dict[str, List[Path]]] = None,
     ) -> pd.DataFrame:
         """
-        Downloads the required bands for target_dt, loads the scene,
-        extracts Brightness Temperature & physics BTDs (plus optional 12 spatial textures)
-        at station coordinates, and immediately deletes raw .DAT segment files.
+        Downloads the required bands for target_dt (or uses `prefetched_files` downloaded
+        asynchronously in a background prefetch thread), loads the scene, extracts
+        Brightness Temperature & physics BTDs (plus optional 12 spatial textures) at
+        station coordinates, and immediately deletes ONLY this snapshot's raw .DAT files.
         """
         bands = bands or self.bands
         use_segments = segments if segments is not None else self.segments
         dt = round_to_himawari_10m(target_dt)
-        files_by_band = self.fetch_snapshot_files(dt, bands=bands, segments=use_segments)
+        files_by_band = (
+            prefetched_files
+            if prefetched_files is not None
+            else self.fetch_snapshot_files(dt, bands=bands, segments=use_segments)
+        )
         if not files_by_band:
             logger.warning("No satellite files available for %s", dt)
             return pd.DataFrame()

@@ -549,3 +549,52 @@ def test_backup_promote_and_rollback_verified(tmp_path: Path):
     restored = exp.rollback_active_matrix(active_path, backup_dir=backup_dir, pollutant="pm25")
     assert restored == b1
     assert active_path.read_bytes() == orig_bytes
+
+
+def test_async_prefetch_preserves_order_isolates_errors_and_cleans_up(tmp_path: Path):
+    """Verifies iter_prefetched_snapshots yields exact order, isolates errors, and cleans up on early exit."""
+    from contextlib import closing
+
+    class FakeIRLoader:
+        def __init__(self, fail_hour: int = -1):
+            self.fail_hour = fail_hour
+            self.created: List[Path] = []
+
+        def fetch_snapshot_files(self, dt: pd.Timestamp, bands: List[str], segments: List[int]):
+            if dt.hour == self.fail_hour:
+                raise TimeoutError(f"Simulated timeout at {dt}")
+            p = tmp_path / f"fake_{dt.strftime('%Y%m%d_%H%M')}.DAT"
+            p.write_bytes(b"ok")
+            self.created.append(p)
+            return {"B13": [p]}
+
+    ts_list = [
+        pd.Timestamp("2021-05-01 00:00:00"),
+        pd.Timestamp("2021-05-01 03:00:00"),
+        pd.Timestamp("2021-05-01 06:00:00"),
+        pd.Timestamp("2021-05-01 09:00:00"),
+    ]
+    loader = FakeIRLoader(fail_hour=3)
+    yielded = []
+    with closing(exp.iter_prefetched_snapshots(loader, ts_list, ["B13"], [3, 4, 5], prefetch_depth=2)) as it:
+        for ts, ts_utc, sat_code, files, err in it:
+            yielded.append((ts, sat_code, files, err))
+            exp._cleanup_snapshot_files(files)
+
+    assert [y[0] for y in yielded] == ts_list
+    assert all(y[1] == "H08" for y in yielded)
+    assert yielded[0][3] is None and "B13" in yielded[0][2]
+    assert isinstance(yielded[1][3], TimeoutError) and yielded[1][2] is None
+    assert yielded[2][3] is None and yielded[3][3] is None
+    assert all(not p.exists() for p in loader.created)
+
+    # Early break must clean up unused prefetched files
+    loader2 = FakeIRLoader()
+    with closing(exp.iter_prefetched_snapshots(loader2, ts_list, ["B13"], [3, 4, 5], prefetch_depth=2)) as it:
+        for ts, _, _, files, _ in it:
+            exp._cleanup_snapshot_files(files)
+            break
+    # Wait briefly for any in-flight callback to finish cleanup
+    import time as _time
+    _time.sleep(0.05)
+    assert all(not p.exists() for p in loader2.created)

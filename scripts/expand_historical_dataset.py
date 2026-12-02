@@ -64,14 +64,17 @@ for _idx, _arg in enumerate(sys.argv):
 
 import argparse
 import calendar
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import closing
 from datetime import datetime, timezone
 import gc
 import hashlib
 import json
 import logging
 import shutil
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
+import time
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -908,6 +911,97 @@ def build_target_3h_timestamps(
     return sorted([pd.Timestamp(ts) for ts in all_slots if ts in cadence_hits])
 
 
+def _cleanup_snapshot_files(files_by_band: Optional[Dict[str, List[Path]]]) -> None:
+    """Safely unlinks raw .DAT files from a prefetched snapshot dict."""
+    if not files_by_band:
+        return
+    for file_list in files_by_band.values():
+        for p in file_list:
+            try:
+                Path(p).unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def iter_prefetched_snapshots(
+    ir_loader: HimawariIRLoader,
+    timestamps: Sequence[pd.Timestamp],
+    bands: Sequence[str],
+    segments: Sequence[int],
+    prefetch_depth: int = 2,
+) -> Iterator[Tuple[pd.Timestamp, pd.Timestamp, str, Optional[Dict[str, List[Path]]], Optional[Exception]]]:
+    """
+    Asynchronously prefetches raw Himawari .DAT.bz2 segments for the next `prefetch_depth`
+    timestamps in background threads while the main thread runs Satpy calibration &
+    12-texture extraction on the current timestamp.
+
+    Yields `(ts, ts_utc, sat_code, prefetched_files_or_none, fetch_exception_or_none)`.
+    Guarantees zero leftover .DAT files on disk if interrupted (Ctrl+C / exception).
+    """
+    bands_list = list(bands)
+    seg_list = [int(s) for s in segments]
+
+    def _to_utc_and_sat(ts: pd.Timestamp) -> Tuple[pd.Timestamp, str]:
+        ts_utc = pd.Timestamp(ts)
+        ts_utc = ts_utc.tz_localize("UTC") if ts_utc.tzinfo is None else ts_utc.tz_convert("UTC")
+        _, sat_code = get_himawari_bucket_and_sat(ts_utc)
+        return ts_utc, sat_code
+
+    depth = max(0, int(prefetch_depth))
+    if depth == 0 or len(timestamps) <= 1:
+        for ts in timestamps:
+            ts_utc, sat_code = _to_utc_and_sat(ts)
+            yield ts, ts_utc, sat_code, None, None
+        return
+
+    executor = ThreadPoolExecutor(max_workers=depth, thread_name_prefix="himawari_prefetch")
+    queue: deque = deque()
+    next_i = 0
+
+    def _enqueue_next() -> None:
+        nonlocal next_i
+        if next_i >= len(timestamps):
+            return
+        ts_next = timestamps[next_i]
+        next_i += 1
+        ts_utc_next, sat_code_next = _to_utc_and_sat(ts_next)
+        fut = executor.submit(
+            ir_loader.fetch_snapshot_files,
+            ts_utc_next,
+            bands_list,
+            seg_list,
+        )
+        queue.append((ts_next, ts_utc_next, sat_code_next, fut))
+
+    try:
+        for _ in range(min(depth, len(timestamps))):
+            _enqueue_next()
+
+        while queue:
+            ts_cur, ts_utc_cur, sat_code_cur, fut_cur = queue.popleft()
+            # Keep the background prefetch pipeline full BEFORE waiting/processing current scene
+            _enqueue_next()
+            try:
+                files_by_band = fut_cur.result()
+                yield ts_cur, ts_utc_cur, sat_code_cur, files_by_band, None
+            except Exception as exc:
+                yield ts_cur, ts_utc_cur, sat_code_cur, None, exc
+    finally:
+        # Cancel pending downloads and delete any already-downloaded or in-flight unused .DAT files
+        def _cleanup_future(f: Any) -> None:
+            if not f.cancelled():
+                try:
+                    _cleanup_snapshot_files(f.result())
+                except Exception:
+                    pass
+
+        while queue:
+            _, _, _, fut_left = queue.popleft()
+            if not fut_left.cancel():
+                fut_left.add_done_callback(_cleanup_future)
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
 def run_phase2_satellite(
     paths: Dict[str, Path],
     manifest: ExpansionManifest,
@@ -922,10 +1016,13 @@ def run_phase2_satellite(
     dry_run: bool = False,
     unavailable: Optional[UnavailableRegistry] = None,
     retry_unavailable: bool = False,
+    sat_prefetch: int = 2,
 ) -> None:
     """
     Phase 2: Extracts Himawari-8/9 5 Core IR bands + 12 genuine spatial textures
     (3x3 & rad3 7x7) + cloud_occluded_flag at all active station points per month.
+    Uses async background prefetching (`sat_prefetch` upcoming timestamps) to overlap
+    S3 I/O + bz2 decompression with Satpy calibration on the main thread.
     Supports both month-level and intra-month (.partial.parquet) crash-safe resume.
     """
     pol = pollutant.lower()
@@ -937,8 +1034,8 @@ def run_phase2_satellite(
     )
 
     logger.info(
-        "=== PHASE 2: Himawari-8/9 IR + 12 Textures | years=%s | months=%s | cadence=%dh | segments=%s ===",
-        list(years), list(months), cadence_hours, seg_list,
+        "=== PHASE 2: Himawari-8/9 IR + 12 Textures | years=%s | months=%s | cadence=%dh | segments=%s | prefetch=%d ===",
+        list(years), list(months), cadence_hours, seg_list, int(sat_prefetch),
     )
 
     for year in years:
@@ -1031,52 +1128,64 @@ def run_phase2_satellite(
             missing_on_origin = 0
             transient_errors = 0
             since_cp = 0
-            for idx, ts in enumerate(remaining_ts, start=1):
-                try:
-                    ts_utc = pd.Timestamp(ts)
-                    if ts_utc.tzinfo is None:
-                        ts_utc = ts_utc.tz_localize("UTC")
-                    else:
-                        ts_utc = ts_utc.tz_convert("UTC")
-                    _, sat_code = get_himawari_bucket_and_sat(ts_utc)
-                    snap_df = ir_loader.fetch_and_extract_station_points(
-                        target_dt=ts_utc,
-                        stations_df=month_stations,
-                        bands=list(CORE_5_IR_BANDS),
-                        segments=seg_list,
-                        lat_col="latitude",
-                        lon_col="longitude",
-                        cleanup_raw=True,
-                        include_textures=True,
-                    )
-                    if snap_df is not None and not snap_df.empty:
-                        snap_df["timestamp_utc"] = pd.Timestamp(ts)
-                        snap_df["satellite_source"] = sat_code
-                        collected_frames.append(snap_df)
-                        if unavailable is not None:
-                            unavailable.clear_sat_timestamp(mk, ts)
-                    else:
-                        missing_on_origin += 1
-                        if unavailable is not None:
-                            unavailable.mark_sat_timestamp_missing(mk, ts, sat_code=sat_code, reason="no_s3_scene_files")
-                except Exception as exc:
-                    transient_errors += 1
-                    logger.warning("[Phase 2 | %s] Timestamp %s transient error (will retry): %s", mk, ts, exc)
-                    if unavailable is not None:
-                        unavailable.record_sat_transient_error(mk, ts, str(exc))
+            t_cp_start = time.perf_counter()
 
-                since_cp += 1
-                if since_cp >= max(1, int(checkpoint_interval)) and collected_frames:
-                    cp_df = pd.concat(collected_frames, ignore_index=True)
-                    cp_df = cp_df.drop_duplicates(subset=["station_code", "timestamp_utc"])
-                    atomic_write_parquet(cp_df, partial_path)
-                    collected_frames = [cp_df]
-                    since_cp = 0
-                    logger.info(
-                        "  [Phase 2 | %s] Checkpoint %d/%d remaining | total_rows=%d | origin_missing=%d | transient_err=%d",
-                        mk, idx, len(remaining_ts), len(cp_df), missing_on_origin, transient_errors,
-                    )
-                    gc.collect()
+            with closing(
+                iter_prefetched_snapshots(
+                    ir_loader=ir_loader,
+                    timestamps=remaining_ts,
+                    bands=list(CORE_5_IR_BANDS),
+                    segments=seg_list,
+                    prefetch_depth=sat_prefetch,
+                )
+            ) as prefetch_iter:
+                for idx, (ts, ts_utc, sat_code, prefetched_files, fetch_exc) in enumerate(prefetch_iter, start=1):
+                    try:
+                        if fetch_exc is not None:
+                            raise fetch_exc
+                        snap_df = ir_loader.fetch_and_extract_station_points(
+                            target_dt=ts_utc,
+                            stations_df=month_stations,
+                            bands=list(CORE_5_IR_BANDS),
+                            segments=seg_list,
+                            lat_col="latitude",
+                            lon_col="longitude",
+                            cleanup_raw=True,
+                            include_textures=True,
+                            prefetched_files=prefetched_files,
+                        )
+                        if snap_df is not None and not snap_df.empty:
+                            snap_df["timestamp_utc"] = pd.Timestamp(ts)
+                            snap_df["satellite_source"] = sat_code
+                            collected_frames.append(snap_df)
+                            if unavailable is not None:
+                                unavailable.clear_sat_timestamp(mk, ts)
+                        else:
+                            missing_on_origin += 1
+                            if unavailable is not None:
+                                unavailable.mark_sat_timestamp_missing(mk, ts, sat_code=sat_code, reason="no_s3_scene_files")
+                    except Exception as exc:
+                        _cleanup_snapshot_files(prefetched_files)
+                        transient_errors += 1
+                        logger.warning("[Phase 2 | %s] Timestamp %s transient error (will retry): %s", mk, ts, exc)
+                        if unavailable is not None:
+                            unavailable.record_sat_transient_error(mk, ts, str(exc))
+
+                    since_cp += 1
+                    if since_cp >= max(1, int(checkpoint_interval)) and collected_frames:
+                        elapsed_cp = max(0.001, time.perf_counter() - t_cp_start)
+                        sec_per_ts = elapsed_cp / since_cp
+                        cp_df = pd.concat(collected_frames, ignore_index=True)
+                        cp_df = cp_df.drop_duplicates(subset=["station_code", "timestamp_utc"])
+                        atomic_write_parquet(cp_df, partial_path)
+                        collected_frames = [cp_df]
+                        since_cp = 0
+                        t_cp_start = time.perf_counter()
+                        logger.info(
+                            "  [Phase 2 | %s] Checkpoint %d/%d remaining (%.2fs/ts) | total_rows=%d | origin_missing=%d | transient_err=%d",
+                            mk, idx, len(remaining_ts), sec_per_ts, len(cp_df), missing_on_origin, transient_errors,
+                        )
+                        gc.collect()
 
             # If transient network errors happened, keep .partial.parquet so next run retries ONLY failed timestamps
             if transient_errors > 0:
@@ -2623,6 +2732,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--s3-workers", type=int, default=4, help="Per-station S3 download threads in Phase 1 (default: 4).")
     p.add_argument("--s3-only", action="store_true", help="Phase 1: use anonymous AWS S3 archive only (skip OpenAQ API v3 gap backfill).")
     p.add_argument("--checkpoint-interval", type=int, default=20, help="Phase 2 intra-month checkpoint interval in snapshots (default: 20).")
+    p.add_argument("--sat-prefetch", type=int, default=2, help="Phase 2 async background prefetch depth in timestamps (0=sequential, default: 2).")
     p.add_argument("--full-month-grid", action="store_true", help="Phase 2: extract every 3h UTC slot in the month instead of target-driven GT dates.")
     p.add_argument("--weather-batch-size", type=int, default=15, help="Phase 3 stations per Open-Meteo HTTP request (default: 15).")
     p.add_argument("--weather-delay-sec", type=float, default=1.2, help="Phase 3 polite delay between Open-Meteo requests in seconds (default: 1.2).")
@@ -2738,6 +2848,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 dry_run=args.dry_run,
                 unavailable=unavailable,
                 retry_unavailable=args.retry_unavailable,
+                sat_prefetch=args.sat_prefetch,
             )
         elif ph == "3":
             run_phase3_weather(
