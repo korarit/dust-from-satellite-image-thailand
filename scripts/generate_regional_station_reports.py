@@ -49,7 +49,8 @@ for _i, _arg in enumerate(sys.argv):
 import numpy as np
 import pandas as pd
 
-from src.config.paths import configure_paths, get_data_dir, get_models_dir, get_reports_dir
+import src.config.paths as _paths
+from src.config.paths import configure_paths, get_models_dir, get_reports_dir
 from src.evaluation.spatial_cv import REGION_LABELS_TH, THAILAND_REGIONS, assign_thailand_region
 from src.models.dl.trainer import (
     assign_day_night_mask,
@@ -85,9 +86,12 @@ def _load_station_lookup(
     if available.
     """
     records: List[pd.DataFrame] = []
-    data_dir = get_data_dir()
+    data_dir = _paths.DATA_DIR
+    meta_dir = _paths.METADATA_DIR
 
     meta_candidates = [
+        meta_dir / "openaq_thailand_stations.parquet",
+        meta_dir / "openaq_thailand_stations.csv",
         data_dir / "metadata" / "openaq_thailand_stations.parquet",
         data_dir / "metadata" / "openaq_thailand_stations.csv",
         PROJECT_ROOT / "data" / "metadata" / "openaq_thailand_stations.parquet",
