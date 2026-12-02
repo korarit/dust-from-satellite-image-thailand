@@ -68,9 +68,23 @@ DEFAULT_TEST_SEGS = [3, 4, 5]
 PHYSICAL_BT_MIN_K = 150.0
 PHYSICAL_BT_MAX_K = 350.0
 CLOUD_OCCLUSION_BT13_K = 260.0
-# Generous border buffer around outermost Thailand station pixels (~32 km at 2 km res,
-# >5x the 3-pixel radius needed for 7x7 rad3 spatial textures).
-THAILAND_CROP_PAD_PX = 16
+# Fixed Thailand + Cross-Border Buffer Bounding Box (4 explicit corners):
+#   NW: (21.95727430597024,  96.00748376499433)
+#   NE: (21.133300403083698, 105.41997924751557)
+#   SW: ( 4.598969318352495, 94.40182276837080)
+#   SE: ( 4.930026641031559, 105.75218496788170)
+THAILAND_BBOX_CORNERS: Tuple[Tuple[float, float], ...] = (
+    (21.95727430597024, 96.00748376499433),
+    (21.133300403083698, 105.41997924751557),
+    (4.598969318352495, 94.4018227683708),
+    (4.930026641031559, 105.7521849678817),
+)
+THAILAND_LAT_MIN: float = min(lat for lat, _ in THAILAND_BBOX_CORNERS)
+THAILAND_LAT_MAX: float = max(lat for lat, _ in THAILAND_BBOX_CORNERS)
+THAILAND_LON_MIN: float = min(lon for _, lon in THAILAND_BBOX_CORNERS)
+THAILAND_LON_MAX: float = max(lon for _, lon in THAILAND_BBOX_CORNERS)
+# Extra pixel padding around the fixed Thailand bbox (ensures full 7x7 rad3 texture support)
+THAILAND_CROP_PAD_PX = 8
 
 
 def _read_band_crop(ds: Any, r0: int, r1: int, c0: int, c1: int) -> np.ndarray:
@@ -579,13 +593,16 @@ class HimawariIRLoader:
         lons_sat, lats_sat = area.get_lonlats()
 
         from scipy.spatial import cKDTree
-        # Generous 0.5 deg (~55 km) margin around outermost query coordinates
-        margin = 0.5
+        # Always cover the full fixed Thailand + border bounding box (never shrinks to a subset of stations)
+        lat_min = min(THAILAND_LAT_MIN, float(query_lats.min()) - 0.2)
+        lat_max = max(THAILAND_LAT_MAX, float(query_lats.max()) + 0.2)
+        lon_min = min(THAILAND_LON_MIN, float(query_lons.min()) - 0.2)
+        lon_max = max(THAILAND_LON_MAX, float(query_lons.max()) + 0.2)
         bbox_mask = (
-            (lats_sat >= query_lats.min() - margin) &
-            (lats_sat <= query_lats.max() + margin) &
-            (lons_sat >= query_lons.min() - margin) &
-            (lons_sat <= query_lons.max() + margin)
+            (lats_sat >= lat_min) &
+            (lats_sat <= lat_max) &
+            (lons_sat >= lon_min) &
+            (lons_sat <= lon_max)
         )
         sub_lats = lats_sat[bbox_mask]
         sub_lons = lons_sat[bbox_mask]
@@ -606,17 +623,17 @@ class HimawariIRLoader:
                 n_dropped, len(query_lats), max_dist_deg, sorted(use_segments),
             )
 
-        # Resolve exact 2D (row, col) pixel indices and compute padded Thailand crop box
+        # Resolve exact 2D (row, col) pixel indices and crop to the FULL Thailand bounding box
         flat_rc = np.argwhere(bbox_mask)
         matched_rc = flat_rc[idxs]
         rows_2d = matched_rc[:, 0]
         cols_2d = matched_rc[:, 1]
 
         h_full, w_full = bbox_mask.shape
-        r0 = max(0, int(rows_2d.min()) - THAILAND_CROP_PAD_PX)
-        r1 = min(h_full, int(rows_2d.max()) + THAILAND_CROP_PAD_PX + 1)
-        c0 = max(0, int(cols_2d.min()) - THAILAND_CROP_PAD_PX)
-        c1 = min(w_full, int(cols_2d.max()) + THAILAND_CROP_PAD_PX + 1)
+        r0 = max(0, int(flat_rc[:, 0].min()) - THAILAND_CROP_PAD_PX)
+        r1 = min(h_full, int(flat_rc[:, 0].max()) + THAILAND_CROP_PAD_PX + 1)
+        c0 = max(0, int(flat_rc[:, 1].min()) - THAILAND_CROP_PAD_PX)
+        c1 = min(w_full, int(flat_rc[:, 1].max()) + THAILAND_CROP_PAD_PX + 1)
         rel_rows = (rows_2d - r0).astype(np.int64)
         rel_cols = (cols_2d - c0).astype(np.int64)
 

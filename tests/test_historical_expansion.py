@@ -601,12 +601,19 @@ def test_async_prefetch_preserves_order_isolates_errors_and_cleans_up(tmp_path: 
 
 
 def test_single_pass_thailand_crop_bit_identical_and_no_double_compute(tmp_path: Path):
-    """Verifies sample_at_coordinates_with_textures slices once per band (no double Dask compute) and matches full grid."""
-    from src.data.himawari_ir_loader import HimawariIRLoader, THAILAND_CROP_PAD_PX
+    """Verifies sample_at_coordinates_with_textures slices fixed Thailand bbox once per band and matches full grid."""
+    from src.data.himawari_ir_loader import (
+        HimawariIRLoader,
+        THAILAND_LAT_MAX,
+        THAILAND_LAT_MIN,
+        THAILAND_LON_MAX,
+        THAILAND_LON_MIN,
+    )
 
-    h, w = 120, 120
-    lats_1d = np.linspace(5.0, 21.0, h)
-    lons_1d = np.linspace(97.0, 106.0, w)
+    # Full-disk-like synthetic grid spanning well beyond Thailand on all 4 sides
+    h, w = 160, 160
+    lats_1d = np.linspace(0.0, 30.0, h)
+    lons_1d = np.linspace(85.0, 120.0, w)
     lons_2d, lats_2d = np.meshgrid(lons_1d, lats_1d)
 
     rng = np.random.default_rng(42)
@@ -638,10 +645,11 @@ def test_single_pass_thailand_crop_bit_identical_and_no_double_compute(tmp_path:
     da15 = SpyLazyDataArray(b15_full, area)
     scene = {"B13": da13, "B15": da15}
 
-    # Border stations: Northern Chiang Rai (~20.0N) & Southern Pattani (~6.8N)
+    # Even with only a single Bangkok station, crop must still cover the full fixed Thailand bbox
+    bkk_r = int(np.argmin(np.abs(lats_1d - 13.75)))
+    bkk_c = int(np.argmin(np.abs(lons_1d - 100.50)))
     stns = pd.DataFrame([
-        {"station_code": "NORTH", "latitude": float(lats_1d[100]), "longitude": float(lons_1d[30])},
-        {"station_code": "SOUTH", "latitude": float(lats_1d[20]), "longitude": float(lons_1d[40])},
+        {"station_code": "BKK", "latitude": float(lats_1d[bkk_r]), "longitude": float(lons_1d[bkk_c])},
     ])
 
     loader = HimawariIRLoader(cache_dir=tmp_path)
@@ -652,7 +660,7 @@ def test_single_pass_thailand_crop_bit_identical_and_no_double_compute(tmp_path:
         lat_col="latitude",
         lon_col="longitude",
         segments=[3, 4, 5],
-        max_dist_deg=0.2,
+        max_dist_deg=0.3,
     )
 
     # Must NEVER materialize full disk .values, and must slice each band strictly ONCE
@@ -661,19 +669,22 @@ def test_single_pass_thailand_crop_bit_identical_and_no_double_compute(tmp_path:
     assert len(da13.slice_calls) == 1
     assert len(da15.slice_calls) == 1
 
-    # Verify crop includes >= THAILAND_CROP_PAD_PX border buffer on both sides
+    # Verify crop covers the entire fixed Thailand 4-corner bounding box
     r_slice, c_slice = da13.slice_calls[0]
-    assert r_slice.start <= 20 - THAILAND_CROP_PAD_PX
-    assert r_slice.stop >= 100 + THAILAND_CROP_PAD_PX + 1
+    cropped_lats = lats_2d[r_slice, c_slice]
+    cropped_lons = lons_2d[r_slice, c_slice]
+    assert float(cropped_lats.min()) <= THAILAND_LAT_MIN
+    assert float(cropped_lats.max()) >= THAILAND_LAT_MAX
+    assert float(cropped_lons.min()) <= THAILAND_LON_MIN
+    assert float(cropped_lons.max()) >= THAILAND_LON_MAX
 
     # Verify bit-identical match with full-grid texture extraction
     ref_tex = extract_station_textures_from_2d(
         b13_full, b15_full,
-        rows=np.array([100, 20]),
-        cols=np.array([30, 40]),
-        valid_mask=np.array([True, True]),
+        rows=np.array([bkk_r]),
+        cols=np.array([bkk_c]),
+        valid_mask=np.array([True]),
     )
-    assert np.isclose(out.loc[0, "bt_b13"], float(b13_full[100, 30]), atol=1e-4)
-    assert np.isclose(out.loc[1, "bt_b13"], float(b13_full[20, 40]), atol=1e-4)
+    assert np.isclose(out.loc[0, "bt_b13"], float(b13_full[bkk_r, bkk_c]), atol=1e-4)
     for col in SAT_TEXTURE_COLUMNS:
         assert np.allclose(out[col].to_numpy(dtype=np.float32), ref_tex[col], atol=1e-4)
