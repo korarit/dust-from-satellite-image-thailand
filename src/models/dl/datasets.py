@@ -225,6 +225,7 @@ class CausalSequenceDataset(Dataset):
         targets: np.ndarray,
         sample_timeline_indices: np.ndarray,
         step_dropout: float = 0.0,
+        input_noise_std: float = 0.0,
         training: bool = False,
     ) -> None:
         self.dyn_scaled = np.ascontiguousarray(dyn_scaled, dtype=np.float32)
@@ -234,6 +235,7 @@ class CausalSequenceDataset(Dataset):
         self.targets = np.ascontiguousarray(targets, dtype=np.float32)
         self.sample_indices = np.ascontiguousarray(sample_timeline_indices, dtype=np.int64)
         self.step_dropout = float(step_dropout)
+        self.input_noise_std = float(input_noise_std)
         self.training = bool(training)
 
     def __len__(self) -> int:
@@ -250,6 +252,11 @@ class CausalSequenceDataset(Dataset):
             # Randomly drop historical steps (never drop the current step T-1)
             drop = np.random.random(mask.shape[0] - 1) < self.step_dropout
             mask[:-1] = np.where(drop, 0.0, mask[:-1])
+
+        if self.training and self.input_noise_std > 0.0:
+            x_dyn = x_dyn + np.random.normal(
+                0.0, self.input_noise_std, size=x_dyn.shape
+            ).astype(np.float32)
 
         x_dyn *= mask[:, None]
         x_stat = self.stat_scaled[row]

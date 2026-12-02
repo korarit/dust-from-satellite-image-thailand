@@ -240,6 +240,7 @@ def get_arch_model_kwargs(
     size_preset: str = "base",
     ple_bin_edges: Optional[np.ndarray] = None,
     quantiles: Sequence[float] = DEFAULT_QUANTILES,
+    dropout: Optional[float] = None,
 ) -> Dict[str, Any]:
     """Constructs architecture kwargs for 'compact', 'base', or 'large' preset."""
     key = arch_key.lower()
@@ -247,6 +248,8 @@ def get_arch_model_kwargs(
     head_mode = "quantile" if loss_name.lower() == "pinball" else "point"
     n_dyn = len(roles["dynamic_cols"])
     n_stat = len(roles["static_cols"])
+    spec_drop = DL_ARCH_REGISTRY[key].default_dropout if key in DL_ARCH_REGISTRY else 0.15
+    eff_drop = float(dropout if dropout is not None else spec_drop)
 
     if key == "temporal_ir_net":
         d_model = {"compact": 64, "base": 96, "large": 128}.get(preset, 96)
@@ -256,10 +259,13 @@ def get_arch_model_kwargs(
             "d_model": d_model,
             "dilations": [1, 2, 4],
             "kernel_size": 3,
-            "dropout": 0.15,
+            "dropout": eff_drop,
+            "channel_dropout": round(min(0.20, eff_drop * 0.4), 3),
             "plr_frequencies": 8,
             "plr_dim": 12,
+            "plr_sigma": 0.3,
             "static_hidden": 128,
+            "static_dropout": round(min(0.35, eff_drop + 0.05), 3),
             "head_mode": head_mode,
             "quantiles": list(quantiles),
         }
@@ -279,7 +285,7 @@ def get_arch_model_kwargs(
             "k": k,
             "ple_dim": ple_dim,
             "hidden_dims": hidden_dims,
-            "dropout": 0.15,
+            "dropout": eff_drop,
             "head_mode": head_mode,
             "quantiles": list(quantiles),
         }
@@ -300,7 +306,7 @@ def get_arch_model_kwargs(
             "n_heads": n_heads,
             "d_ff": d_ff,
             "attn_dropout": 0.10,
-            "dropout": 0.15,
+            "dropout": eff_drop,
             "variate_dropout": 0.05,
             "plr_frequencies": 8,
             "head_mode": head_mode,
@@ -320,7 +326,7 @@ def get_arch_model_kwargs(
             "d_model": d_model,
             "d_vsn": d_vsn,
             "n_heads": n_heads,
-            "dropout": 0.15,
+            "dropout": eff_drop,
             "head_mode": head_mode,
             "quantiles": list(quantiles),
         }
@@ -702,6 +708,8 @@ def _train_regime_cv(
     num_workers: int,
     seed: int,
     resume: bool,
+    dropout: Optional[float] = None,
+    input_noise: float = 0.0,
     train_timeline: Optional[CausalTimelineIndex] = None,
     oot_timeline_pack: Optional[Tuple[CausalTimelineIndex, np.ndarray]] = None,
 ) -> Dict[str, Any]:
@@ -892,6 +900,7 @@ def _train_regime_cv(
                     size_preset=size_preset,
                     ple_bin_edges=ple_edges,
                     quantiles=quantiles,
+                    dropout=dropout,
                 )
                 scaler_state = {"cont_scaler": cont_scaler.state_dict()}
 
@@ -928,6 +937,7 @@ def _train_regime_cv(
                     targets=train_timeline.targets,
                     sample_timeline_indices=tr_tl_idx,
                     step_dropout=step_dropout,
+                    input_noise_std=input_noise,
                     training=True,
                 )
                 val_ds = CausalSequenceDataset(
@@ -938,6 +948,7 @@ def _train_regime_cv(
                     targets=train_timeline.targets,
                     sample_timeline_indices=va_tl_idx,
                     step_dropout=0.0,
+                    input_noise_std=0.0,
                     training=False,
                 )
 
@@ -953,6 +964,7 @@ def _train_regime_cv(
                         targets=oot_timeline.targets,
                         sample_timeline_indices=oot_tl_idx,
                         step_dropout=0.0,
+                        input_noise_std=0.0,
                         training=False,
                     )
                 else:
@@ -965,6 +977,7 @@ def _train_regime_cv(
                     seq_len=seq_len,
                     size_preset=size_preset,
                     quantiles=quantiles,
+                    dropout=dropout,
                 )
                 scaler_state = {
                     "dyn_scaler": dyn_scaler.state_dict(),
@@ -1502,10 +1515,13 @@ def run_dl_arch_benchmark(
     patience: Optional[int] = None,
     grad_clip: Optional[float] = None,
     step_dropout: Optional[float] = None,
+    dropout: Optional[float] = None,
+    input_noise: Optional[float] = None,
     device: str = "auto",
     use_amp: bool = True,
     num_workers: int = 2,
     skip_single_24h: bool = False,
+    skip_day_night: bool = False,
     resume: bool = True,
     seed: int = 42,
     models_root: Optional[Path] = None,
@@ -1536,6 +1552,8 @@ def run_dl_arch_benchmark(
     eff_patience = int(patience if patience is not None else spec.default_patience)
     eff_clip = float(grad_clip if grad_clip is not None else spec.default_grad_clip)
     eff_step_drop = float(step_dropout if step_dropout is not None else spec.default_step_dropout)
+    eff_dropout = float(dropout if dropout is not None else spec.default_dropout)
+    eff_input_noise = float(input_noise if input_noise is not None else spec.default_input_noise)
 
     torch_device = resolve_device(device)
     amp_dtype = resolve_amp_dtype(torch_device, use_amp=use_amp)
@@ -1553,8 +1571,10 @@ def run_dl_arch_benchmark(
     logger.info("  • Device / AMP : %s / %s", torch_device, str(amp_dtype) if amp_dtype else "off")
     logger.info("  • Input / Loss : %s (T=%d, %.1fh) | loss=%s (p=%.2f) | preset=%s",
                 spec.input_mode, eff_seq_len, cadence_hours, eff_loss, tweedie_p, size_preset)
-    logger.info("  • Hyperparams  : epochs=%d, bs=%d, lr=%.2e, wd=%.2e, patience=%d, clip=%.2f",
-                eff_epochs, eff_bs, eff_lr, eff_wd, eff_patience, eff_clip)
+    logger.info(
+        "  • Hyperparams  : epochs=%d, bs=%d, lr=%.2e, wd=%.2e, dropout=%.2f, step_drop=%.2f, noise=%.3f, patience=%d, clip=%.2f",
+        eff_epochs, eff_bs, eff_lr, eff_wd, eff_dropout, eff_step_drop, eff_input_noise, eff_patience, eff_clip,
+    )
     logger.info("  • Providers    : %s | Feature Sets: %s", providers, feature_sets)
     logger.info("  • Day Window   : %02d:00–%02d:59 %s (Night: %02d:00–%02d:59)",
                 day_start_hour, day_end_hour - 1, tz, day_end_hour, (day_start_hour - 1) % 24)
@@ -1624,6 +1644,10 @@ def run_dl_arch_benchmark(
             "patience": eff_patience,
             "grad_clip": eff_clip,
             "step_dropout": eff_step_drop,
+            "dropout": eff_dropout,
+            "input_noise": eff_input_noise,
+            "skip_single_24h": bool(skip_single_24h),
+            "skip_day_night": bool(skip_day_night),
             "device": str(torch_device),
             "amp": str(amp_dtype) if amp_dtype else "off",
             "models_root": str(models_out),
@@ -1752,6 +1776,8 @@ def run_dl_arch_benchmark(
                 patience=eff_patience,
                 grad_clip=eff_clip,
                 step_dropout=eff_step_drop,
+                dropout=eff_dropout,
+                input_noise=eff_input_noise,
                 device=torch_device,
                 amp_dtype=amp_dtype,
                 num_workers=eff_workers,
@@ -1842,6 +1868,42 @@ def run_dl_arch_benchmark(
             # ------------------------------------------------------------------
             # B. Day Model (06:00-17:59 local) + Night Model (18:00-05:59 local)
             # ------------------------------------------------------------------
+            if skip_day_night:
+                payload["comparisons"][combo_key] = {
+                    "feature_set": fs_name,
+                    "provider": prov,
+                    "n_features": len(active_cols),
+                    "n_dynamic": len(roles["dynamic_cols"]),
+                    "n_static": len(roles["static_cols"]),
+                    "n_groups": n_groups,
+                    "train_counts": {
+                        "all": len(tr_p),
+                        "day": int(tr_day_mask.sum()),
+                        "night": int((~tr_day_mask).sum()),
+                    },
+                    "oot_counts": {
+                        "all": len(te_p),
+                        "day": int(te_day_mask.sum()),
+                        "night": int((~te_day_mask).sum()),
+                    },
+                    "single_24h": single_summary,
+                    "saved_paths": saved_paths,
+                }
+                write_arch_reports(reports_out, key, pol, payload, comparison_rows, all_fold_rows)
+                del (
+                    common_kwargs,
+                    shared_train_tl,
+                    shared_oot_pack,
+                    tr_p,
+                    te_p,
+                    y_tr_all,
+                    y_te_all,
+                    tr_day_mask,
+                    te_day_mask,
+                )
+                _release_memory(torch_device)
+                continue
+
             if int(tr_day_mask.sum()) < 4 or int((~tr_day_mask).sum()) < 4:
                 logger.warning("[%s | %s] Insufficient Day or Night rows; skipping split.", fs_name, prov)
                 del common_kwargs, shared_train_tl, shared_oot_pack, tr_p, te_p, y_tr_all, y_te_all
@@ -2143,6 +2205,10 @@ def add_common_dl_cli_args(parser: argparse.ArgumentParser, spec: Optional[DLArc
                         help="Max gradient L2 norm clipping")
     parser.add_argument("--step-dropout", type=float, default=(spec.default_step_dropout if spec else None),
                         help="Historical time-step dropout probability during training (sequence models)")
+    parser.add_argument("--dropout", type=float, default=(spec.default_dropout if spec else None),
+                        help="Architecture dropout rate override (default: per-arch spec)")
+    parser.add_argument("--input-noise", type=float, default=(spec.default_input_noise if spec else None),
+                        help="Gaussian input noise std on scaled dynamic features during training (sequence models)")
     parser.add_argument("--device", default="auto",
                         help="PyTorch device: auto, cuda, cpu, mps (default: auto)")
     parser.add_argument("--no-amp", dest="use_amp", action="store_false", default=True,
@@ -2151,6 +2217,8 @@ def add_common_dl_cli_args(parser: argparse.ArgumentParser, spec: Optional[DLArc
                         help="DataLoader worker processes on CUDA (default: 2; always 0 on CPU)")
     parser.add_argument("--skip-single-24h", action="store_true", default=False,
                         help="Skip Single 24h baseline and train Day + Night models only")
+    parser.add_argument("--skip-day-night", action="store_true", default=False,
+                        help="Skip Day + Night split models and train Single 24h only (faster on Colab)")
     parser.add_argument("--resume", dest="resume", action="store_true", default=True,
                         help="Resume completed folds from checkpoints (default: True)")
     parser.add_argument("--no-resume", dest="resume", action="store_false",
@@ -2205,10 +2273,13 @@ def run_subpipeline_cli(arch_key: str, argv: Optional[List[str]] = None) -> Dict
         patience=args.patience,
         grad_clip=args.grad_clip,
         step_dropout=args.step_dropout,
+        dropout=args.dropout,
+        input_noise=args.input_noise,
         device=args.device,
         use_amp=args.use_amp,
         num_workers=args.num_workers,
         skip_single_24h=args.skip_single_24h,
+        skip_day_night=args.skip_day_night,
         resume=args.resume,
         seed=args.seed,
         dry_run=args.dry_run,

@@ -35,6 +35,8 @@ class DLArchSpec:
     default_grad_clip: float
     default_step_dropout: float
     default_seq_len: int
+    default_dropout: float = 0.15
+    default_input_noise: float = 0.0
 
 
 DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
@@ -43,14 +45,16 @@ DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
         display_name="01. Physics-Gated Temporal IR-Net (TCN+PLR+FiLM)",
         input_mode="sequence",
         default_loss="tweedie",
-        default_lr=1.5e-3,
-        default_weight_decay=1e-2,
+        default_lr=1.0e-3,
+        default_weight_decay=3e-2,
         default_batch_size=512,
         default_epochs=45,
-        default_patience=8,
+        default_patience=6,
         default_grad_clip=1.0,
-        default_step_dropout=0.10,
+        default_step_dropout=0.15,
         default_seq_len=17,
+        default_dropout=0.25,
+        default_input_noise=0.03,
     ),
     "tabm": DLArchSpec(
         key="tabm",
@@ -65,6 +69,8 @@ DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
         default_grad_clip=1.0,
         default_step_dropout=0.0,
         default_seq_len=1,
+        default_dropout=0.15,
+        default_input_noise=0.0,
     ),
     "itransformer": DLArchSpec(
         key="itransformer",
@@ -79,6 +85,8 @@ DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
         default_grad_clip=1.0,
         default_step_dropout=0.05,
         default_seq_len=17,
+        default_dropout=0.15,
+        default_input_noise=0.0,
     ),
     "tft_lite": DLArchSpec(
         key="tft_lite",
@@ -93,6 +101,8 @@ DL_ARCH_REGISTRY: Dict[str, DLArchSpec] = {
         default_grad_clip=0.5,
         default_step_dropout=0.05,
         default_seq_len=17,
+        default_dropout=0.15,
+        default_input_noise=0.0,
     ),
 }
 

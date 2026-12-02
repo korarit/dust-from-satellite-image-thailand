@@ -302,15 +302,75 @@ def test_end_to_end_subpipelines_resume_router_and_leaderboard(tmp_path: Path):
     )
     assert "pure_satellite__air4thai" in res_resume["comparisons"]
 
-    # Verify central Leaderboard aggregation + 4-arch NNLS blend
+    # Verify central Leaderboard aggregation + Single 24h & Day/Night NNLS + RegBlend
     lb = aggregate_dl_leaderboard(
         pollutant="pm25",
         dl_reports_root=reports_base,
         dl_models_root=models_base,
     )
     assert len(lb["sources_found"]) == 4
-    assert len(lb["dl_nnls_blends"]) == 1
-    assert set(lb["dl_nnls_blends"][0]["architectures"]) == set(DL_ARCH_KEYS)
+    blends = lb["dl_nnls_blends"]
+    # 2 regimes (Single 24h, Day/Night Split) x 2 methods (nnls across 4 archs, reg_mae across 3 seq archs)
+    assert len(blends) == 4
+    by_key = {(b["strategy"], b["blend_method"]): b for b in blends}
+    for strat in ("Single 24h", "Day/Night Split"):
+        assert set(by_key[(strat, "nnls")]["architectures"]) == set(DL_ARCH_KEYS)
+        assert set(by_key[(strat, "reg_mae")]["architectures"]) == {
+            "temporal_ir_net",
+            "itransformer",
+            "tft_lite",
+        }
+        w_sum = sum(by_key[(strat, "reg_mae")]["weights"].values())
+        assert abs(w_sum - 1.0) < 1e-2
+        assert np.isfinite(by_key[(strat, "reg_mae")]["oot_all"]["mae"])
     assert Path(lb["report_paths"]["md"]).exists()
     assert Path(lb["report_paths"]["csv"]).exists()
     assert Path(lb["report_paths"]["json"]).exists()
+
+
+def test_temporal_ir_net_regularization_and_skip_day_night(tmp_path: Path):
+    """Verifies Temporal IR-Net regularization preserves state_dict compatibility and supports --skip-day-night."""
+    base_model = PhysicsGatedTemporalIRNet(26, 8, d_model=64)
+    reg_model = PhysicsGatedTemporalIRNet(
+        26,
+        8,
+        d_model=64,
+        dropout=0.25,
+        channel_dropout=0.10,
+        plr_sigma=0.3,
+        static_dropout=0.30,
+    )
+    assert list(base_model.state_dict().keys()) == list(reg_model.state_dict().keys())
+
+    # Verify skip_day_night=True trains Single 24h cleanly with custom regularization overrides
+    df = _deterministic_matrix(n_stations=4)
+    matrix_path = tmp_path / "unified_pm25_matrix.parquet"
+    df.to_parquet(matrix_path, index=False)
+
+    res = run_dl_arch_benchmark(
+        arch_key="temporal_ir_net",
+        matrix_path=matrix_path,
+        pollutant="pm25",
+        providers=["Air4Thai"],
+        feature_sets=["pure_satellite"],
+        split_date="2026-01-01",
+        cv=2,
+        size_preset="compact",
+        seq_len=5,
+        epochs=2,
+        batch_size=16,
+        dropout=0.25,
+        input_noise=0.03,
+        skip_day_night=True,
+        device="cpu",
+        use_amp=False,
+        num_workers=0,
+        resume=False,
+        models_root=tmp_path / "m_ir",
+        report_dir=tmp_path / "r_ir",
+    )
+    combo = res["comparisons"]["pure_satellite__air4thai"]
+    assert "single_24h" in combo and "day_night_split" not in combo
+    assert np.isfinite(combo["single_24h"]["oot_all"]["mae"])
+    assert res["config"]["dropout"] == 0.25
+    assert res["config"]["input_noise"] == 0.03

@@ -57,6 +57,7 @@ class ResidualDilatedTCNBlock(nn.Module):
         dilation: int = 1,
         dropout: float = 0.15,
         norm_groups: int = 8,
+        channel_dropout: float = 0.0,
     ) -> None:
         super().__init__()
         groups = norm_groups if channels % norm_groups == 0 else 1
@@ -65,14 +66,15 @@ class ResidualDilatedTCNBlock(nn.Module):
         self.conv2 = CausalConv1d(channels, channels, kernel_size=kernel_size, dilation=dilation)
         self.norm2 = nn.GroupNorm(groups, channels)
         self.dropout = nn.Dropout(dropout)
+        self.channel_drop = nn.Dropout1d(channel_dropout) if channel_dropout > 0.0 else nn.Identity()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         h = self.conv1(x)
         h = F.silu(self.norm1(h))
-        h = self.dropout(h)
+        h = self.channel_drop(self.dropout(h))
         h = self.conv2(h)
         h = F.silu(self.norm2(h))
-        h = self.dropout(h)
+        h = self.channel_drop(self.dropout(h))
         return x + h
 
 
@@ -119,9 +121,12 @@ class PhysicsGatedTemporalIRNet(nn.Module):
         dilations: Sequence[int] = (1, 2, 4),
         kernel_size: int = 3,
         dropout: float = 0.15,
+        channel_dropout: float = 0.0,
         plr_frequencies: int = 8,
         plr_dim: int = 12,
+        plr_sigma: float = 0.5,
         static_hidden: int = 128,
+        static_dropout: Optional[float] = None,
         head_mode: str = "point",
         quantiles: Sequence[float] = DEFAULT_QUANTILES,
     ) -> None:
@@ -130,6 +135,7 @@ class PhysicsGatedTemporalIRNet(nn.Module):
         self.n_stat_features = int(n_stat_features)
         self.d_model = int(d_model)
         self.head_mode = head_mode
+        eff_stat_drop = float(dropout if static_dropout is None else static_dropout)
 
         # +1 channel for obs_present_mask appended to dynamic sequence
         in_channels = self.n_dyn_features + 1
@@ -146,6 +152,7 @@ class PhysicsGatedTemporalIRNet(nn.Module):
                 dilation=int(d),
                 dropout=dropout,
                 norm_groups=norm_groups,
+                channel_dropout=channel_dropout,
             )
             for d in dilations
         ])
@@ -160,7 +167,7 @@ class PhysicsGatedTemporalIRNet(nn.Module):
                 num_features=self.n_stat_features,
                 n_frequencies=plr_frequencies,
                 out_dim=plr_dim,
-                sigma=0.5,
+                sigma=float(plr_sigma),
                 flatten=True,
             )
             plr_total = self.n_stat_features * plr_dim
@@ -168,11 +175,12 @@ class PhysicsGatedTemporalIRNet(nn.Module):
                 nn.Linear(plr_total, static_hidden),
                 nn.LayerNorm(static_hidden),
                 nn.SiLU(),
-                nn.Dropout(dropout),
+                nn.Dropout(eff_stat_drop),
                 nn.Linear(static_hidden, static_hidden),
                 nn.LayerNorm(static_hidden),
                 nn.SiLU(),
             )
+            self.static_out_drop = nn.Dropout(eff_stat_drop)
             self.film_gen = nn.Linear(static_hidden, 2 * dyn_out_dim)
             # Zero-init so epoch 0 starts as pure satellite (gamma=0, beta=0 -> z=h_dyn)
             nn.init.zeros_(self.film_gen.weight)
@@ -180,6 +188,7 @@ class PhysicsGatedTemporalIRNet(nn.Module):
         else:
             self.static_plr = None
             self.static_mlp = None
+            self.static_out_drop = None
             self.film_gen = None
 
         # Post-FiLM Gated Residual MLP
@@ -217,7 +226,7 @@ class PhysicsGatedTemporalIRNet(nn.Module):
         gamma = None
         beta = None
         if self.use_static and x_stat is not None and x_stat.shape[-1] > 0:
-            h_stat = self.static_mlp(self.static_plr(x_stat))
+            h_stat = self.static_out_drop(self.static_mlp(self.static_plr(x_stat)))
             film = self.film_gen(h_stat)
             gamma, beta = torch.chunk(film, 2, dim=-1)
             z = (1.0 + torch.tanh(gamma)) * h_dyn + beta

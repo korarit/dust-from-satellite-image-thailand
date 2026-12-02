@@ -65,7 +65,7 @@ for _i, _arg in enumerate(sys.argv):
 import numpy as np
 import pandas as pd
 import torch
-from scipy.optimize import nnls
+from scipy.optimize import minimize, nnls
 
 from src.config.paths import (
     configure_paths,
@@ -197,49 +197,168 @@ def _extract_rows_from_report_json(
     return rows
 
 
+def _parse_combo_stem(stem: str) -> Tuple[str, str]:
+    """Splits a combo stem like 'pure_satellite_air4thai' into (feature_set, provider)."""
+    if stem.startswith("pure_satellite_"):
+        fs, prov = "pure_satellite", stem[len("pure_satellite_"):]
+    elif stem.startswith("full_"):
+        fs, prov = "full", stem[len("full_"):]
+    else:
+        parts = stem.rsplit("_", 1)
+        fs, prov = (parts[0], parts[1]) if len(parts) == 2 else (stem, "unknown")
+    prov_norm = {
+        "air4thai": "Air4Thai",
+        "airgradient": "AirGradient",
+        "combined": "Combined",
+    }.get(prov.lower(), prov)
+    return fs, prov_norm
+
+
+def _fit_regularized_mae_simplex_weights(
+    P_oof: np.ndarray,
+    y_oof: np.ndarray,
+    reg_lambda: float = 0.15,
+    smooth_eps: float = 0.05,
+) -> np.ndarray:
+    """
+    Fits non-negative simplex weights (w >= 0, sum(w) = 1) strictly on OOF by minimizing
+    scale-normalized smooth MAE plus L2 shrinkage toward uniform weights (1/K).
+    This directly targets MAE while preventing an OOF-overfitting architecture from
+    monopolizing ensemble weight over better-generalizing peers.
+    """
+    k = int(P_oof.shape[1])
+    u = np.full(k, 1.0 / k, dtype=np.float64)
+    if k <= 1:
+        return u
+
+    per_model_mae = np.mean(np.abs(P_oof - y_oof[:, None]), axis=0)
+    best_mae = float(np.min(per_model_mae))
+    scale = max(best_mae, 1e-6)
+    n = float(P_oof.shape[0])
+    lam = max(float(reg_lambda), 0.0)
+
+    def _obj_and_grad(w: np.ndarray) -> Tuple[float, np.ndarray]:
+        resid = P_oof @ w - y_oof
+        denom = np.sqrt(resid * resid + smooth_eps * smooth_eps)
+        loss = float(np.mean(denom)) / scale + lam * float(np.sum((w - u) ** 2))
+        grad = (P_oof.T @ (resid / denom)) / (n * scale) + 2.0 * lam * (w - u)
+        return loss, grad
+
+    res = minimize(
+        _obj_and_grad,
+        x0=u.copy(),
+        jac=True,
+        method="SLSQP",
+        bounds=[(0.0, 1.0)] * k,
+        constraints=[{"type": "eq", "fun": lambda w: float(np.sum(w) - 1.0), "jac": lambda w: np.ones(k)}],
+        options={"ftol": 1e-8, "maxiter": 200},
+    )
+    w = np.clip(res.x if res.success and np.all(np.isfinite(res.x)) else u, 0.0, 1.0)
+    w_sum = float(w.sum())
+    return (w / w_sum) if w_sum > 1e-9 else u
+
+
+def _evaluate_blend_candidate(
+    strategy_label: str,
+    blend_method: str,
+    model_label: str,
+    fs: str,
+    prov: str,
+    archs: List[str],
+    oof_dfs: List[pd.DataFrame],
+    oot_dfs: List[pd.DataFrame],
+    weights: np.ndarray,
+    pollutant: str,
+) -> Dict[str, Any]:
+    """Evaluates a fitted OOF blend weight vector on both OOF and OOT 2026."""
+    y_oof = oof_dfs[0]["y_true"].to_numpy(dtype=np.float64)
+    P_oof = np.column_stack([d["y_pred"].to_numpy(dtype=np.float64) for d in oof_dfs])
+    oof_blend = np.maximum(P_oof @ weights, 0.0)
+
+    y_oot = oot_dfs[0]["y_true"].to_numpy(dtype=np.float64)
+    P_oot = np.column_stack([d["y_pred"].to_numpy(dtype=np.float64) for d in oot_dfs])
+    oot_blend = np.maximum(P_oot @ weights, 0.0)
+
+    oof_m = compute_full_slice_metrics(y_oof, oof_blend, pollutant=pollutant)
+    oot_m = compute_full_slice_metrics(y_oot, oot_blend, pollutant=pollutant)
+    if "timestamp" in oot_dfs[0].columns or "timestamp_utc" in oot_dfs[0].columns:
+        dm_oot = assign_day_night_mask(oot_dfs[0]).to_numpy(dtype=bool)
+        oot_day_m = compute_full_slice_metrics(y_oot[dm_oot], oot_blend[dm_oot], pollutant=pollutant)
+        oot_night_m = compute_full_slice_metrics(y_oot[~dm_oot], oot_blend[~dm_oot], pollutant=pollutant)
+    else:
+        oot_day_m = oot_night_m = compute_full_slice_metrics([], [], pollutant=pollutant)
+
+    return {
+        "strategy": strategy_label,
+        "blend_method": blend_method,
+        "model_label": model_label,
+        "feature_set": fs,
+        "provider": prov,
+        "architectures": archs,
+        "weights": {a: round(float(w), 4) for a, w in zip(archs, weights)},
+        "oof_all": oof_m,
+        "oot_all": oot_m,
+        "oot_day": oot_day_m,
+        "oot_night": oot_night_m,
+    }
+
+
 def _compute_dl_nnls_blends(
     dl_models_root: Path,
     pollutant: str,
+    blend_reg: float = 0.15,
 ) -> List[Dict[str, Any]]:
     """
-    If >= 2 DL architectures saved stitched_day_night_oof / oot parquet files for the
-    same (feature_set, provider), computes non-negative least squares (NNLS) stacking
-    weights strictly on OOF and evaluates the resulting DL ensemble on OOT 2026.
+    Discovers saved OOF/OOT prediction parquets for BOTH:
+      1. Single 24h      : <arch>/exp_2km_<fs>_<prov>_single24h_<pol>/{oof,oot}_preds.parquet
+      2. Day/Night Split : <arch>/stitched_day_night_{oof,oot}_<fs>_<prov>_<pol>.parquet
+
+    For every (regime, feature_set, provider) with >= 2 aligned DL architectures, computes:
+      - Standard OOF NNLS Blend across all available architectures (`nnls`)
+      - Regularized Sequence MAE Simplex Blend (`reg_mae`) across sequence architectures only
+        (excluding tabular TabM, with L2 shrinkage toward uniform to prevent OOF-overfit dominance)
     """
     pol = pollutant.lower()
-    # Discover available (feature_set, provider) combos across architectures
-    combo_arch_files: Dict[Tuple[str, str], Dict[str, Tuple[Path, Path]]] = {}
+    # Map (strategy_label, feature_set, provider) -> {arch: (oof_path, oot_path)}
+    combo_arch_files: Dict[Tuple[str, str, str], Dict[str, Tuple[Path, Path]]] = {}
+
     for arch in DL_ARCH_KEYS:
         arch_dir = dl_models_root / arch
         if not arch_dir.exists():
             continue
+
+        # 1) Single 24h prediction parquets saved by _train_regime_cv
+        single_suffix = f"_single24h_{pol}"
+        for single_dir in arch_dir.glob(f"exp_2km_*{single_suffix}"):
+            if not single_dir.is_dir():
+                continue
+            oof_p = single_dir / "oof_preds.parquet"
+            oot_p = single_dir / "oot_preds.parquet"
+            if not (oof_p.exists() and oot_p.exists()):
+                continue
+            stem = single_dir.name[len("exp_2km_") : -len(single_suffix)]
+            fs, prov_norm = _parse_combo_stem(stem)
+            combo_arch_files.setdefault(("Single 24h", fs, prov_norm), {})[arch] = (oof_p, oot_p)
+
+        # 2) Stitched Day/Night prediction parquets
         for oof_p in arch_dir.glob(f"stitched_day_night_oof_*_{pol}.parquet"):
             stem = oof_p.name.replace("stitched_day_night_oof_", "").replace(f"_{pol}.parquet", "")
             oot_p = arch_dir / f"stitched_day_night_oot_{stem}_{pol}.parquet"
             if not oot_p.exists():
                 continue
-            # Split stem into feature_set and provider (e.g. pure_satellite_air4thai)
-            if stem.startswith("pure_satellite_"):
-                fs, prov = "pure_satellite", stem[len("pure_satellite_"):]
-            elif stem.startswith("full_"):
-                fs, prov = "full", stem[len("full_"):]
-            else:
-                parts = stem.rsplit("_", 1)
-                fs, prov = (parts[0], parts[1]) if len(parts) == 2 else (stem, "unknown")
-            prov_norm = {
-                "air4thai": "Air4Thai",
-                "airgradient": "AirGradient",
-                "combined": "Combined",
-            }.get(prov.lower(), prov)
-            combo_arch_files.setdefault((fs, prov_norm), {})[arch] = (oof_p, oot_p)
+            fs, prov_norm = _parse_combo_stem(stem)
+            combo_arch_files.setdefault(("Day/Night Split", fs, prov_norm), {})[arch] = (oof_p, oot_p)
 
     blend_results: List[Dict[str, Any]] = []
-    for (fs, prov), arch_map in sorted(combo_arch_files.items()):
+    for (strategy_label, fs, prov), arch_map in sorted(combo_arch_files.items()):
         if len(arch_map) < 2:
             continue
         archs = sorted(arch_map.keys())
-        oof_dfs = [pd.read_parquet(arch_map[a][0]) for a in archs]
-        oot_dfs = [pd.read_parquet(arch_map[a][1]) for a in archs]
+        oof_dfs_map = {a: pd.read_parquet(arch_map[a][0]) for a in archs}
+        oot_dfs_map = {a: pd.read_parquet(arch_map[a][1]) for a in archs}
+
+        oof_dfs = [oof_dfs_map[a] for a in archs]
+        oot_dfs = [oot_dfs_map[a] for a in archs]
 
         # Verify aligned lengths
         n_oof = len(oof_dfs[0])
@@ -255,34 +374,52 @@ def _compute_dl_nnls_blends(
         if int(valid.sum()) < 10:
             continue
 
+        # A) Standard OOF NNLS across all available architectures
         raw_w, _ = nnls(P_oof[valid], y_oof[valid])
         w_sum = float(raw_w.sum())
-        weights = raw_w / w_sum if w_sum > 1e-9 else np.full(len(archs), 1.0 / len(archs))
+        w_nnls = raw_w / w_sum if w_sum > 1e-9 else np.full(len(archs), 1.0 / len(archs))
+        blend_results.append(
+            _evaluate_blend_candidate(
+                strategy_label=strategy_label,
+                blend_method="nnls",
+                model_label=f"DL-NNLS Blend ({len(archs)} archs)",
+                fs=fs,
+                prov=prov,
+                archs=archs,
+                oof_dfs=oof_dfs,
+                oot_dfs=oot_dfs,
+                weights=w_nnls,
+                pollutant=pol,
+            )
+        )
 
-        oof_blend = np.maximum(P_oof @ weights, 0.0)
-        y_oot = oot_dfs[0]["y_true"].to_numpy(dtype=np.float64)
-        P_oot = np.column_stack([d["y_pred"].to_numpy(dtype=np.float64) for d in oot_dfs])
-        oot_blend = np.maximum(P_oot @ weights, 0.0)
-
-        oof_m = compute_full_slice_metrics(y_oof, oof_blend, pollutant=pol)
-        oot_m = compute_full_slice_metrics(y_oot, oot_blend, pollutant=pol)
-        if "timestamp" in oot_dfs[0].columns or "timestamp_utc" in oot_dfs[0].columns:
-            dm_oot = assign_day_night_mask(oot_dfs[0]).to_numpy(dtype=bool)
-            oot_day_m = compute_full_slice_metrics(y_oot[dm_oot], oot_blend[dm_oot], pollutant=pol)
-            oot_night_m = compute_full_slice_metrics(y_oot[~dm_oot], oot_blend[~dm_oot], pollutant=pol)
-        else:
-            oot_day_m = oot_night_m = compute_full_slice_metrics([], [], pollutant=pol)
-
-        blend_results.append({
-            "feature_set": fs,
-            "provider": prov,
-            "architectures": archs,
-            "weights": {a: round(float(w), 4) for a, w in zip(archs, weights)},
-            "oof_all": oof_m,
-            "oot_all": oot_m,
-            "oot_day": oot_day_m,
-            "oot_night": oot_night_m,
-        })
+        # B) Regularized Sequence MAE Simplex Blend (sequence architectures only)
+        seq_archs = [a for a in archs if DL_ARCH_REGISTRY[a].input_mode == "sequence"]
+        if len(seq_archs) >= 2:
+            seq_oof_dfs = [oof_dfs_map[a] for a in seq_archs]
+            seq_oot_dfs = [oot_dfs_map[a] for a in seq_archs]
+            P_seq_oof = np.column_stack([d["y_pred"].to_numpy(dtype=np.float64) for d in seq_oof_dfs])
+            seq_valid = np.isfinite(y_oof) & np.all(np.isfinite(P_seq_oof), axis=1)
+            if int(seq_valid.sum()) >= 10:
+                w_reg = _fit_regularized_mae_simplex_weights(
+                    P_seq_oof[seq_valid],
+                    y_oof[seq_valid],
+                    reg_lambda=blend_reg,
+                )
+                blend_results.append(
+                    _evaluate_blend_candidate(
+                        strategy_label=strategy_label,
+                        blend_method="reg_mae",
+                        model_label=f"DL-Seq RegBlend ({len(seq_archs)} seq archs)",
+                        fs=fs,
+                        prov=prov,
+                        archs=seq_archs,
+                        oof_dfs=seq_oof_dfs,
+                        oot_dfs=seq_oot_dfs,
+                        weights=w_reg,
+                        pollutant=pol,
+                    )
+                )
     return blend_results
 
 
@@ -291,6 +428,7 @@ def aggregate_dl_leaderboard(
     dl_reports_root: Optional[Path] = None,
     dl_models_root: Optional[Path] = None,
     core4_report_path: Optional[Path] = None,
+    blend_reg: float = 0.15,
 ) -> Dict[str, Any]:
     """
     Aggregates all finished DL sub-pipeline reports (plus Core-4 Day/Night reference if present)
@@ -336,15 +474,15 @@ def aggregate_dl_leaderboard(
         except Exception as exc:
             logger.warning("Could not read DL report %s: %s", rep_json, exc)
 
-    # 3) Optional NNLS DL-Ensemble blend across finished architectures
-    blends = _compute_dl_nnls_blends(models_root, pollutant=pol)
+    # 3) Multi-architecture DL blends (both Single 24h and Day/Night Split, NNLS + Regularized Sequence Blend)
+    blends = _compute_dl_nnls_blends(models_root, pollutant=pol, blend_reg=blend_reg)
     for b in blends:
         all_rows.append({
-            "model": f"DL-NNLS Blend ({len(b['architectures'])} archs)",
-            "loss": "nnls",
+            "model": b["model_label"],
+            "loss": b["blend_method"],
             "feature_set": b["feature_set"],
             "provider": b["provider"],
-            "strategy": "Day/Night Split",
+            "strategy": b["strategy"],
             "n_params": None,
             "oof_all_mae": b["oof_all"]["mae"],
             "oof_all_r2": b["oof_all"]["r2"],
@@ -413,13 +551,13 @@ def aggregate_dl_leaderboard(
         md.append("| *(no completed DL reports found yet)* | | | | | | | | | | | | | |")
 
     if blends:
-        md += ["", "## 2. Multi-Architecture DL NNLS Stacking Weights (Fit Strictly on OOF)", ""]
+        md += ["", "## 2. Multi-Architecture DL Stacking Weights (Fit Strictly on OOF — Single 24h & Day/Night)", ""]
         for b in blends:
             w_str = ", ".join(f"`{k}`: **{v:.4f}**" for k, v in b["weights"].items())
             md.append(
-                f"- **`{b['feature_set']}` | `{b['provider']}`**: "
+                f"- **`{b['feature_set']}` | `{b['provider']}` | {b['strategy']} | {b['model_label']} (`{b['blend_method']}`)**: "
                 f"OOF MAE `{_fmt(b['oof_all']['mae'], 3)}` → **OOT MAE `{_fmt(b['oot_all']['mae'], 3)}`** "
-                f"(R² `{_fmt(b['oot_all']['r2'], 4)}`) | Weights: {w_str}"
+                f"(R² `{_fmt(b['oot_all']['r2'], 4)}`, High-Risk Recall `{_fmt(b['oot_all']['high_risk_recall'], 2)}%`) | Weights: {w_str}"
             )
 
     md_path = reports_root / f"dl_day_night_leaderboard_{pol}.md"
@@ -489,10 +627,16 @@ def _build_subprocess_cmd(arch_key: str, args: argparse.Namespace) -> List[str]:
         cmd += ["--grad-clip", str(args.grad_clip)]
     if args.step_dropout is not None:
         cmd += ["--step-dropout", str(args.step_dropout)]
+    if args.dropout is not None:
+        cmd += ["--dropout", str(args.dropout)]
+    if args.input_noise is not None:
+        cmd += ["--input-noise", str(args.input_noise)]
     if not args.use_amp:
         cmd.append("--no-amp")
     if args.skip_single_24h:
         cmd.append("--skip-single-24h")
+    if args.skip_day_night:
+        cmd.append("--skip-day-night")
     if not args.resume:
         cmd.append("--no-resume")
     if args.dry_run:
@@ -537,6 +681,12 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         default=False,
         help="Continue running remaining sub-pipelines even if one fails",
     )
+    p.add_argument(
+        "--blend-reg",
+        type=float,
+        default=0.15,
+        help="L2 shrinkage strength toward uniform weights for DL-Seq RegBlend on OOF (default: 0.15)",
+    )
     add_common_dl_cli_args(p, spec=None)
     return p.parse_args(argv)
 
@@ -548,7 +698,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     ensure_directories(seed_reference_data=False)
 
     if args.aggregate_only:
-        return aggregate_dl_leaderboard(pollutant=args.pollutant)
+        return aggregate_dl_leaderboard(pollutant=args.pollutant, blend_reg=args.blend_reg)
 
     selected_models = resolve_selected_models(args.models)
     matrix_path = resolve_matrix_path(args.pollutant, args.matrix)
@@ -600,10 +750,13 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                     patience=args.patience,
                     grad_clip=args.grad_clip,
                     step_dropout=args.step_dropout,
+                    dropout=args.dropout,
+                    input_noise=args.input_noise,
                     device=args.device,
                     use_amp=args.use_amp,
                     num_workers=args.num_workers,
                     skip_single_24h=args.skip_single_24h,
+                    skip_day_night=args.skip_day_night,
                     resume=args.resume,
                     seed=args.seed,
                     dry_run=args.dry_run,
@@ -620,7 +773,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                 if hasattr(torch.cuda, "ipc_collect"):
                     torch.cuda.ipc_collect()
 
-    leaderboard = aggregate_dl_leaderboard(pollutant=args.pollutant)
+    leaderboard = aggregate_dl_leaderboard(pollutant=args.pollutant, blend_reg=args.blend_reg)
     leaderboard["failures"] = failures
     return leaderboard
 
