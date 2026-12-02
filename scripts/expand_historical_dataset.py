@@ -101,6 +101,7 @@ from src.data.openaq_loader import OpenAQLoader  # noqa: E402
 from src.data.openmeteo_ecmwf_loader import (  # noqa: E402
     BONUS_WEATHER_COLUMNS,
     OpenMeteoECMWFLoader,
+    OpenMeteoRateLimitError,
     atomic_write_parquet,
 )
 from src.features.feature_matrix_builder import (  # noqa: E402
@@ -1342,6 +1343,7 @@ def run_phase3_weather(
     cadence_hours: int = 3,
     batch_size: int = 15,
     request_delay_sec: float = 1.2,
+    checkpoint_every_batches: int = 5,
     existing_matrix_path: Optional[Path] = None,
     resume: bool = True,
     dry_run: bool = False,
@@ -1358,8 +1360,8 @@ def run_phase3_weather(
         atomic_write_parquet(master_stations, master_path)
 
     logger.info(
-        "=== PHASE 3: Open-Meteo ECMWF IFS Weather | years=%s | months=%s | stations=%d | cadence=%dh ===",
-        list(weather_years), list(months), len(master_stations), cadence_hours,
+        "=== PHASE 3: Open-Meteo ECMWF IFS Weather | years=%s | months=%s | stations=%d | cadence=%dh | cp_batches=%d ===",
+        list(weather_years), list(months), len(master_stations), cadence_hours, checkpoint_every_batches,
     )
 
     if dry_run:
@@ -1372,6 +1374,7 @@ def run_phase3_weather(
     loader = OpenMeteoECMWFLoader(
         batch_size=batch_size,
         request_delay_sec=request_delay_sec,
+        checkpoint_every_batches=checkpoint_every_batches,
     )
 
     now_utc = pd.Timestamp.now(tz="UTC")
@@ -1404,6 +1407,7 @@ def run_phase3_weather(
                 out_root=paths["weather"],
                 cadence_hours=cadence_hours,
                 resume=resume,
+                checkpoint_every_batches=checkpoint_every_batches,
             )
             for m in valid_months:
                 mk = month_key(year, m)
@@ -1422,12 +1426,45 @@ def run_phase3_weather(
                     manifest.record("phase3_weather", mk, "empty", weather_month_path(paths, year, m), rows=0, stations=0)
                     if unavailable is not None:
                         unavailable.mark_month_unavailable("phase3_weather", mk, reason="no_ecmwf_records")
-        except Exception as exc:
-            logger.error("[Phase 3 | %d] Failed (transient, will auto-retry on next run): %s", year, exc)
+        except OpenMeteoRateLimitError as exc:
+            logger.error(
+                "[Phase 3 | %d] Stopped due to Open-Meteo %s rate limit — all completed batches are saved in "
+                ".partial.parquet checkpoints; re-run later to resume immediately: %s",
+                year, exc.limit_type.upper(), exc,
+            )
             for m in valid_months:
                 mk = month_key(year, m)
                 p_m = weather_month_path(paths, year, m)
-                if not (p_m.exists() and p_m.stat().st_size > 0):
+                if p_m.exists() and p_m.stat().st_size > 0:
+                    continue
+                p_part = p_m.with_name(p_m.stem + ".partial.parquet")
+                if p_part.exists() and p_part.stat().st_size > 0:
+                    manifest.record(
+                        "phase3_weather", mk, "partial", p_part,
+                        extra={"limit_type": exc.limit_type, "error": str(exc)},
+                    )
+                else:
+                    manifest.record(
+                        "phase3_weather", mk, "failed", p_m,
+                        extra={"limit_type": exc.limit_type, "error": str(exc)},
+                    )
+            if exc.limit_type in ("daily", "hourly"):
+                logger.warning(
+                    "[Phase 3] Halting remaining weather years because Open-Meteo %s quota is exhausted.",
+                    exc.limit_type.upper(),
+                )
+                break
+        except Exception as exc:
+            logger.error("[Phase 3 | %d] Failed (transient, will auto-retry from checkpoint on next run): %s", year, exc)
+            for m in valid_months:
+                mk = month_key(year, m)
+                p_m = weather_month_path(paths, year, m)
+                if p_m.exists() and p_m.stat().st_size > 0:
+                    continue
+                p_part = p_m.with_name(p_m.stem + ".partial.parquet")
+                if p_part.exists() and p_part.stat().st_size > 0:
+                    manifest.record("phase3_weather", mk, "partial", p_part, extra={"error": str(exc)})
+                else:
                     manifest.record("phase3_weather", mk, "failed", p_m, extra={"error": str(exc)})
         gc.collect()
 
@@ -2648,7 +2685,8 @@ def print_status_report(
         ("Phase 1: Ground Truth (01_ground_truth)", "phase1_gt", years, lambda y, m: (gt_month_path(paths, pol, y, m), None)),
         ("Phase 2: Himawari IR + Textures (02_satellite_ir)", "phase2_sat", years,
          lambda y, m: (sat_month_path(paths, y, m), sat_month_path(paths, y, m).with_name(sat_month_path(paths, y, m).stem + ".partial.parquet"))),
-        ("Phase 3: Open-Meteo ECMWF IFS (03_weather_ecmwf)", "phase3_weather", weather_years, lambda y, m: (weather_month_path(paths, y, m), None)),
+        ("Phase 3: Open-Meteo ECMWF IFS (03_weather_ecmwf)", "phase3_weather", weather_years,
+         lambda y, m: (weather_month_path(paths, y, m), weather_month_path(paths, y, m).with_name(weather_month_path(paths, y, m).stem + ".partial.parquet"))),
         ("Phase 4: Monthly Features (04_monthly_features)", "phase4_features", years, lambda y, m: (features_month_path(paths, pol, y, m), None)),
     ]
 
@@ -2736,6 +2774,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--full-month-grid", action="store_true", help="Phase 2: extract every 3h UTC slot in the month instead of target-driven GT dates.")
     p.add_argument("--weather-batch-size", type=int, default=15, help="Phase 3 stations per Open-Meteo HTTP request (default: 15).")
     p.add_argument("--weather-delay-sec", type=float, default=1.2, help="Phase 3 polite delay between Open-Meteo requests in seconds (default: 1.2).")
+    p.add_argument("--weather-checkpoint-batches", type=int, default=5, help="Phase 3 intra-year disk checkpoint interval in station batches (1=every batch, default: 5).")
     p.add_argument("--weather-max-radius-km", type=float, default=150.0, help="Phase 4/5 max neighbor radius (km) for 4-directional weather gradients (default: 150.0).")
     p.add_argument("--master-grid", default=None, help="Path to thailand_2km_master_grid.parquet (optional override).")
     p.add_argument("--existing-matrix", default=None, help="Existing 2024-2026 unified matrix parquet (default: <dir-data>/features/unified_<pol>_matrix.parquet).")
@@ -2859,6 +2898,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 cadence_hours=args.cadence_hours,
                 batch_size=args.weather_batch_size,
                 request_delay_sec=args.weather_delay_sec,
+                checkpoint_every_batches=args.weather_checkpoint_batches,
                 existing_matrix_path=existing_matrix_path,
                 resume=resume,
                 dry_run=args.dry_run,

@@ -31,7 +31,9 @@ from src.data.openmeteo_ecmwf_loader import (  # noqa: E402
     BONUS_WEATHER_COLUMNS,
     CORE_HOURLY_VARS,
     OpenMeteoECMWFLoader,
+    OpenMeteoRateLimitError,
     atomic_write_parquet,
+    classify_openmeteo_429,
     parse_openmeteo_batch_response,
 )
 from src.features.feature_matrix_builder import (  # noqa: E402
@@ -199,6 +201,176 @@ def test_openmeteo_loader_http400_fallback_and_resume(tmp_path: Path):
     )
     assert 1 in saved2
     assert len(calls) == 0
+
+
+def test_openmeteo_batch_checkpoint_emergency_flush_and_resume(tmp_path: Path):
+    """
+    Verifies intra-year batch checkpointing:
+      - Periodic checkpoint every N batches + emergency flush on mid-year failure
+      - Resuming skips all already-saved stations (even if batch_size changes!)
+      - Finalizing writes monthly Parquets and cleans up .partial.parquet & sidecar JSON
+    """
+    stns = pd.DataFrame([
+        {"station_code": f"S{i:02d}", "latitude": 13.5 + i * 0.05, "longitude": 100.2 + i * 0.05}
+        for i in range(1, 8)  # 7 stations
+    ])
+    times = ["2020-01-01T00:00", "2020-02-01T03:00"]
+
+    fetched_batches_run1: List[List[str]] = []
+
+    loader1 = OpenMeteoECMWFLoader(
+        batch_size=2, request_delay_sec=0.0, checkpoint_every_batches=2
+    )
+    loader1._include_optional_vars = False
+
+    def fake_fetch_run1(batch_stations: pd.DataFrame, start_date: str, end_date: str, cadence_hours: int = 3):
+        codes = batch_stations["station_code"].tolist()
+        # Simulate failing on the 4th batch (S07) after 3 batches (S01..S06) succeeded:
+        # Batch 1-2 were saved by periodic checkpoint (cp_interval=2); Batch 3 (S05,S06) is
+        # saved by emergency flush before the daily rate limit error propagates!
+        if len(fetched_batches_run1) == 3:
+            raise OpenMeteoRateLimitError("Daily API request limit exceeded", limit_type="daily")
+        fetched_batches_run1.append(codes)
+        payload = [
+            _make_mock_openmeteo_item(times, [1012.0, 1011.0], [60.0, 62.0], [3.0, 4.0], [90.0, 180.0])
+            for _ in codes
+        ]
+        return parse_openmeteo_batch_response(payload, batch_stations, cadence_hours=cadence_hours)
+
+    loader1.fetch_batch = fake_fetch_run1  # type: ignore[method-assign]
+
+    with pytest.raises(OpenMeteoRateLimitError) as exc_info:
+        loader1.fetch_year_to_monthly_parquets(
+            year=2020, months=[1, 2], stations_df=stns, out_root=tmp_path, cadence_hours=3, resume=True
+        )
+    assert exc_info.value.limit_type == "daily"
+    assert fetched_batches_run1 == [["S01", "S02"], ["S03", "S04"], ["S05", "S06"]]
+
+    # Verify partial files + checkpoint metadata exist on disk with all 6 completed stations
+    year_dir = tmp_path / "2020"
+    assert (year_dir / "weather_ecmwf_2020-01.partial.parquet").exists()
+    assert (year_dir / "weather_ecmwf_2020-02.partial.parquet").exists()
+    assert not (year_dir / "weather_ecmwf_2020-01.parquet").exists()
+    cp_json = year_dir / ".weather_ecmwf_2020_checkpoint.json"
+    assert cp_json.exists()
+    cp_meta = json.loads(cp_json.read_text(encoding="utf-8"))
+    assert cp_meta["completed_stations"] == ["S01", "S02", "S03", "S04", "S05", "S06"]
+
+    # Run 2 with a DIFFERENT batch_size (3 instead of 2) -> must fetch ONLY ["S07"]!
+    fetched_batches_run2: List[List[str]] = []
+    loader2 = OpenMeteoECMWFLoader(batch_size=3, request_delay_sec=0.0, checkpoint_every_batches=2)
+    loader2._include_optional_vars = False
+
+    def fake_fetch_run2(batch_stations: pd.DataFrame, start_date: str, end_date: str, cadence_hours: int = 3):
+        codes = batch_stations["station_code"].tolist()
+        fetched_batches_run2.append(codes)
+        payload = [
+            _make_mock_openmeteo_item(times, [1012.0, 1011.0], [60.0, 62.0], [3.0, 4.0], [90.0, 180.0])
+            for _ in codes
+        ]
+        return parse_openmeteo_batch_response(payload, batch_stations, cadence_hours=cadence_hours)
+
+    loader2.fetch_batch = fake_fetch_run2  # type: ignore[method-assign]
+
+    saved = loader2.fetch_year_to_monthly_parquets(
+        year=2020, months=[1, 2], stations_df=stns, out_root=tmp_path, cadence_hours=3, resume=True
+    )
+    assert fetched_batches_run2 == [["S07"]]
+    assert set(saved.keys()) == {1, 2}
+    for m in (1, 2):
+        df_m = pd.read_parquet(saved[m])
+        assert set(df_m["station_code"].unique()) == {f"S{i:02d}" for i in range(1, 8)}
+        assert not (year_dir / f"weather_ecmwf_2020-{m:02d}.partial.parquet").exists()
+    assert not cp_json.exists()
+
+
+def test_openmeteo_smart_429_minutely_hourly_daily(monkeypatch: pytest.MonkeyPatch):
+    """Verifies HTTP 429 classification and wait durations for minutely, hourly, daily, and Retry-After."""
+    import io
+    import urllib.error
+    import urllib.request
+
+    assert classify_openmeteo_429('{"reason":"Minutely API request limit exceeded. Please try again in one minute."}') == "minutely"
+    assert classify_openmeteo_429('{"reason":"Hourly API request limit exceeded. Please try again in the next hour."}') == "hourly"
+    assert classify_openmeteo_429('{"reason":"Daily API request limit exceeded. Please try again tomorrow."}') == "daily"
+
+    loader = OpenMeteoECMWFLoader(
+        request_delay_sec=0.0,
+        max_retries=3,
+        minutely_wait_sec=65.0,
+        hourly_wait_sec=600.0,
+        max_hourly_retries=2,
+    )
+
+    # Pure wait computation checks
+    assert loader._compute_429_wait_sec("minutely", 0) == 65.0
+    assert loader._compute_429_wait_sec("minutely", 1) == 75.0
+    assert loader._compute_429_wait_sec("minutely", 0, retry_after_header="40") == 42.0
+    # Hourly near top-of-hour (:56 -> 240s left -> 240 + 15 = 255s < 600s)
+    assert loader._compute_429_wait_sec("hourly", 0, now_epoch=3360.0) == 255.0
+    # Hourly far from top-of-hour (:10 -> 3000s left -> capped at 600s)
+    assert loader._compute_429_wait_sec("hourly", 0, now_epoch=600.0) == 600.0
+
+    # End-to-end _request_json with mocked urlopen + sleep
+    sleeps: List[float] = []
+    monkeypatch.setattr("src.data.openmeteo_ecmwf_loader.time.sleep", lambda s: sleeps.append(float(s)))
+
+    class FakeResp:
+        status = 200
+        def read(self):
+            return b'{"hourly":{"time":["2020-01-01T00:00"]}}'
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+
+    def _make_429(reason: str, headers: Dict[str, str] | None = None):
+        body = json.dumps({"error": True, "reason": reason}).encode("utf-8")
+        return urllib.error.HTTPError(
+            url="https://example.test", code=429, msg="Too Many Requests",
+            hdrs=headers or {}, fp=io.BytesIO(body),
+        )
+
+    # 1. Minutely 429 -> waits 65s, then succeeds
+    seq1 = iter([
+        _make_429("Minutely API request limit exceeded. Please try again in one minute."),
+        FakeResp(),
+    ])
+    def fake_urlopen1(req, timeout=60):
+        item = next(seq1)
+        if isinstance(item, Exception):
+            raise item
+        return item
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen1)
+    payload, status, _ = loader._request_json("https://example.test")
+    assert status == 200 and isinstance(payload, dict)
+    assert sleeps == [65.0]
+
+    # 2. Hourly 429 -> waits hourly window, then succeeds
+    sleeps.clear()
+    monkeypatch.setattr("src.data.openmeteo_ecmwf_loader.time.time", lambda: 600.0)
+    seq2 = iter([
+        _make_429("Hourly API request limit exceeded. Please try again in the next hour."),
+        FakeResp(),
+    ])
+    def fake_urlopen2(req, timeout=60):
+        item = next(seq2)
+        if isinstance(item, Exception):
+            raise item
+        return item
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen2)
+    payload, status, _ = loader._request_json("https://example.test")
+    assert status == 200 and isinstance(payload, dict)
+    assert sleeps == [600.0]
+
+    # 3. Daily 429 -> fails fast with ZERO sleeps
+    sleeps.clear()
+    def fake_urlopen3(req, timeout=60):
+        raise _make_429("Daily API request limit exceeded. Please try again tomorrow.")
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen3)
+    payload, status, err = loader._request_json("https://example.test")
+    assert payload is None and status == 429 and "Daily" in err
+    assert sleeps == []
 
 
 # ==============================================================================
