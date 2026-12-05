@@ -227,6 +227,49 @@ def build_causal_lag_feature_matrix(
 # FAST LOSS-DIVERSE GBDT LEARNERS (XGBOOST + LIGHTGBM)
 # ==============================================================================
 
+def _resolve_xgb_use_gpu(use_gpu: Optional[bool]) -> bool:
+    """
+    Resolves whether XGBoost should run with CUDA hist.
+    - True / False: honors explicit caller choice (falling back to CPU if CUDA probe fails on auto).
+    - None ('auto'): enables CUDA automatically when torch reports CUDA and a 1-tree XGBoost CUDA probe succeeds.
+    """
+    if use_gpu is False:
+        return False
+
+    try:
+        import xgboost as xgb
+    except ImportError:
+        return False
+
+    if use_gpu is None:
+        try:
+            import torch
+            if not torch.cuda.is_available():
+                return False
+        except Exception:
+            return False
+
+    try:
+        X_probe = np.zeros((8, 4), dtype=np.float32)
+        y_probe = np.ones(8, dtype=np.float32)
+        probe = xgb.XGBRegressor(
+            n_estimators=1,
+            max_depth=2,
+            tree_method="hist",
+            device="cuda",
+            n_jobs=1,
+        )
+        probe.fit(X_probe, y_probe, verbose=False)
+        del probe
+        return True
+    except Exception as exc:
+        if use_gpu is True:
+            logger.warning("Requested XGBoost GPU (--use-gpu), but CUDA probe failed (%s); falling back to CPU.", exc)
+        else:
+            logger.info("XGBoost CUDA auto-probe unavailable (%s); using CPU.", exc)
+        return False
+
+
 def _build_gbdt_learners(
     n_estimators: int = 1200,
     learning_rate: float = 0.03,
@@ -234,6 +277,10 @@ def _build_gbdt_learners(
     seed: int = 42,
     n_jobs: int = -1,
     use_gpu: bool = False,
+    xgb_max_depth: int = 7,
+    lgb_num_leaves: int = 63,
+    colsample_bytree: float = 0.7,
+    early_stopping_rounds: int = 60,
 ) -> List[Tuple[str, str, Any]]:
     """
     Constructs the 4 loss-diverse GBDT base learners (XGBoost Tweedie/L1 + LightGBM Tweedie/L1).
@@ -247,17 +294,17 @@ def _build_gbdt_learners(
         xgb_common = dict(
             n_estimators=n_estimators,
             learning_rate=learning_rate,
-            max_depth=7,
+            max_depth=xgb_max_depth,
             min_child_weight=20,
             subsample=0.8,
-            colsample_bytree=0.7,
+            colsample_bytree=colsample_bytree,
             reg_alpha=1.0,
             reg_lambda=5.0,
             tree_method="hist",
             device="cuda" if use_gpu else "cpu",
             random_state=seed,
             n_jobs=n_jobs,
-            early_stopping_rounds=60,
+            early_stopping_rounds=early_stopping_rounds,
         )
         learners.append((
             "xgb_tweedie",
@@ -287,13 +334,14 @@ def _build_gbdt_learners(
         lgb_common = dict(
             n_estimators=n_estimators,
             learning_rate=learning_rate,
-            num_leaves=63,
+            num_leaves=lgb_num_leaves,
             min_child_samples=40,
             subsample=0.8,
             subsample_freq=1,
-            colsample_bytree=0.7,
+            colsample_bytree=colsample_bytree,
             reg_alpha=1.0,
             reg_lambda=5.0,
+            force_col_wise=True,
             random_state=seed,
             n_jobs=n_jobs,
             verbose=-1,
@@ -330,7 +378,7 @@ def _build_gbdt_learners(
                 loss="absolute_error",
                 max_iter=min(n_estimators, 400),
                 learning_rate=learning_rate,
-                max_leaf_nodes=63,
+                max_leaf_nodes=lgb_num_leaves,
                 min_samples_leaf=30,
                 l2_regularization=2.0,
                 early_stopping=True,
@@ -344,7 +392,7 @@ def _build_gbdt_learners(
                 loss="squared_error",
                 max_iter=min(n_estimators, 400),
                 learning_rate=learning_rate,
-                max_leaf_nodes=63,
+                max_leaf_nodes=lgb_num_leaves,
                 min_samples_leaf=30,
                 l2_regularization=2.0,
                 early_stopping=True,
@@ -362,18 +410,32 @@ def _fit_one_gbdt_fold(
     y_tr: np.ndarray,
     X_va: np.ndarray,
     y_va: np.ndarray,
+    early_stopping_rounds: int = 60,
 ) -> Any:
-    """Fits a single GBDT fold with early stopping on validation MAE."""
+    """Fits a single GBDT fold with early stopping on validation MAE (auto-fallback CUDA -> CPU)."""
     y_tr_safe = np.maximum(y_tr, 1e-3) if "tweedie" in key else y_tr
     y_va_safe = np.maximum(y_va, 1e-3) if "tweedie" in key else y_va
 
     if key.startswith("xgb_"):
-        estimator.fit(
-            X_tr,
-            y_tr_safe,
-            eval_set=[(X_va, y_va_safe)],
-            verbose=False,
-        )
+        try:
+            estimator.fit(
+                X_tr,
+                y_tr_safe,
+                eval_set=[(X_va, y_va_safe)],
+                verbose=False,
+            )
+        except Exception as exc:
+            if getattr(estimator, "device", "cpu") == "cuda":
+                logger.warning("[%s] CUDA fit failed (%s); falling back to CPU for this fold.", key, exc)
+                estimator.set_params(device="cpu")
+                estimator.fit(
+                    X_tr,
+                    y_tr_safe,
+                    eval_set=[(X_va, y_va_safe)],
+                    verbose=False,
+                )
+            else:
+                raise
     elif key.startswith("lgb_"):
         import lightgbm as lgb
 
@@ -381,7 +443,7 @@ def _fit_one_gbdt_fold(
             X_tr,
             y_tr_safe,
             eval_set=[(X_va, y_va_safe)],
-            callbacks=[lgb.early_stopping(stopping_rounds=60, verbose=False)],
+            callbacks=[lgb.early_stopping(stopping_rounds=early_stopping_rounds, verbose=False)],
         )
     else:
         estimator.fit(X_tr, y_tr_safe)
@@ -446,6 +508,10 @@ def _train_lag_gbdt_regime(
     n_jobs: int,
     use_gpu: bool,
     resume: bool,
+    xgb_max_depth: int = 7,
+    lgb_num_leaves: int = 63,
+    colsample_bytree: float = 0.7,
+    early_stopping_rounds: int = 60,
 ) -> Dict[str, Any]:
     """Trains the 48h Lag-Enriched GBDT suite for one regime ('single24h', 'day', 'night')."""
     save_dir.mkdir(parents=True, exist_ok=True)
@@ -469,6 +535,10 @@ def _train_lag_gbdt_regime(
         seed=seed,
         n_jobs=n_jobs,
         use_gpu=use_gpu,
+        xgb_max_depth=xgb_max_depth,
+        lgb_num_leaves=lgb_num_leaves,
+        colsample_bytree=colsample_bytree,
+        early_stopping_rounds=early_stopping_rounds,
     )
     learner_keys = [k for k, _, _ in probe_learners]
     learner_names = {k: name for k, name, _ in probe_learners}
@@ -535,6 +605,9 @@ def _train_lag_gbdt_regime(
         t0 = time.perf_counter()
 
         for fold_idx, (f_tr, f_va) in enumerate(splits):
+            t_fold = time.perf_counter()
+            X_tr_fold = X_tr[f_tr]
+            X_va_fold = X_tr[f_va]
             fresh = dict(
                 (k, est)
                 for k, _, est in _build_gbdt_learners(
@@ -544,20 +617,32 @@ def _train_lag_gbdt_regime(
                     seed=seed + fold_idx * 101 + l_idx * 17,
                     n_jobs=n_jobs,
                     use_gpu=use_gpu,
+                    xgb_max_depth=xgb_max_depth,
+                    lgb_num_leaves=lgb_num_leaves,
+                    colsample_bytree=colsample_bytree,
+                    early_stopping_rounds=early_stopping_rounds,
                 )
             )
             est = _fit_one_gbdt_fold(
                 l_key,
                 fresh[l_key],
-                X_tr[f_tr],
+                X_tr_fold,
                 y_tr[f_tr],
-                X_tr[f_va],
+                X_va_fold,
                 y_tr[f_va],
+                early_stopping_rounds=early_stopping_rounds,
             )
-            oof_m[f_va] = np.maximum(est.predict(X_tr[f_va]), 0.0).astype(np.float32)
+            oof_m[f_va] = np.maximum(est.predict(X_va_fold), 0.0).astype(np.float32)
             if n_te > 0:
                 oot_folds.append(np.maximum(est.predict(X_te), 0.0).astype(np.float32))
-            del est, fresh
+            best_it = getattr(est, "best_iteration", getattr(est, "best_iteration_", None))
+            logger.info(
+                "    ↳ [%s|%s] fold %d/%d done in %.1fs (best_iter=%s)",
+                regime_name, l_key, fold_idx + 1, len(splits),
+                time.perf_counter() - t_fold,
+                best_it if best_it is not None else n_estimators,
+            )
+            del est, fresh, X_tr_fold, X_va_fold
             gc.collect()
             if use_gpu:
                 try:
@@ -679,7 +764,11 @@ def run_lag_gbdt_benchmark(
     tweedie_p: float = 1.3,
     include_day_night: bool = False,
     n_jobs: int = -1,
-    use_gpu: bool = False,
+    use_gpu: Optional[bool] = None,
+    xgb_max_depth: int = 7,
+    lgb_num_leaves: int = 63,
+    colsample_bytree: float = 0.7,
+    early_stopping_rounds: int = 60,
     resume: bool = True,
     seed: int = 42,
     models_root: Optional[Path] = None,
@@ -692,6 +781,7 @@ def run_lag_gbdt_benchmark(
     target_col = "observed_pm10" if pol == "pm10" else "observed_pm25"
     providers = providers or ["Air4Thai"]
     feature_sets = feature_sets or ["pure_satellite", "full"]
+    resolved_gpu = _resolve_xgb_use_gpu(use_gpu)
 
     models_out = models_root or (get_models_dir(pol) / "dl_v2" / "lag_gbdt")
     reports_out = report_dir or (get_reports_dir(pol) / "dl_v2" / "lag_gbdt")
@@ -701,8 +791,10 @@ def run_lag_gbdt_benchmark(
     logger.info("=" * 84)
     logger.info("🌲 07. 48H CAUSAL LAG-ENRICHED GBDT BENCHMARK (%s)", pol_up)
     logger.info("  • Matrix   : %s", matrix_path)
-    logger.info("  • Lookback : T=%d (%.1fh) | n_est=%d | lr=%.3f | tweedie_p=%.2f",
-                seq_len, cadence_hours, n_estimators, learning_rate, tweedie_p)
+    logger.info("  • Lookback : T=%d (%.1fh) | n_est=%d | lr=%.3f | depth=%d | leaves=%d | tweedie_p=%.2f",
+                seq_len, cadence_hours, n_estimators, learning_rate, xgb_max_depth, lgb_num_leaves, tweedie_p)
+    logger.info("  • Hardware : XGBoost=%s | LightGBM=CPU (n_jobs=%s)",
+                "CUDA (GPU)" if resolved_gpu else f"CPU (n_jobs={n_jobs})", n_jobs)
     logger.info("  • Regimes  : Single 24h%s", " + Day/Night Split" if include_day_night else " only")
     logger.info("  • Models   : %s | Reports: %s", models_out, reports_out)
     logger.info("=" * 84)
@@ -748,6 +840,11 @@ def run_lag_gbdt_benchmark(
             "n_estimators": n_estimators,
             "learning_rate": learning_rate,
             "tweedie_p": tweedie_p,
+            "xgb_use_gpu": resolved_gpu,
+            "xgb_max_depth": xgb_max_depth,
+            "lgb_num_leaves": lgb_num_leaves,
+            "colsample_bytree": colsample_bytree,
+            "early_stopping_rounds": early_stopping_rounds,
             "include_day_night": include_day_night,
             "models_root": str(models_out),
             "report_dir": str(reports_out),
@@ -816,8 +913,12 @@ def run_lag_gbdt_benchmark(
                 tweedie_p=tweedie_p,
                 seed=seed,
                 n_jobs=n_jobs,
-                use_gpu=use_gpu,
+                use_gpu=resolved_gpu,
                 resume=resume,
+                xgb_max_depth=xgb_max_depth,
+                lgb_num_leaves=lgb_num_leaves,
+                colsample_bytree=colsample_bytree,
+                early_stopping_rounds=early_stopping_rounds,
             )
             saved_paths["single_24h_model_dir"] = str(s_dir)
             for pm in res_24h["per_model_records"]:
@@ -874,7 +975,9 @@ def run_lag_gbdt_benchmark(
                     base_feature_cols=active_cols, target_col=target_col, pollutant=pol,
                     save_dir=d_dir, train_timeline=train_tl, oot_timeline_pack=oot_pack,
                     cv=cv, n_estimators=n_estimators, learning_rate=learning_rate,
-                    tweedie_p=tweedie_p, seed=seed, n_jobs=n_jobs, use_gpu=use_gpu, resume=resume,
+                    tweedie_p=tweedie_p, seed=seed, n_jobs=n_jobs, use_gpu=resolved_gpu, resume=resume,
+                    xgb_max_depth=xgb_max_depth, lgb_num_leaves=lgb_num_leaves,
+                    colsample_bytree=colsample_bytree, early_stopping_rounds=early_stopping_rounds,
                 )
                 res_night = _train_lag_gbdt_regime(
                     regime_name="night", train_df_24h=tr_p, test_df_24h=te_p,
@@ -882,7 +985,9 @@ def run_lag_gbdt_benchmark(
                     base_feature_cols=active_cols, target_col=target_col, pollutant=pol,
                     save_dir=n_dir, train_timeline=train_tl, oot_timeline_pack=oot_pack,
                     cv=cv, n_estimators=n_estimators, learning_rate=learning_rate,
-                    tweedie_p=tweedie_p, seed=seed, n_jobs=n_jobs, use_gpu=use_gpu, resume=resume,
+                    tweedie_p=tweedie_p, seed=seed, n_jobs=n_jobs, use_gpu=resolved_gpu, resume=resume,
+                    xgb_max_depth=xgb_max_depth, lgb_num_leaves=lgb_num_leaves,
+                    colsample_bytree=colsample_bytree, early_stopping_rounds=early_stopping_rounds,
                 )
                 saved_paths["day_model_dir"] = str(d_dir)
                 saved_paths["night_model_dir"] = str(n_dir)
@@ -1015,10 +1120,19 @@ def run_lag_gbdt_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     p.add_argument("--cadence-hours", type=float, default=3.0)
     p.add_argument("--n-estimators", type=int, default=1200)
     p.add_argument("--lr", type=float, default=0.03)
+    p.add_argument("--max-depth", type=int, default=7)
+    p.add_argument("--num-leaves", type=int, default=63)
+    p.add_argument("--colsample", type=float, default=0.7)
+    p.add_argument("--early-stopping", type=int, default=60)
+    p.add_argument("--fast", action="store_true", default=False,
+                   help="Faster GBDT preset (n_estimators=800, lr=0.045, max_depth=6, num_leaves=48, early_stopping=40)")
     p.add_argument("--tweedie-p", type=float, default=1.3)
     p.add_argument("--include-day-night", action="store_true", default=False)
     p.add_argument("--n-jobs", type=int, default=-1)
-    p.add_argument("--use-gpu", action="store_true", default=False)
+    p.add_argument("--use-gpu", dest="use_gpu", action="store_true", default=None,
+                   help="Force CUDA hist for XGBoost (default: auto-detect)")
+    p.add_argument("--no-use-gpu", "--no-gpu", dest="use_gpu", action="store_false",
+                   help="Disable CUDA and force CPU for XGBoost")
     p.add_argument("--resume", dest="resume", action="store_true", default=True)
     p.add_argument("--no-resume", dest="resume", action="store_false")
     p.add_argument("--seed", type=int, default=42)
@@ -1035,6 +1149,12 @@ def run_lag_gbdt_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     providers = [x.strip() for x in args.providers.split(",") if x.strip()]
     feature_sets = [x.strip() for x in args.feature_sets.split(",") if x.strip()]
 
+    n_estimators = 800 if args.fast and args.n_estimators == 1200 else args.n_estimators
+    lr = 0.045 if args.fast and args.lr == 0.03 else args.lr
+    max_depth = 6 if args.fast and args.max_depth == 7 else args.max_depth
+    num_leaves = 48 if args.fast and args.num_leaves == 63 else args.num_leaves
+    early_stopping = 40 if args.fast and args.early_stopping == 60 else args.early_stopping
+
     return run_lag_gbdt_benchmark(
         matrix_path=matrix_path,
         pollutant=args.pollutant,
@@ -1047,12 +1167,16 @@ def run_lag_gbdt_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         cv=args.cv,
         seq_len=args.seq_len,
         cadence_hours=args.cadence_hours,
-        n_estimators=args.n_estimators,
-        learning_rate=args.lr,
+        n_estimators=n_estimators,
+        learning_rate=lr,
         tweedie_p=args.tweedie_p,
         include_day_night=args.include_day_night,
         n_jobs=args.n_jobs,
         use_gpu=args.use_gpu,
+        xgb_max_depth=max_depth,
+        lgb_num_leaves=num_leaves,
+        colsample_bytree=args.colsample,
+        early_stopping_rounds=early_stopping,
         resume=args.resume,
         seed=args.seed,
         models_root=Path(args.models_root) if args.models_root else None,

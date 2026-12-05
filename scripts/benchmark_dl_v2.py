@@ -613,8 +613,12 @@ def _build_v2_subprocess_cmd(
     if spec.kind == "lag_gbdt":
         if args.gbdt_estimators is not None:
             cmd += ["--n-estimators", str(args.gbdt_estimators)]
-        if args.gbdt_use_gpu:
+        if args.gbdt_use_gpu is True:
             cmd.append("--use-gpu")
+        elif args.gbdt_use_gpu is False or str(args.device).strip().lower() == "cpu":
+            cmd.append("--no-use-gpu")
+        if args.gbdt_fast:
+            cmd.append("--fast")
         if args.include_day_night:
             cmd.append("--include-day-night")
         return cmd
@@ -721,7 +725,9 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
     # GBDT (07) & ST-GNN (08) specific knobs
     p.add_argument("--gbdt-estimators", type=int, default=None, help="Override n_estimators for 07_lag_gbdt")
-    p.add_argument("--gbdt-use-gpu", action="store_true", default=False, help="Enable CUDA hist for XGBoost in 07_lag_gbdt")
+    p.add_argument("--gbdt-use-gpu", dest="gbdt_use_gpu", action="store_true", default=None, help="Force CUDA hist for XGBoost in 07_lag_gbdt (default: auto when CUDA available)")
+    p.add_argument("--gbdt-no-gpu", dest="gbdt_use_gpu", action="store_false", help="Disable CUDA for XGBoost in 07_lag_gbdt")
+    p.add_argument("--gbdt-fast", action="store_true", default=False, help="Use faster GBDT preset (800 trees, lr=0.045, max_depth=6, num_leaves=48)")
     p.add_argument("--k-neighbors", type=int, default=6, help="Spatial k-NN neighbors for 08_st_sat_gnn (default: 6)")
     p.add_argument("--max-dist-km", type=float, default=250.0, help="Max spatial radius km for 08_st_sat_gnn (default: 250)")
     p.add_argument("--nbr-dropout", type=float, default=0.15, help="Neighbor edge dropout for 08_st_sat_gnn (default: 0.15)")
