@@ -43,7 +43,13 @@ from src.config.paths import (
     get_models_dir,
     get_reports_dir,
 )
-from src.features.feature_matrix_builder import resolve_dataset_providers
+from src.features.feature_matrix_builder import (
+    ECMWF_BONUS_FEATURE_COLUMNS,
+    ECMWF_DERIVED_FEATURE_COLUMNS,
+    attach_ecmwf_derived_features,
+    resolve_active_feature_columns,
+    resolve_dataset_providers,
+)
 from src.models.dl.common import (
     DEFAULT_QUANTILES,
     DustOutputHead,
@@ -1139,6 +1145,9 @@ def run_st_gnn_benchmark(
     target_col = "observed_pm10" if pol == "pm10" else "observed_pm25"
     providers = providers or ["Air4Thai"]
     feature_sets = feature_sets or ["pure_satellite", "full"]
+    for fs in feature_sets:
+        if fs not in FEATURE_SET_MAP:
+            raise ValueError(f"Unknown feature set '{fs}'. Valid: {sorted(FEATURE_SET_MAP)}")
 
     torch_device = resolve_device(device)
     amp_dtype = resolve_amp_dtype(torch_device, use_amp=use_amp)
@@ -1173,6 +1182,8 @@ def run_st_gnn_benchmark(
 
     df = df.dropna(subset=[target_col]).copy().reset_index(drop=True)
     df = resolve_dataset_providers(df, allowed_providers=AUTHORIZED_PROVIDERS)
+    if "full_ecmwf" in feature_sets:
+        df = attach_ecmwf_derived_features(df)
     ts_utc = get_timestamp_utc_series(df)
     split_ts = pd.to_datetime(split_date, utc=True)
     train_all = df[ts_utc < split_ts].copy().reset_index(drop=True)
@@ -1212,9 +1223,15 @@ def run_st_gnn_benchmark(
     fold_rows: List[Dict[str, Any]] = []
 
     for fs_name in feature_sets:
-        active_cols = [c for c in FEATURE_SET_MAP[fs_name] if c in train_all.columns]
+        active_cols = resolve_active_feature_columns(train_all, FEATURE_SET_MAP[fs_name])
         if not active_cols:
             continue
+        if fs_name == "full_ecmwf":
+            ecmwf_loaded = [c for c in (ECMWF_BONUS_FEATURE_COLUMNS + ECMWF_DERIVED_FEATURE_COLUMNS) if c in active_cols]
+            if not ecmwf_loaded:
+                logger.warning("⚠ [st_sat_gnn] Feature set 'full_ecmwf' found 0 ECMWF bonus columns in %s.", matrix_path)
+            else:
+                logger.info("  ✓ [st_sat_gnn|full_ecmwf] Unlocked %d ECMWF features: %s", len(ecmwf_loaded), ", ".join(ecmwf_loaded))
         roles = split_feature_roles(active_cols)
         for prov in providers:
             tr_p = filter_provider(train_all, prov)
@@ -1457,7 +1474,8 @@ def run_st_gnn_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     p.add_argument("--matrix", default=None)
     p.add_argument("--pollutant", default="pm25", choices=["pm25", "pm10"])
     p.add_argument("--providers", default="Air4Thai")
-    p.add_argument("--feature-sets", default="pure_satellite,full")
+    p.add_argument("--feature-sets", default="pure_satellite,full",
+                   help="Comma-separated feature sets: pure_satellite, full, full_ecmwf (default: pure_satellite,full)")
     p.add_argument("--split-date", default="2026-01-01")
     p.add_argument("--tz", default="Asia/Bangkok")
     p.add_argument("--day-start-hour", type=int, default=6)

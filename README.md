@@ -25,17 +25,18 @@
 
 งานวิจัยนี้นำเสนอโครงร่างการพยากรณ์ค่าฝุ่นแบบปัจจุบันทันด่วน (Real-Time Nowcasting) ที่ผสานหลักการทางฟิสิกส์บรรยากาศเข้ากับปัญญาประดิษฐ์ เพื่อประเมินความเข้มข้นของทั้ง **$\text{PM}_{2.5}$** (ฝุ่นละเอียดจากการเผาไหม้และหมอกควันชีวมวล) และ **$\text{PM}_{10}$** (ฝุ่นหยาบจากการฟุ้งกระจาย หน้าดิน และแร่ธาตุ) ภาคพื้นดินอย่างต่อเนื่องตลอด 24 ชั่วโมงครอบคลุมทั่วประเทศไทย บนสถาปัตยกรรมฟีเจอร์แกนหลักที่สะอาดบริสุทธิ์ **45 ฟีเจอร์ (Clean 45 Feature Schema: 42 physical + 3 quality-mask)** โดยไม่มีการจำลองหรือ Mock ค่าใดๆ ทั้งสิ้น
 
-> **สคีมาปัจจุบันใน `src/features/feature_matrix_builder.py`**: `SAT_BT 5 + BTD 4 + Texture 12 (3×3 + rad3-7×7) + Temporal-rate 2 + Pressure 8 + Humidity 3 + Topo 8 + Aux 3 (temporal_delta_valid, imputed_flag, cloud_occluded_flag) = 45`; Solar/Time/Coriolis เป็น **META ONLY** ไม่ป้อนเข้าโมเดล
+> **สคีมาปัจจุบันใน `src/features/feature_matrix_builder.py`**: `SAT_BT 5 + BTD 4 + Texture 12 (3×3 + rad3-7×7) + Temporal-rate 2 + Pressure 8 + Humidity 3 + Topo 8 + Aux 3 (temporal_delta_valid, imputed_flag, cloud_occluded_flag) = 45`; Solar/Time/Coriolis เป็น **META ONLY** ไม่ป้อนเข้าโมเดล — และชุดต่อยอด **`full_ecmwf` (สูงสุด 55 ฟีเจอร์)** ปลดล็อกตัวแปรบรรยากาศ Open-Meteo ECMWF IFS (`temp_2m_c`, `dewpoint_2m_c`, `wind_speed_10m`, `wind_u10`, `wind_v10`, `precip_mm`, `cloud_cover_pct`, `blh_m`) พร้อมฟีเจอร์อนุพันธ์ (`dewpoint_depression`, `bt13_minus_t2m`)
 
-ระบบรองรับสถาปัตยกรรมแบบจำลอง 2 รูปแบบ (**Dual Model Architectures**):
-1. **Model 1: Pure Satellite Suite (34 ฟีเจอร์)**: สถาปัตยกรรมดาวเทียมเพียว ทำงานได้โดยไม่ต้องพึ่งพาสถานีตรวจวัดอากาศภาคพื้นดิน เหมาะสำหรับพื้นที่ห่างไกล ทะเล นอกชายฝั่ง (Offshore & Maritime) และการติดตามหมอกควันข้ามแดน
-2. **Model 2: Full Multimodal Suite (45 ฟีเจอร์)**: สถาปัตยกรรมพหุรูปแบบ ผสานคลื่นรังสีดาวเทียมเข้ากับเวกเตอร์ความต่างความกดอากาศ 4 ทิศทาง (เหนือ, ใต้, ตะวันออก, ตะวันตก) จากเครือข่ายโทรมาตร สสน. (HII) พร้อมกลไกป้องกันการรั่วไหลของข้อมูล (Zero Spatial Leakage: KD-Tree Exclusion แบบ per-resolution) และค่าความชื้นสัมพัทธ์
+ระบบรองรับสถาปัตยกรรมชุดฟีเจอร์ 3 รูปแบบ (**Multi-Tier Feature Suites**):
+1. **Model 1: Pure Satellite Suite (`pure_satellite`, 34 ฟีเจอร์)**: สถาปัตยกรรมดาวเทียมเพียว ทำงานได้โดยไม่ต้องพึ่งพาสถานีตรวจวัดอากาศภาคพื้นดิน เหมาะสำหรับพื้นที่ห่างไกล ทะเล นอกชายฝั่ง (Offshore & Maritime) และการติดตามหมอกควันข้ามแดน
+2. **Model 2: Full Multimodal Suite (`full`, 45 ฟีเจอร์)**: สถาปัตยกรรมพหุรูปแบบ ผสานคลื่นรังสีดาวเทียมเข้ากับเวกเตอร์ความต่างความกดอากาศ 4 ทิศทาง (เหนือ, ใต้, ตะวันออก, ตะวันตก) และความชื้นสัมพัทธ์ พร้อมกลไกป้องกันการรั่วไหลของข้อมูล (Zero Spatial Leakage: KD-Tree Exclusion แบบ per-resolution)
+3. **Model 3: Extended ECMWF Atmospheric Suite (`full_ecmwf`, สูงสุด 55 ฟีเจอร์ — รองรับทั้ง `dl_v1` และ `dl_v2`)**: ใช้ฐานอากาศ ECMWF IFS 9 km แบบไร้ช่องโหว่แทน HII พร้อมปลดล็อกลม 10m, ฝนชะล้างฝุ่น, อุณหภูมิ/จุดน้ำค้าง, เมฆ, BLH และดัชนีอุณหภูมิผกผัน (`bt13_minus_t2m`)
 
 งานนี้ใช้ชุด **5 แถบคลื่นอินฟราเรดแกนหลัก (Core 5 IR Bands: B07, B10, B11, B13, B15)** จากเซนเซอร์ **Advanced Himawari Imager (AHI)** บนดาวเทียมอุตุนิยมวิทยา **Himawari-9** พร้อมสถาปัตยกรรม **Station-Centric Streaming Extraction (0 MB Persistent Raw Disk Footprint)** ที่ดึงข้อมูลเฉพาะพิกัดสถานีจริงสำหรับการฝึกสอน และคำนวณพลศาสตร์การเปลี่ยนแปลงตามความถี่จริงของดาวเทียม (**Cadence Dynamics**: $\Delta_{\text{cad}} T_{b,13}$, $\Delta_{\text{cad}} BTD_{15,13}$ และอัตราการเปลี่ยนแปลงต่อชั่วโมง $\dot{T}_{b,13}, \dot{BTD}_{15,13}$) พร้อมแบบจำลองความสูงภูมิประเทศ **Copernicus DEM 30m** จาก AWS S3 Open Data แท้ 100% พร้อมระบบ Auto-Seeding ไปยัง External Storage/Google Drive (`--dir-data`)
 
 ในการทดลองเปรียบเทียบผลกระทบของขนาดกริดเชิงพื้นที่ 4 ระดับ (**500 เมตร, 1 กิโลเมตร, 2 กิโลเมตร, และ 3 กิโลเมตร**) ระบบใช้เอนจิน **Multi-Resolution Topographic Downscaling** ปรับคำนวณสเกล TPI ($R = 3 \times \text{resolution}$), Local Relief, Fractal Roughness Scaling, และ PSF Texture Variance แยกตามความละเอียดจริงในแต่ละกริด
 
-การฝึกสอนครอบคลุมทั้งฝั่ง **Machine Learning Ensemble** (ชุด 7–9 อัลกอริทึม + **Core-4 Trees**: XGBoost, LightGBM, Extra Trees, Random Forest รวมด้วย NNLS Stacking) และฝั่ง **Deep Learning 48h Causal Sequence** (Pure PyTorch: **TFT-Lite**, **Physics-Gated Temporal IR-Net**, **iTransformer**, **TabM** พร้อมชุดต่อยอด **Next-Gen v2** ได้แก่ VSN-TCN-Patch, Cloud-Gated SSM/GRU, 48h Lag-GBDT และ ST-SatGNN) โดยประเมินผลอย่างเคร่งครัดด้วย **GroupKFold (แยกสถานีอิสระ)** ควบคู่ **Strict Out-of-Time ปี 2026 (`>= 2026-01-01`)** บนข้อมูลจริงระดับประเทศของกรมควบคุมมลพิษ Air4Thai (`n_train = 311,372`, `n_oot = 157,462`, 183 สถานี) ผลล่าสุดรอบ `2026-12-01` แสดงให้เห็นว่า **`TFT-Lite (Single 24h, Full)`** ทำความคลาดเคลื่อน OOT MAE ลดลงเหลือ **`6.449 µg/m³`** ($R^2 = 0.6512$, Pearson $r = 0.8094$, AQI Accuracy `60.07%`, High-Risk Recall `66.85%`) เหนือกว่า Core-4 ML Trees (`MAE 7.618`, $R^2 = 0.5146$) ถึง **`-1.169 µg/m³` (~15.3%)** และแม้ในโหมดดาวเทียมล้วน (`pure_satellite`) ชุด `DL-NNLS Blend` ยังคงทำ OOT MAE ได้ **`6.491 µg/m³`** ($R^2 = 0.6324$, High-Risk Recall `68.58%`) พร้อมปฏิบัติการเตือนภัยจริงตลอด 24 ชั่วโมงทั้งบนบกและกลางทะเล
+การฝึกสอนครอบคลุมทั้งฝั่ง **Machine Learning Ensemble** (ชุด 7–9 อัลกอริทึม + **Core-4 Trees**: XGBoost, LightGBM, Extra Trees, Random Forest รวมด้วย NNLS Stacking), ฝั่ง **Deep Learning v1 (48h Causal Sequence)** (**TFT-Lite**, **Physics-Gated Temporal IR-Net**, **iTransformer**, **TabM**), และฝั่ง **Next-Gen v2** (**Temporal IR-Net Pinball/Hybrid**, **VSN-TCN-Patch Hybrid**, **Cloud-Gated Selective-SSM/GRU + VSN**, **48h Causal Lag-Enriched GBDT**, และ **Spatio-Temporal Satellite GNN (`ST-SatGNN`)** รวมด้วย Hybrid DL + Lag-GBDT Meta-Stack) โดยประเมินผลอย่างเคร่งครัดด้วย **GroupKFold (แยกสถานีอิสระ)** ควบคู่ **Strict Out-of-Time ปี 2026 (`>= 2026-01-01`)** บนข้อมูลจริงระดับประเทศของกรมควบคุมมลพิษ Air4Thai (`n_train = 311,372`, `n_oot = 157,462`, 187 สถานี OOT) ผลล่าสุดรอบ **`2026-12-05`** แสดงให้เห็นว่า **`Hybrid DL + Lag-GBDT NNLS (pure_satellite, Day/Night Split)`** ทำสถิติ OOT MAE ต่ำสุดที่ **`6.187 µg/m³`** ($R^2 = 0.6743$, Pearson $r = 0.8252$, AQI Accuracy `61.19%`) โดยโมเดลเดี่ยวดาวเทียมล้วนดีสุดคือ **`05. VSN-TCN-Patch`** (`MAE 6.337`) และ **`08. ST-SatGNN`** (`MAE 6.355`) ขณะที่ชุด **`full`** ทำ OOT MAE **`6.340 µg/m³`** ($R^2 = 0.6801$, Pearson $r = 0.8339$, High-Risk Recall **`77.55–78.12%`**) เหนือกว่า Core-4 ML Trees (`MAE 7.618`, $R^2 = 0.5146$) ถึง **`-1.278` ถึง `-1.431 µg/m³` (~17–19%)** พร้อมผ่านการวิเคราะห์ **DL Explainability (GradientSHAP + Intrinsic VSN/Attention/FiLM + PFI/Ablation)** ครบทั้ง 54 runs ยืนยันความสอดคล้องทางฟิสิกส์บรรยากาศ 100%
 
 ---
 
@@ -188,41 +189,63 @@ flowchart TD
 - **In-Period Cross-Station CV**: `GroupKFold (cv=3)` แยกกลุ่มตาม `station_code` (สถานีใน validation ไม่เคยเห็นตอน train)
 - **Strict Out-of-Time (OOT 2026)**: ข้อมูลตั้งแต่ `>= 2026-01-01` เป็นต้นไป ไม่เคยปนในชุด train หรือ scaler fit (`Air4Thai`: `n_train = 311,372`, `n_oot = 157,462`, 183 สถานี | `AirGradient`: `n_train = 278,469`, `n_oot = 178,044`)
 - **Zero Target History**: โมเดล Sequence 48 ชม. (`T=17`, cadence 3 ชม.) ใช้เฉพาะประวัติสัญญาณดาวเทียม/สภาพอากาศย้อนหลัง **ไม่เคยป้อนค่า PM2.5 ย้อนหลัง**
-- รายงานต้นฉบับทั้งหมดเก็บอยู่ที่ [`outputs/reports/2026-12-1/`](outputs/reports/2026-12-1/)
+- รายงานต้นฉบับล่าสุดรอบ **`2026-12-05`** เก็บอยู่ที่ [`outputs/reports/2026-12-5/`](outputs/reports/2026-12-5/) (รวม v2 Master Leaderboard, Regional/Station Breakdown และ DL Explainability 54 runs) และชุดอ้างอิง Phase 4 ML Multi-Resolution / Core-4 อยู่ที่ [`outputs/reports/2026-12-1/`](outputs/reports/2026-12-1/)
 
 ---
 
-### 1. ผลการทดสอบหลัก PM2.5 — Deep Learning (48h Sequence) vs ML Core-4 Trees (Strict OOT 2026, Air4Thai)
-> อ้างอิง: [`dl_day_night_leaderboard_pm25.md`](outputs/reports/2026-12-1/day_night_dl/dl_day_night_leaderboard_pm25.md) และ [`day_night_benchmark_pm25.md`](outputs/reports/2026-12-1/day_night/day_night_benchmark_pm25.md)
+### 1. ผลการทดสอบหลัก PM2.5 — Next-Gen v2 + DL v1 + Hybrid DL/Lag-GBDT Meta-Stack (Strict OOT 2026, Air4Thai)
+> อ้างอิงล่าสุด (`2026-12-05`): [`dl_v2_leaderboard_pm25.md`](outputs/reports/2026-12-5/dl_v2/dl_v2_leaderboard_pm25.md), [`regional_report_pm25.md`](outputs/reports/2026-12-5/spatial_breakdown/regional_report_pm25.md), [`dl_explainability_report_pm25.md`](outputs/reports/2026-12-5/explainability/dl_explainability_report_pm25.md) และอ้างอิง Core-4 Trees: [`day_night_benchmark_pm25.md`](outputs/reports/2026-12-1/day_night/day_night_benchmark_pm25.md)
 
 #### 1.1 ชุดฟีเจอร์ `full` (45 ฟีเจอร์: ดาวเทียม + ภูมิประเทศ + สภาพอากาศ HII)
 | อันดับ | โมเดล (Model) | โหมดอินพุต | Regime | Loss | OOF MAE | **OOT MAE** | **OOT RMSE** | **OOT $R^2$** | Pearson $r$ | OOT Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) | Gap (OOT−OOF) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | **Single 24h** | `pinball` | 6.404 | **6.449** | **11.000** | **0.6512** | **0.8094** | **6.422 / 6.478** | **60.07** | 66.85 | **0.045** |
-| **2** | **DL-NNLS Blend (4 archs)** | Seq+Tab | Day/Night | `nnls` | 5.848 | **6.498** | 11.273 | **0.6337** | 0.8023 | 6.466 / 6.533 | 59.28 | 68.37 | 0.650 |
-| **3** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | **Single 24h** | `tweedie` | 5.897 | **6.633** | 11.251 | **0.6351** | 0.8010 | 6.601 / 6.667 | 58.86 | **68.93** | 0.736 |
-| **4** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | Day/Night | `pinball` | 6.662 | **6.664** | 11.379 | **0.6268** | 0.7960 | 6.645 / 6.686 | 58.84 | 68.19 | **0.002** |
-| **5** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | Day/Night | `tweedie` | 6.071 | **6.686** | 11.528 | **0.6169** | 0.7894 | 6.655 / 6.719 | 58.45 | 68.41 | 0.615 |
-| **6** | **03. iTransformer (Variate-Token)** | 48h Seq | Day/Night | `tweedie` | 7.083 | **7.018** | 12.159 | **0.5738** | 0.7638 | 6.956 / 7.085 | 56.17 | 62.32 | -0.065 |
-| **7** | **03. iTransformer (Variate-Token)** | 48h Seq | Single 24h | `tweedie` | 7.254 | **7.161** | 12.133 | **0.5757** | 0.7665 | 7.132 / 7.191 | 54.61 | 64.03 | -0.093 |
-| **8** | **Core-4 Trees (ML Ref)** | Tabular | Day/Night | `tweedie/mse` | 7.212 | **7.618** | 12.976 | **0.5146** | 0.7221 | 7.413 / 7.838 | 51.52 | 54.51 | 0.406 |
-| **9** | **Core-4 Trees (ML Ref)** | Tabular | Single 24h | `tweedie/mse` | 7.498 | **7.704** | 12.993 | **0.5133** | 0.7241 | 7.532 / 7.888 | 50.24 | 54.96 | 0.206 |
-| **10** | **02. TabM (BatchEnsemble + PLE)** | Tabular | Day/Night | `tweedie` | 8.186 | **7.857** | 13.159 | **0.5009** | 0.7125 | 7.688 / 8.037 | 50.60 | 54.68 | -0.329 |
-| **11** | **02. TabM (BatchEnsemble + PLE)** | Tabular | Single 24h | `tweedie` | 8.187 | **7.955** | 13.206 | **0.4973** | 0.7110 | 7.745 / 8.180 | 50.15 | 55.16 | -0.232 |
+| **1** | **Hybrid DL + Lag-GBDT RegBlend (8 DL + GBDT)** | Seq+GNN+Tree | **Single 24h** | `reg_mae` | 5.188 | **6.340** | 10.571 | **0.6779** | 0.8319 | 6.289 / **6.394** | **59.26** | 77.64 | 1.152 |
+| **2** | **Hybrid DL + Lag-GBDT NNLS (8 DL + GBDT)** | Seq+GNN+Tree | **Day/Night** | `nnls` | 5.290 | **6.340** | **10.534** | **0.6801** | **0.8339** | **6.207** / 6.482 | 58.81 | 77.55 | 1.050 |
+| **3** | **Hybrid DL + Lag-GBDT NNLS (8 DL + GBDT)** | Seq+GNN+Tree | **Single 24h** | `nnls` | 5.181 | **6.354** | 10.542 | **0.6796** | 0.8335 | 6.301 / 6.410 | 59.06 | **78.12** | 1.173 |
+| **4** | **v2 DL-Only RegBlend (5 DL)** | Seq+GNN | Day/Night | `reg_mae` | 5.377 | **6.388** | 10.620 | **0.6749** | 0.8294 | 6.260 / 6.525 | 58.75 | 77.00 | 1.011 |
+| **5** | **v1+v2 All-DL RegBlend (8 DL)** | Seq+GNN | Single 24h | `reg_mae` | 5.200 | **6.392** | 10.605 | **0.6758** | 0.8306 | 6.340 / 6.449 | 59.06 | 77.74 | 1.192 |
+| **6** | **01b. Temporal IR-Net (Pinball + Reg)** *(Best Single)* | 48h Seq | Day/Night | `pinball` | 5.879 | **6.488** | 10.865 | **0.6597** | 0.8180 | 6.354 / 6.633 | 58.60 | 74.80 | 0.609 |
+| **7** | **08. ST-SatGNN (Spatio-Temporal GNN)** | 48h Seq+GNN | Single 24h | `pinball` | 5.430 | **6.505** | 10.807 | **0.6633** | 0.8232 | 6.422 / 6.594 | 58.61 | 77.32 | 1.075 |
+| **8** | **01. Temporal IR-Net (v1 Ref)** | 48h Seq | Single 24h | `tweedie` | 5.710 | **6.511** | 10.799 | **0.6638** | 0.8214 | 6.463 / 6.563 | 58.49 | 75.74 | 0.801 |
+| **9** | **01c. Temporal IR-Net (Hybrid + Reg)** | 48h Seq | Day/Night | `hybrid` | 5.834 | **6.515** | 11.076 | **0.6464** | 0.8109 | 6.449 / 6.586 | 58.50 | 76.19 | 0.681 |
+| **10** | **07. 48h Lag-Enriched GBDT (XGB+LGB)** | 48h Lag Tree | Single 24h | `tweedie+l1` | 5.981 | **6.544** | 11.160 | **0.6410** | 0.8120 | 6.501 / 6.589 | 57.96 | 74.29 | 0.563 |
+| **11** | **06. Cloud-Gated Selective-SSM / GRU + VSN** | 48h Seq | Day/Night | `pinball` | 5.819 | **6.545** | 10.810 | **0.6632** | 0.8226 | 6.361 / 6.743 | 57.73 | 75.14 | 0.726 |
+| **12** | **05. VSN-TCN-Patch Hybrid** | 48h Seq | Day/Night | `pinball` | 6.059 | **6.611** | 10.871 | **0.6594** | 0.8205 | 6.468 / 6.765 | 57.59 | 77.21 | 0.552 |
+| **13** | **04. TFT-Lite (v1 Ref)** | 48h Seq | Day/Night | `pinball` | 6.288 | **6.626** | 10.714 | **0.6691** | 0.8277 | 6.395 / 6.873 | 57.23 | 77.45 | **0.338** |
+| **14** | **03. iTransformer (v1 Ref)** | 48h Seq | Single 24h | `tweedie` | 6.110 | **6.778** | 11.418 | **0.6242** | 0.7980 | 6.734 / 6.826 | 57.83 | 73.91 | 0.668 |
+| *Ref* | *Core-4 Trees (v1 ML Ref, `2026-12-1`)* | *Tabular* | *Day/Night* | *`tweedie/mse`* | *7.212* | *7.618* | *12.976* | *0.5146* | *0.7221* | *7.413 / 7.838* | *51.52* | *54.51* | *0.406* |
+| **15** | **02. TabM (v1 Ref)** | Tabular | Single 24h | `tweedie` | 7.215 | **7.721** | 12.758 | **0.5308** | 0.7392 | 7.490 / 7.969 | 51.91 | 66.93 | 0.506 |
 | *Gate* | *Topo-Only Sanity Gate (8 Topo Feats)* | *Tabular* | *Single 24h* | *—* | *—* | *12.374* | *—* | *0.0381* | *—* | *12.391 / 12.355* | *—* | *—* | *—* |
 
 #### 1.2 ชุดฟีเจอร์ `pure_satellite` (34 ฟีเจอร์: ดาวเทียมล้วน + ภูมิประเทศ — รองรับพื้นที่ไร้สถานีและทะเล)
 | อันดับ | โมเดล (Model) | โหมดอินพุต | Regime | Loss | OOF MAE | **OOT MAE** | **OOT RMSE** | **OOT $R^2$** | Pearson $r$ | OOT Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) | Gap (OOT−OOF) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | **DL-NNLS Blend (4 archs)** | Seq+Tab | Day/Night | `nnls` | 5.809 | **6.491** | **11.293** | **0.6324** | **0.8013** | **6.432 / 6.554** | **59.31** | 68.58 | 0.682 |
-| **2** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | Day/Night | `pinball` | 6.651 | **6.627** | 11.328 | **0.6301** | 0.7982 | 6.543 / 6.716 | 59.17 | 69.20 | **-0.024** |
-| **3** | **04. TFT-Lite (VSN + LSTM + IMHA)** | 48h Seq | Single 24h | `pinball` | 6.395 | **6.645** | 11.363 | **0.6278** | 0.7962 | 6.584 / 6.710 | 59.00 | **69.30** | 0.250 |
-| **4** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | Day/Night | `tweedie` | 6.005 | **6.655** | 11.541 | **0.6160** | 0.7887 | 6.616 / 6.696 | 58.24 | 67.53 | 0.650 |
-| **5** | **01. Physics-Gated Temporal IR-Net** | 48h Seq | Single 24h | `tweedie` | 5.875 | **6.750** | 11.477 | **0.6203** | 0.7925 | 6.725 / 6.776 | 58.05 | **69.30** | 0.875 |
-| **6** | **03. iTransformer (Variate-Token)** | 48h Seq | Day/Night | `tweedie` | 7.164 | **7.132** | 12.239 | **0.5682** | 0.7611 | 7.042 / 7.228 | 55.99 | 65.89 | -0.032 |
-| **7** | **Core-4 Trees (ML Ref)** | Tabular | Day/Night | `tweedie/mse` | 7.212 | **7.670** | 13.151 | **0.5015** | 0.7126 | 7.491 / 7.861 | 51.69 | 54.34 | 0.458 |
-| **8** | **Core-4 Trees (ML Ref)** | Tabular | Single 24h | `tweedie/mse` | 7.477 | **7.717** | 13.090 | **0.5061** | 0.7181 | 7.539 / 7.908 | 50.96 | 54.80 | 0.240 |
-| **9** | **02. TabM (BatchEnsemble + PLE)** | Tabular | Day/Night | `tweedie` | 8.097 | **7.979** | 13.367 | **0.4849** | 0.7026 | 7.747 / 8.227 | 50.46 | 56.54 | -0.118 |
+| **1** | **Hybrid DL + Lag-GBDT NNLS (8 DL + GBDT)** | Seq+GNN+Tree | **Day/Night** | `nnls` | 5.585 | **6.187** | **10.629** | **0.6743** | **0.8252** | **6.154 / 6.223** | **61.19** | 70.25 | 0.602 |
+| **2** | **Hybrid DL + Lag-GBDT NNLS (8 DL + GBDT)** | Seq+GNN+Tree | **Single 24h** | `nnls` | 5.473 | **6.208** | 10.663 | **0.6722** | 0.8242 | 6.159 / 6.261 | 61.00 | 70.71 | 0.735 |
+| **3** | **Hybrid DL + Lag-GBDT RegBlend (8 DL + GBDT)** | Seq+GNN+Tree | Day/Night | `reg_mae` | 5.607 | **6.209** | 10.693 | **0.6704** | 0.8234 | 6.177 / 6.243 | 60.97 | 69.52 | 0.602 |
+| **4** | **v1+v2 All-DL RegBlend (8 DL)** | Seq+GNN | Day/Night | `reg_mae` | 5.618 | **6.228** | 10.727 | **0.6683** | 0.8214 | 6.199 / 6.258 | 61.06 | 69.69 | 0.610 |
+| **5** | **v2 DL-Only RegBlend (5 DL)** | Seq+GNN | Day/Night | `reg_mae` | 5.629 | **6.230** | 10.743 | **0.6673** | 0.8203 | 6.200 / 6.262 | 61.16 | 70.10 | 0.601 |
+| **6** | **05. VSN-TCN-Patch Hybrid** *(Best Single)* | 48h Seq | Day/Night | `pinball` | 6.423 | **6.337** | 10.738 | **0.6676** | 0.8199 | 6.293 / 6.384 | 60.85 | 69.63 | **-0.086** |
+| **7** | **08. ST-SatGNN (Spatio-Temporal GNN)** | 48h Seq+GNN | Day/Night | `pinball` | 5.818 | **6.355** | 10.813 | **0.6630** | 0.8170 | 6.326 / 6.386 | 60.23 | 70.59 | 0.537 |
+| **8** | **04. TFT-Lite (v1 Ref)** | 48h Seq | Day/Night | `pinball` | 6.470 | **6.368** | 10.897 | **0.6577** | 0.8140 | 6.325 / 6.415 | 60.31 | 66.55 | -0.102 |
+| **9** | **01c. Temporal IR-Net (Hybrid + Reg)** | 48h Seq | Single 24h | `hybrid` | 6.000 | **6.400** | 11.082 | **0.6460** | 0.8056 | 6.336 / 6.468 | 60.19 | 67.51 | 0.400 |
+| **10** | **01b. Temporal IR-Net (Pinball + Reg)** | 48h Seq | Day/Night | `pinball` | 6.009 | **6.404** | 10.983 | **0.6523** | 0.8099 | 6.373 / 6.437 | 60.16 | 67.76 | 0.395 |
+| **11** | **06. Cloud-Gated Selective-SSM / GRU + VSN** | 48h Seq | Single 24h | `pinball` | 6.031 | **6.441** | 11.367 | **0.6275** | 0.7944 | 6.384 / 6.503 | 60.28 | **71.00** | 0.410 |
+| **12** | **07. 48h Lag-Enriched GBDT (XGB+LGB)** | 48h Lag Tree | Day/Night | `tweedie+l1` | 6.493 | **6.603** | 11.170 | **0.6403** | 0.8084 | 6.530 / 6.681 | 57.51 | 63.49 | 0.110 |
+| **13** | **03. iTransformer (v1 Ref)** | 48h Seq | Day/Night | `tweedie` | 7.089 | **6.984** | 11.819 | **0.5973** | 0.7785 | 6.952 / 7.017 | 56.06 | 65.57 | -0.105 |
+| *Ref* | *Core-4 Trees (v1 ML Ref, `2026-12-1`)* | *Tabular* | *Day/Night* | *`tweedie/mse`* | *7.212* | *7.670* | *13.151* | *0.5015* | *0.7126* | *7.491 / 7.861* | *51.69* | *54.34* | *0.458* |
+| **14** | **02. TabM (v1 Ref)** | Tabular | Single 24h | `tweedie` | 8.358 | **7.753** | 13.061 | **0.5083** | 0.7191 | 7.536 / 7.986 | 51.24 | 55.54 | -0.605 |
+
+#### 1.3 สรุปผลการประเมินรายภูมิภาค (5 ภูมิภาคของไทย — Strict OOT 2026)
+> อ้างอิง: [`outputs/reports/2026-12-5/spatial_breakdown/regional_report_pm25.md`](outputs/reports/2026-12-5/spatial_breakdown/regional_report_pm25.md)
+
+| ภูมิภาค (Stations / N) | `08. ST-SatGNN` (`full`, Single 24h) MAE / $R^2$ / Bias | `01b. ir_pinball` (`full`, Day/Night) MAE / $R^2$ / Bias | `05. VSN-TCN-Patch` (`pure_sat`, Day/Night) MAE / $R^2$ / Bias | จุดเด่น / ข้อสังเกตเชิงพื้นที่ |
+| :--- | :---: | :---: | :---: | :--- |
+| **ภาคกลางและตะวันตก** (`119` / `98,442`) | `5.865` / `0.590` / `+2.80` | `5.776` / `0.600` / `+2.32` | **`5.301`** / **`0.643`** / `+1.28` | กินสัดส่วนข้อมูล `62.5%`, AQI Acc `58–62%` |
+| **ภาคตะวันออก** (`18` / `13,298`) | `5.899` / `0.218` / `+1.49` | `5.863` / `0.225` / `+1.34` | **`5.702`** / **`0.226`** / `+0.14` | MAE ต่ำแต่มี spike แหล่งอุตสาหกรรมท้องถิ่น |
+| **ภาคตะวันออกเฉียงเหนือ** (`20` / `18,644`) | `7.003` / **`0.660`** / `+1.64` | **`6.973`** / `0.649` / `+1.28` | `7.645` / `0.602` / `+1.93` | ความแม่นยำเสถียร Pearson $r \approx 0.78–0.82$ |
+| **ภาคเหนือ** (`30` / `18,987`) | `10.114` / `0.714` / **`-0.59`** | **`9.957`** / `0.709` / `-1.73` | `10.127` / **`0.723`** / `-1.26` | Pearson $r = 0.85–0.88$, High-Risk Recall **`86–90%`** |
+| **ภาคใต้** (`15` / `8,091`) | **`5.669`** (`5.12` Day) / `-0.451` / **`+4.31`** | `6.928` / `-1.071` / `+5.75` | `8.080` / `-2.221` / `+6.89` | `ST-SatGNN` กด Bias ภาคใต้ได้ดีสุด (`+3.6`–`+4.3`, AQI `60%` Day) |
 
 ---
 
@@ -255,26 +278,25 @@ flowchart TD
 
 ---
 
-## ข้อค้นพบและการวิเคราะห์ทางวิทยาศาสตร์ (Key Findings)
+## ข้อค้นพบและการวิเคราะห์ทางวิทยาศาสตร์ (Key Findings — อัปเดต `2026-12-05`)
 
-1. **บริบทเชิงเวลา 48 ชั่วโมง (Causal 48h Sequence) คือจุดเปลี่ยนสำคัญที่สุด**:
-   - บน Tabular Snapshot (`seq_len=1`) โมเดล **Core-4 Trees** (`7.618`) ชนะ **TabM** (`7.857`) แต่เมื่อป้อนลำดับสัญญาณดาวเทียมย้อนหลัง 48 ชม. (`seq_len=17`, ไม่มี target history) โมเดล Sequence DL ทั้ง 3 ตัว (`TFT-Lite`, `Temporal IR-Net`, `iTransformer`) ชนะ ML Trees ขาดลอย โดย **`TFT-Lite (Single 24h, full)`** กด OOT MAE ลงเหลือ **`6.449 µg/m³`** (ลด error **-15.3%**), ดัน $R^2$ จาก `0.5146` → **`0.6512`**, AQI Accuracy จาก `51.52%` → **`60.07%`**, และ High-Risk Recall จาก `54.51%` → **`66.85%`** (สูงสุด **`69.30%`** ใน `Temporal IR-Net` / `TFT-Lite pure_satellite`)
-   - **ปิดช่องว่างกลางวัน–กลางคืนได้เกือบสนิท**: ใน ML Trees กลางคืนคลาดเคลื่อนสูงกว่ากลางวัน `0.37–0.43 µg/m³` แต่ใน `TFT-Lite Single 24h` ต่างกันเพียง **`0.056 µg/m³`** (`6.422` vs `6.478`) เพราะหน้าต่าง 48 ชม. ดึงสัญญาณความร้อน/หมอกควันช่วงกลางวันข้ามมาช่วยพยากรณ์กลางคืน
+1. **บริบทเชิงเวลา 48 ชั่วโมง (Causal 48h Sequence) คือจุดเปลี่ยนสำคัญที่สุด (ยืนยันด้วย Ablation)**:
+   - บน Tabular Snapshot (`seq_len=1`) โมเดล **Core-4 Trees** (`7.618`) และ **TabM** (`7.721`) ติดเพดานที่ ~`7.6–7.8` แต่เมื่อป้อนลำดับสัญญาณย้อนหลัง 48 ชม. (`seq_len=17`, Zero Target History) โมเดล Next-Gen v2 + Hybrid Meta-Stack กด OOT MAE ลงเหลือ **`6.187 µg/m³`** (`pure_satellite`, $R^2 = 0.6743$, AQI Acc **`61.19%`**) และ **`6.340 µg/m³`** (`full`, $R^2 = 0.6801$, High-Risk Recall **`77.55–78.12%`**) — ลด error จาก ML Trees เดิมลงถึง **-16.8% ถึง -19.3%**
+   - **Temporal Horizon Ablation (`dl_explainability_report_pm25.md`)**: เมื่อตัดประวัติย้อนหลังเหลือเฉพาะ `t0` (`drop_all_history_t0_only`) ค่า OOT MAE พุ่งแย่ลงทันที **`+1.1` ถึง `+2.64 µg/m³` (`+14%` ถึง `+39.7%`)** โดยหนักสุดในช่วงกลางคืน (`ssm_gru_vsn full/night` `+2.639`, `ir_hybrid full/night` `+2.330`) และแม้แต่ช่วงประวัติไกล `-48h..-24h` ยังช่วยลด MAE ได้ `+0.2` ถึง `+0.44 µg/m³`
 
-2. **Single 24h vs Day/Night Split**:
-   - ฝั่ง **ML Core-4 Trees** ออกมา **สูสี (`TIE`)** (`7.618` vs `7.704` บน `full`) แต่การแบ่งครึ่งข้อมูลทำให้ OOT−OOF gap เพิ่มขึ้นเกือบ 2 เท่า (`0.206 → 0.406`)
-   - ฝั่ง **Sequence DL ตัวท็อป (`TFT-Lite`, `Temporal IR-Net`)** บน `full` โมเดล **Single 24h ชนะชัดเจน** (`6.449` vs `6.664`) เพราะโมเดล Sequence เรียนรู้วัฏจักรกลางวัน–กลางคืนได้เองภายในหน้าต่าง 48 ชม. จึงใช้ Single 24h เป็นค่าเริ่มต้นในชุด **Next-Gen v2**
+2. **Cross-Family Diversity — `ST-SatGNN` + `Lag-GBDT` เสริมกันอย่างมีนัยสำคัญ**:
+   - **`08. ST-SatGNN`** เป็นเสาหลักของ Meta-Stack โดยได้น้ำหนักสูงสุดในทุกสูตร (**22%–46.8%**) และจาก GradientSHAP แสดงให้เห็นว่าโมเดลดึงสัญญาณจาก **Upwind Neighbor IR จริงถึง `19.9%–28.6%`** (สูงสุดใน `pure_satellite/night` ที่ `28.6%`) พร้อมแก้ Positive Bias ใน **ภาคใต้** ได้ดีที่สุดในทุกสถาปัตยกรรม (`MAE 5.12–5.67`, AQI `60%` Day)
+   - **`07. 48h Lag-Enriched GBDT`** ยกระดับ Tree จาก `7.618` → **`6.544 µg/m³`** และเมื่อนำมา Blend ร่วมกับ Sequence/GNN DL (`Hybrid DL + Lag-GBDT`) ช่วยลด OOT MAE ลงอีก `~0.05–0.07 µg/m³` ในทุก regime
 
-3. **ความคุ้มค่าของโหมดดาวเทียมล้วน (`pure_satellite` — Maritime / Border Ready)**:
-   - โมเดล **Topo-Only (8 ฟีเจอร์ภูมิประเทศ)** ทำ OOT MAE `12.374` ($R^2 = 0.0381$) ยืนยันว่าโมเดลจับสัญญาณฟิสิกส์ดาวเทียมจริง
-   - ในโหมด `pure_satellite` (34 ฟีเจอร์ ไม่มีสถานีอากาศ HII) ตัว **`DL-NNLS Blend`** ทำ OOT MAE **`6.491 µg/m³`** ($R^2 = 0.6324$) และ `TFT-Lite` ทำ **`6.627 µg/m³`** ซึ่งยังคง **ชนะ ML `full` (`7.618`) ไปกว่า `1.0 µg/m³`** ยืนยันความพร้อมสำหรับการพยากรณ์ทั่วประเทศรวมถึงทะเลและพื้นที่ชายแดน
+3. **Explainability 54 Runs ยืนยันความสอดคล้องทางฟิสิกส์บรรยากาศ (GradientSHAP + Intrinsic + PFI)**:
+   - **โหมด `full`**: อันดับ 1 คือ **`humidity_mean_surround`** (Group PFI สูงสุดทุกโมเดล **`+3.0` ถึง `+3.7 µg/m³`**, `value_shap_corr ≈ -0.36 ถึง -0.42` → อากาศแห้งฝุ่นพุ่ง) ตามด้วย **`btd_13_11`**, **Spatial Texture (`3×3/Rad3`)**, และ **Pressure**
+   - **โหมด `pure_satellite`**: เสาหลักคือ **Spatial Texture (`3×3/Rad3`)** (Group PFI สูงถึง **`+4.0` ถึง `+8.86 µg/m³`**), **`bt_b10`** (`corr = +0.51 ถึง +0.65` ทำหน้าที่เป็น proxy ไอน้ำแทนสถานีพื้นดินได้เอง), **`bt_b07` / `btd_13_07`** (Hotspot), และ **`btd_13_11`**
+   - **วันฝุ่นวิกฤต (`high_risk`) & ภาคเหนือ (`region:north`)**: **`btd_13_11`** พุ่งขึ้นอันดับ 1 แทบทุกโมเดล (**11.5%–18.9%** ของ SHAP) ร่วมกับ **`btd_13_07`** (จุดความร้อนไฟป่า) และ **`p_north`**
+   - **ตรวจพบสาเหตุที่ `iTransformer` แพ้โมเดล Sequence อื่น**: `iTransformer` เทสัดส่วน GradientSHAP ไปที่ **`Static DEM / Topography` สูงถึง `55%–61%`** (เทียบกับ ~`18–25%` ใน TCN/VSN/GNN) ทำให้จำตำแหน่งสถานีมากเกินไป
 
-4. **การคัดเลือก Base Learners และ Provider Partitioning**:
-   - ใน 9 โมเดล Tabular ML มีเพียง **Core-4 (`XGBoost`, `LightGBM`, `RandomForest`, `ExtraTrees`)** ที่ให้ผลเด่นชัด (โดย XGBoost + LightGBM ครองน้ำหนัก NNLS รวม **79%–93%**) ขณะที่โมเดลเชิงเส้น/ตื้น (`Nystroem`, `FIGS`, `EBM`) คลาดเคลื่อนสูง (`9.68–9.90`) สะท้อนว่าความสัมพันธ์ IR–PM2.5 ไม่เป็นเชิงเส้นสูง
-   - การแยกฝึกตามผู้ให้บริการ (**Air4Thai Reference-Grade** vs **AirGradient Low-Cost Sensors**) สำคัญมาก: เมื่อนำ AirGradient มาผสม (`Combined`) ทำนายบน Air4Thai ค่า OOT MAE แย่ลงจาก `7.69` → `7.99` จึงควรเทรน Air4Thai แยกเป็นโมเดลมาตรฐานอ้างอิงหลัก
-
-5. **แนวทางต่อยอดใน Next-Gen v2 (5 ทิศทางจากผล v1)**:
-   - พัฒนาชุด **v2** (`scripts/benchmark_dl_v2.py` + 4 pipelines ใหม่ `05–08`) เพื่อแก้จุดอ่อนที่พบใน v1 โดยตรง: ลด OOT−OOF gap ของ `Temporal IR-Net` ด้วย regularization + Pinball/Hybrid loss, ผสาน VSN+TCN+PatchAttn (`05`) และ Cloud-Gated SSM/GRU (`06`), เติม 48h causal lags ให้ GBDT (`07`) เพื่อทำ **Hybrid DL + Lag-GBDT Meta-Stack**, และเพิ่ม **Spatio-Temporal Satellite GNN (`08`)** จับการพัดพากลุ่มควันข้ามพื้นที่ (`<=250 km`) แบบ Zero Neighbor Target Leakage
+4. **ความคุ้มค่าของ `pure_satellite` vs `full` และแนวทางดัน MAE สู่ `3–5 µg/m³` (`full_ecmwf`)**:
+   - `pure_satellite` ทำ OOT MAE ต่ำกว่า `full` (`6.187` vs `6.340`) และมี OOT−OOF Gap แคบกว่า (`0.60` vs `1.05–1.15`) แต่ `full` จับวันฝุ่นวิกฤตได้ดีกว่าชัดเจน (High-Risk Recall **`77.6%`** vs `70.3%`)
+   - จากการแตก Error รายภาคพบ Positive Bias ในภาคกลาง (`+2.3–2.8`) และภาคใต้ (`+4.3–6.9`) รวมถึง Underprediction ในหุบเขาภาคเหนือ → จึงปลดล็อกฟีเจอร์ชุดใหม่ **`full_ecmwf`** (`wind_u10/v10`, `precip_mm`, `temp_2m_c`, `dewpoint_2m_c`, `cloud_cover_pct`, `blh_m`, `dewpoint_depression`, `bt13_minus_t2m`) เข้าสู่ทั้ง `dl_v1` และ `dl_v2` ควบคู่แผนขยายข้อมูลปี `2020–2025` เพื่อกด MAE ลงสู่ช่วง `3–5 µg/m³` ในรอบถัดไป
 
 ---
 
@@ -321,11 +343,13 @@ dust-prediction-satelite/
 │       ├── models/                 # ไฟล์โมเดล PM10 ทั้ง 7 ขุนพล (Septet) และ Stacking Ensemble (NNLS 7 น้ำหนัก)
 │       └── reports/                # รายงาน Benchmark ของ PM10
 ├── scripts/
-│   ├── benchmark_day_night.py      # สคริปต์เทียบ Day/Night Split สำหรับ Core-4 Trees (v1 ML)
-│   ├── benchmark_dl_day_night.py   # สคริปต์กลาง Orchestrator + Leaderboard Aggregator ของ DL v1 (01–04 + Single 24h / RegBlend)
-│   ├── benchmark_dl_v2.py          # สคริปต์กลาง Next-Gen v2 (ครบ 5 แนวทาง + Hybrid DL & Lag-GBDT Meta-Stack)
-│   ├── expand_historical_dataset.py # ไปป์ไลน์ 5 เฟสแบบหยุด-ทำต่อได้ ขยายข้อมูลรายเดือน 2020–2023 + ECMWF IFS 2020–2026
-│   └── dl/                         # 8 Sub-Pipelines แยกอิสระสำหรับรันบน Colab GPU
+│   ├── benchmark_day_night.py               # สคริปต์เทียบ Day/Night Split สำหรับ Core-4 Trees (v1 ML)
+│   ├── benchmark_dl_day_night.py            # สคริปต์กลาง Orchestrator + Leaderboard Aggregator ของ DL v1 (01–04, รองรับ pure_satellite/full/full_ecmwf)
+│   ├── benchmark_dl_v2.py                   # สคริปต์กลาง Next-Gen v2 (ครบ 5 แนวทาง + Hybrid DL & Lag-GBDT Meta-Stack, รองรับ full_ecmwf)
+│   ├── expand_historical_dataset.py         # ไปป์ไลน์ 5 เฟสแบบหยุด-ทำต่อได้ ขยายข้อมูลรายเดือน 2020–2023 + ECMWF IFS 2020–2026
+│   ├── generate_regional_station_reports.py # สร้างรายงานประเมินผลรายภูมิภาค (5 ภาค) และรายสถานี อัตโนมัติทั้ง v1 และ v2
+│   ├── generate_dl_explainability_reports.py # สคริปต์ Explainability แยก (GradientSHAP + Intrinsic VSN/Attention/FiLM + PFI/Ablation) ทั้ง v1 & v2
+│   └── dl/                                  # 8 Sub-Pipelines แยกอิสระสำหรับรันบน Colab GPU
 │       ├── run_01_temporal_ir_net.py   # v1-01: Physics-Gated Temporal IR-Net (TCN+PLR+FiLM)
 │       ├── run_02_tabm.py              # v1-02: TabM (BatchEnsemble k=32 + PLE)
 │       ├── run_03_itransformer.py      # v1-03: iTransformer (Inverted Variate-Token)
@@ -704,6 +728,19 @@ python run_pipeline.py --start-date 2024-01-01 --end-date 2026-09-30 --cadence-h
     --aggregate-only \
     --dir-output /content/drive/MyDrive/dust_project/outputs \
     --pollutant pm25 --blend-reg 0.15
+
+# 5) เทรนชุดฟีเจอร์ใหม่ full_ecmwf (ECMWF Wind + Rain + Temp/Dewpoint + Cloud + BLH + Derived Physics) ได้ทั้ง dl_v1 และ dl_v2:
+!python scripts/benchmark_dl_day_night.py \
+    --models all --subprocess --feature-sets full_ecmwf \
+    --matrix /content/drive/MyDrive/dust_project/data/expansion/05_assembled/unified_pm25_matrix_2020_2026.parquet \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --cv 3
+
+!python scripts/benchmark_dl_v2.py \
+    --models all --feature-sets full_ecmwf \
+    --matrix /content/drive/MyDrive/dust_project/data/expansion/05_assembled/unified_pm25_matrix_2020_2026.parquet \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs --pollutant pm25 --providers Air4Thai --cv 3
 ```
 
 ---
@@ -755,6 +792,25 @@ python run_pipeline.py --start-date 2024-01-01 --end-date 2026-09-30 --cadence-h
 # 6) หากต้องการย้อนกลับไปใช้ไฟล์ 2024-2026 เดิมจาก Backup:
 !python scripts/expand_historical_dataset.py --phase rollback \
     --dir-data /content/drive/MyDrive/dust_project/data
+```
+
+---
+
+#### 3.13 การสร้างรายงานรายภูมิภาค/รายสถานี และ DL Explainability (Post-Hoc Analysis)
+สคริปต์วิเคราะห์เชิงลึกแบบ Read-Only จาก Checkpoint และ Prediction Parquets ที่บันทึกไว้แล้ว (รองรับอัตโนมัติทั้ง v1 `day_night_dl/` และ v2 `dl_v2/` รวมถึงชุดฟีเจอร์ `pure_satellite`, `full`, `full_ecmwf`):
+
+```bash
+# 1) รายงานความแม่นยำแยก 5 ภูมิภาคของไทย + รายสถานี (CSV + Markdown) ทั้ง v1 และ v2
+!python scripts/generate_regional_station_reports.py \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --suite auto --pollutant pm25 --split oot
+
+# 2) รายงาน DL Explainability ครบชุด (Pure-PyTorch GradientSHAP + VSN/Attention/FiLM/Spatial + Exact K-Fold Group/Feature PFI + 48h Ablation + กราฟ PNG)
+!python scripts/generate_dl_explainability_reports.py \
+    --dir-data /content/drive/MyDrive/dust_project/data \
+    --dir-output /content/drive/MyDrive/dust_project/outputs \
+    --suite auto --pollutant pm25
 ```
 
 ---

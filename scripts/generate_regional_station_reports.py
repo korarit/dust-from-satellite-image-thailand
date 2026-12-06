@@ -73,7 +73,7 @@ logging.basicConfig(
 logger = logging.getLogger("RegionalStationReporter")
 
 _EXP_DIR_RE = re.compile(
-    r"^exp_(?P<res>[^_]+)_(?P<fs>pure_satellite|full)_(?P<prov>.+?)_(?P<regime>single24h|day|night)_(?P<pol>pm25|pm10)$"
+    r"^exp_(?P<res>[^_]+)_(?P<fs>pure_satellite|full_ecmwf|full)_(?P<prov>.+?)_(?P<regime>single24h|day|night)_(?P<pol>pm25|pm10)$"
 )
 
 _SUITE_SUBDIRS: Tuple[Tuple[str, str], ...] = (

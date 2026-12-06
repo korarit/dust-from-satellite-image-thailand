@@ -95,6 +95,7 @@ from src.features.feature_matrix_builder import (
     TOPO_SOLAR_COLUMNS,
     WEATHER_HUMIDITY_COLUMNS,
     WEATHER_PRESSURE_COLUMNS,
+    attach_ecmwf_derived_features,
 )
 from src.models.dl import ALL_DL_ARCH_REGISTRY
 from src.models.dl.common import (
@@ -139,7 +140,7 @@ logger = logging.getLogger("DLExplainability")
 # ==============================================================================
 
 _EXP_DIR_RE = re.compile(
-    r"^exp_(?P<res>[^_]+)_(?P<fs>pure_satellite|full)_(?P<prov>.+?)_(?P<regime>single24h|day|night)_(?P<pol>pm25|pm10)$"
+    r"^exp_(?P<res>[^_]+)_(?P<fs>pure_satellite|full_ecmwf|full)_(?P<prov>.+?)_(?P<regime>single24h|day|night)_(?P<pol>pm25|pm10)$"
 )
 
 _SUITE_SUBDIRS: Tuple[Tuple[str, str], ...] = (
@@ -208,6 +209,10 @@ _PHYSICAL_GROUP_SPECS: Tuple[Tuple[str, Sequence[str]], ...] = (
     ("Temporal IR Tendency", SAT_TEMPORAL_COLUMNS),
     ("Weather: Pressure", WEATHER_PRESSURE_COLUMNS),
     ("Weather: Humidity", WEATHER_HUMIDITY_COLUMNS),
+    ("Weather: Wind (ECMWF)", ("wind_speed_10m", "wind_u10", "wind_v10")),
+    ("Weather: Temp & Thermal (ECMWF)", ("temp_2m_c", "dewpoint_2m_c", "dewpoint_depression", "bt13_minus_t2m")),
+    ("Weather: Rain & Cloud (ECMWF)", ("precip_mm", "cloud_cover_pct")),
+    ("Weather: Boundary Layer (ECMWF)", ("blh_m",)),
     ("Static DEM / Topography", TOPO_SOLAR_COLUMNS),
     ("Cloud & Quality Flags", AUXILIARY_FEATURE_COLUMNS),
 )
@@ -236,6 +241,14 @@ def get_feature_group(col: str) -> str:
         return "Weather: Pressure"
     if "humidity" in low or "rh" in low:
         return "Weather: Humidity"
+    if "wind" in low:
+        return "Weather: Wind (ECMWF)"
+    if "temp" in low or "dewpoint" in low or "t2m" in low:
+        return "Weather: Temp & Thermal (ECMWF)"
+    if "precip" in low or "cloud_cover" in low:
+        return "Weather: Rain & Cloud (ECMWF)"
+    if low == "blh_m" or "boundary_layer" in low:
+        return "Weather: Boundary Layer (ECMWF)"
     if low in ("elevation_m", "tpi_index", "slope_deg", "aspect_sin", "aspect_cos", "elevation_std", "relief_m", "dist_coast_km"):
         return "Static DEM / Topography"
     return "Other"
@@ -570,6 +583,7 @@ def _load_unified_matrix_once(
     df = df.dropna(subset=[target_col]).reset_index(drop=True)
     if "provider" not in df.columns and "source" in df.columns:
         df["provider"] = df["source"]
+    df = attach_ecmwf_derived_features(df)
     logger.info("Loaded %d valid rows from unified matrix.", len(df))
     return df
 
@@ -2534,7 +2548,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--pollutant", choices=["pm25", "pm10"], default="pm25", help="Target pollutant (default: pm25)")
     p.add_argument("--suite", choices=["auto", "all", "v1", "v2"], default="auto", help="Which suite(s) to scan (default: auto)")
     p.add_argument("--models", default="all", help="Comma-separated models/aliases (e.g. 01,04,05,06,08 or vsn_tcn_patch,st_sat_gnn) or 'all'")
-    p.add_argument("--feature-sets", default=None, help="Optional comma filter: pure_satellite,full")
+    p.add_argument("--feature-sets", default=None, help="Optional comma filter: pure_satellite,full,full_ecmwf")
     p.add_argument("--regimes", default=None, help="Optional comma filter: single24h,day,night")
     p.add_argument("--providers", default=None, help="Optional comma filter: Air4Thai,AirGradient,Combined")
     p.add_argument("--split-date", default="2026-01-01", help="Fallback OOT split date when not in report JSON (default: 2026-01-01)")

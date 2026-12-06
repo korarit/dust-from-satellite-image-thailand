@@ -40,7 +40,13 @@ from src.config.paths import (
     get_models_dir,
     get_reports_dir,
 )
-from src.features.feature_matrix_builder import resolve_dataset_providers
+from src.features.feature_matrix_builder import (
+    ECMWF_BONUS_FEATURE_COLUMNS,
+    ECMWF_DERIVED_FEATURE_COLUMNS,
+    attach_ecmwf_derived_features,
+    resolve_active_feature_columns,
+    resolve_dataset_providers,
+)
 from src.models.dl.datasets import CausalTimelineIndex, get_timestamp_utc_series
 from src.models.dl.trainer import (
     AUTHORIZED_PROVIDERS,
@@ -73,13 +79,23 @@ PRIORITY_LAG_CHANNELS: Tuple[str, ...] = (
     "btd_15_13_mean_rad3",
     "delta_bt13_rate_per_hour",
     "delta_btd15_13_rate_per_hour",
-    # Weather / Synoptic (present only in `full`)
+    # Weather / Synoptic (present in `full` & `full_ecmwf`)
     "pressure_mean_surround",
     "pressure_grad_mag",
     "delta_p_ns",
     "delta_p_ew",
     "humidity_mean_surround",
     "humidity_grad_mag",
+    # Extended ECMWF IFS atmospheric dynamics (present in `full_ecmwf`)
+    "temp_2m_c",
+    "dewpoint_depression",
+    "bt13_minus_t2m",
+    "wind_speed_10m",
+    "wind_u10",
+    "wind_v10",
+    "precip_mm",
+    "cloud_cover_pct",
+    "blh_m",
 )
 
 CLOUD_FLAG_COL = "cloud_occluded_flag"
@@ -781,6 +797,9 @@ def run_lag_gbdt_benchmark(
     target_col = "observed_pm10" if pol == "pm10" else "observed_pm25"
     providers = providers or ["Air4Thai"]
     feature_sets = feature_sets or ["pure_satellite", "full"]
+    for fs in feature_sets:
+        if fs not in FEATURE_SET_MAP:
+            raise ValueError(f"Unknown feature set '{fs}'. Valid: {sorted(FEATURE_SET_MAP)}")
     resolved_gpu = _resolve_xgb_use_gpu(use_gpu)
 
     models_out = models_root or (get_models_dir(pol) / "dl_v2" / "lag_gbdt")
@@ -814,6 +833,8 @@ def run_lag_gbdt_benchmark(
 
     df = df.dropna(subset=[target_col]).copy().reset_index(drop=True)
     df = resolve_dataset_providers(df, allowed_providers=AUTHORIZED_PROVIDERS)
+    if "full_ecmwf" in feature_sets:
+        df = attach_ecmwf_derived_features(df)
 
     ts_utc = get_timestamp_utc_series(df)
     split_ts = pd.to_datetime(split_date, utc=True)
@@ -855,9 +876,15 @@ def run_lag_gbdt_benchmark(
     per_model_rows: List[Dict[str, Any]] = []
 
     for fs_name in feature_sets:
-        active_cols = [c for c in FEATURE_SET_MAP[fs_name] if c in train_all.columns]
+        active_cols = resolve_active_feature_columns(train_all, FEATURE_SET_MAP[fs_name])
         if not active_cols:
             continue
+        if fs_name == "full_ecmwf":
+            ecmwf_loaded = [c for c in (ECMWF_BONUS_FEATURE_COLUMNS + ECMWF_DERIVED_FEATURE_COLUMNS) if c in active_cols]
+            if not ecmwf_loaded:
+                logger.warning("⚠ [lag_gbdt] Feature set 'full_ecmwf' found 0 ECMWF bonus columns in %s.", matrix_path)
+            else:
+                logger.info("  ✓ [lag_gbdt|full_ecmwf] Unlocked %d ECMWF features: %s", len(ecmwf_loaded), ", ".join(ecmwf_loaded))
         for prov in providers:
             tr_p = filter_provider(train_all, prov)
             te_p = filter_provider(test_all, prov)
@@ -1110,7 +1137,8 @@ def run_lag_gbdt_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     p.add_argument("--matrix", default=None)
     p.add_argument("--pollutant", default="pm25", choices=["pm25", "pm10"])
     p.add_argument("--providers", default="Air4Thai")
-    p.add_argument("--feature-sets", default="pure_satellite,full")
+    p.add_argument("--feature-sets", default="pure_satellite,full",
+                   help="Comma-separated feature sets: pure_satellite, full, full_ecmwf (default: pure_satellite,full)")
     p.add_argument("--split-date", default="2026-01-01")
     p.add_argument("--tz", default="Asia/Bangkok")
     p.add_argument("--day-start-hour", type=int, default=6)

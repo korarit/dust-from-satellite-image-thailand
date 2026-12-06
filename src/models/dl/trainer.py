@@ -47,9 +47,14 @@ from src.config.paths import (
 )
 from src.evaluation.metrics import compute_aqi_classification_metrics
 from src.features.feature_matrix_builder import (
+    ECMWF_BONUS_FEATURE_COLUMNS,
+    ECMWF_DERIVED_FEATURE_COLUMNS,
+    FULL_ECMWF_COLUMNS,
     FULL_MULTIMODAL_COLUMNS,
     NO_WEATHER_FEATURE_COLUMNS,
+    attach_ecmwf_derived_features,
     get_group_labels,
+    resolve_active_feature_columns,
     resolve_dataset_providers,
 )
 from src.models.base_model import compute_dust_metrics
@@ -92,6 +97,7 @@ AUTHORIZED_PROVIDERS: Tuple[str, ...] = ("Air4Thai", "AirGradient")
 FEATURE_SET_MAP: Dict[str, List[str]] = {
     "pure_satellite": list(NO_WEATHER_FEATURE_COLUMNS),
     "full": list(FULL_MULTIMODAL_COLUMNS),
+    "full_ecmwf": list(FULL_ECMWF_COLUMNS),
 }
 
 
@@ -1660,6 +1666,8 @@ def run_dl_arch_benchmark(
         raise ValueError(f"Target column '{target_col}' not found in {matrix_path}.")
     df = df.dropna(subset=[target_col]).copy().reset_index(drop=True)
     df = resolve_dataset_providers(df, allowed_providers=AUTHORIZED_PROVIDERS)
+    if "full_ecmwf" in feature_sets:
+        df = attach_ecmwf_derived_features(df)
 
     ts_utc = get_timestamp_utc_series(df)
     split_ts = pd.to_datetime(split_date, utc=True)
@@ -1712,10 +1720,23 @@ def run_dl_arch_benchmark(
 
     for fs_name in feature_sets:
         fs_schema = FEATURE_SET_MAP[fs_name]
-        active_cols = [c for c in fs_schema if c in train_all.columns]
+        active_cols = resolve_active_feature_columns(train_all, fs_schema)
         if not active_cols:
             logger.warning("Feature set '%s' has no matching columns; skipping.", fs_name)
             continue
+        if fs_name == "full_ecmwf":
+            ecmwf_loaded = [c for c in (ECMWF_BONUS_FEATURE_COLUMNS + ECMWF_DERIVED_FEATURE_COLUMNS) if c in active_cols]
+            if not ecmwf_loaded:
+                logger.warning(
+                    "⚠ Feature set 'full_ecmwf' found 0 ECMWF bonus columns in %s! "
+                    "Run expand_historical_dataset.py (Phase 3 + Phase 5) or pass --matrix pointing to an ECMWF-enriched matrix.",
+                    matrix_path,
+                )
+            else:
+                logger.info(
+                    "  ✓ [full_ecmwf] Unlocked %d ECMWF atmospheric/derived features: %s",
+                    len(ecmwf_loaded), ", ".join(ecmwf_loaded),
+                )
         roles = split_feature_roles(active_cols)
 
         for prov in providers:
@@ -2220,7 +2241,7 @@ def add_common_dl_cli_args(parser: argparse.ArgumentParser, spec: Optional[DLArc
     parser.add_argument("--providers", default="Air4Thai",
                         help="Comma-separated providers: Air4Thai, AirGradient, Combined (default: Air4Thai)")
     parser.add_argument("--feature-sets", default="pure_satellite,full",
-                        help="Comma-separated feature sets: pure_satellite, full (default: pure_satellite,full)")
+                        help="Comma-separated feature sets: pure_satellite, full, full_ecmwf (default: pure_satellite,full)")
     parser.add_argument("--split-date", default="2026-01-01",
                         help="Out-of-Time train/test cutoff date (default: 2026-01-01)")
     parser.add_argument("--tz", default="Asia/Bangkok",

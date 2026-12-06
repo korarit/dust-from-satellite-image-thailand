@@ -106,6 +106,7 @@ from src.data.openmeteo_ecmwf_loader import (  # noqa: E402
 )
 from src.features.feature_matrix_builder import (  # noqa: E402
     ALL_FEATURE_COLUMNS,
+    FULL_ECMWF_COLUMNS,
     FULL_MULTIMODAL_COLUMNS,
     NO_WEATHER_FEATURE_COLUMNS,
     SAT_BTD_COLUMNS,
@@ -115,6 +116,7 @@ from src.features.feature_matrix_builder import (  # noqa: E402
     WEATHER_HUMIDITY_COLUMNS,
     WEATHER_PRESSURE_COLUMNS,
     PhysicsFallbackImputer,
+    attach_ecmwf_derived_features,
 )
 from src.features.grid_engine import (  # noqa: E402
     compute_cyclical_time_features,
@@ -2568,6 +2570,8 @@ def run_phase5_assemble(
     # Re-apply daytime B07 solar correction ONCE right after PhysicsFallbackImputer
     # (PhysicsFallbackImputer.impute_features recalculates raw btd_13_07 = bt_b13 - bt_b07).
     combined = apply_solar_correction_to_btd13_07(combined)
+    # Attach deterministic zero-leakage ECMWF derived physics features (dewpoint_depression, bt13_minus_t2m)
+    combined = attach_ecmwf_derived_features(combined)
 
     # Guarantee key columns alignment + backfill missing provider labels from OpenAQ catalog
     if "lat" not in combined.columns and "latitude" in combined.columns:

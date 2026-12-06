@@ -198,9 +198,11 @@ def _extract_rows_from_report_json(
 
 
 def _parse_combo_stem(stem: str) -> Tuple[str, str]:
-    """Splits a combo stem like 'pure_satellite_air4thai' into (feature_set, provider)."""
+    """Splits a combo stem like 'pure_satellite_air4thai' or 'full_ecmwf_air4thai' into (feature_set, provider)."""
     if stem.startswith("pure_satellite_"):
         fs, prov = "pure_satellite", stem[len("pure_satellite_"):]
+    elif stem.startswith("full_ecmwf_"):
+        fs, prov = "full_ecmwf", stem[len("full_ecmwf_"):]
     elif stem.startswith("full_"):
         fs, prov = "full", stem[len("full_"):]
     else:

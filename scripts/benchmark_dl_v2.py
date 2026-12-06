@@ -697,7 +697,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--matrix", default=None)
     p.add_argument("--pollutant", default="pm25", choices=["pm25", "pm10"])
     p.add_argument("--providers", default="Air4Thai")
-    p.add_argument("--feature-sets", default="pure_satellite,full")
+    p.add_argument("--feature-sets", default="pure_satellite,full",
+                   help="Comma-separated feature sets: pure_satellite, full, full_ecmwf (default: pure_satellite,full)")
     p.add_argument("--split-date", default="2026-01-01")
     p.add_argument("--tz", default="Asia/Bangkok")
     p.add_argument("--day-start-hour", type=int, default=6)

@@ -200,6 +200,34 @@ ALL_FEATURE_COLUMNS = (
 
 # Full model input set = physical features + quality masks.
 FULL_MULTIMODAL_COLUMNS = ALL_FEATURE_COLUMNS + AUXILIARY_FEATURE_COLUMNS
+
+# Extended ECMWF IFS atmospheric features persisted by OpenMeteoECMWFLoader / Phase 5 assembly
+ECMWF_BONUS_FEATURE_COLUMNS = [
+    "temp_2m_c",
+    "dewpoint_2m_c",
+    "wind_speed_10m",
+    "wind_u10",
+    "wind_v10",
+    "precip_mm",
+    "cloud_cover_pct",
+    "blh_m",
+]
+
+# Derived zero-leakage physics features computed deterministically from ECMWF + Himawari IR:
+#   - dewpoint_depression : temp_2m_c - dewpoint_2m_c (moisture deficit / dry-air haze proxy)
+#   - bt13_minus_t2m      : (bt_b13 - 273.15) - temp_2m_c (radiative surface/inversion/cloud contrast)
+ECMWF_DERIVED_FEATURE_COLUMNS = [
+    "dewpoint_depression",
+    "bt13_minus_t2m",
+]
+
+# Full ECMWF multimodal feature set = Clean 45 + ECMWF bonus & derived atmospheric physics
+FULL_ECMWF_COLUMNS = (
+    FULL_MULTIMODAL_COLUMNS
+    + ECMWF_BONUS_FEATURE_COLUMNS
+    + ECMWF_DERIVED_FEATURE_COLUMNS
+)
+
 TARGET_COLUMN = "observed_pm25"
 TARGET_COLUMN_PM25 = "observed_pm25"
 TARGET_COLUMN_PM10 = "observed_pm10"
@@ -214,6 +242,69 @@ DEEP_CLOUD_BT_THRESHOLD_K = 220.0
 CLOUD_BT_FILL_K = 210.0
 # P1-1 fix: offshore / out-of-domain threshold (no ground stations beyond this).
 OFFSHORE_DIST_COAST_KM = 50.0
+
+
+def attach_ecmwf_derived_features(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Computes deterministic, zero-leakage derived atmospheric physics columns
+    (`dewpoint_depression`, `bt13_minus_t2m`) in-place when raw ECMWF bonus columns
+    are present. Safe no-op when ECMWF columns are absent.
+    """
+    if df.empty:
+        return df
+
+    if "temp_2m_c" in df.columns and "dewpoint_2m_c" in df.columns:
+        need_dd = (
+            "dewpoint_depression" not in df.columns
+            or bool(pd.to_numeric(df["dewpoint_depression"], errors="coerce").isna().all())
+        )
+        if need_dd:
+            t2m = pd.to_numeric(df["temp_2m_c"], errors="coerce").to_numpy(dtype=np.float32)
+            td2m = pd.to_numeric(df["dewpoint_2m_c"], errors="coerce").to_numpy(dtype=np.float32)
+            df["dewpoint_depression"] = np.clip(t2m - td2m, -5.0, 50.0).astype(np.float32)
+
+    if "bt_b13" in df.columns and "temp_2m_c" in df.columns:
+        need_inv = (
+            "bt13_minus_t2m" not in df.columns
+            or bool(pd.to_numeric(df["bt13_minus_t2m"], errors="coerce").isna().all())
+        )
+        if need_inv:
+            bt13_c = pd.to_numeric(df["bt_b13"], errors="coerce").to_numpy(dtype=np.float32) - np.float32(273.15)
+            t2m = pd.to_numeric(df["temp_2m_c"], errors="coerce").to_numpy(dtype=np.float32)
+            df["bt13_minus_t2m"] = np.clip(bt13_c - t2m, -90.0, 50.0).astype(np.float32)
+
+    return df
+
+
+def resolve_active_feature_columns(
+    df: pd.DataFrame,
+    fs_schema: List[str],
+    min_non_null_ratio: float = 0.01,
+) -> List[str]:
+    """
+    Returns ordered columns from `fs_schema` present in `df` with at least
+    `min_non_null_ratio` finite non-NaN coverage (e.g., gracefully omits optional
+    `blh_m` if an Open-Meteo endpoint left it 100% NaN).
+    """
+    if df.empty:
+        return [c for c in fs_schema if c in df.columns]
+    n = len(df)
+    active: List[str] = []
+    dropped: List[str] = []
+    for c in fs_schema:
+        if c not in df.columns:
+            continue
+        valid_ratio = float(pd.to_numeric(df[c], errors="coerce").notna().sum()) / float(n)
+        if valid_ratio >= min_non_null_ratio:
+            active.append(c)
+        else:
+            dropped.append(c)
+    if dropped:
+        logger.info(
+            "Dropped %d empty/all-NaN feature column(s) (< %.1f%% valid): %s",
+            len(dropped), min_non_null_ratio * 100.0, ", ".join(dropped),
+        )
+    return active
 
 
 def is_offshore_mask(df: pd.DataFrame) -> pd.Series:
