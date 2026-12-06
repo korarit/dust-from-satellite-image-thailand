@@ -4,7 +4,8 @@ Thailand Dust Prediction Satellite (PM2.5 / PM10 Nowcasting)
 
 Generates per-region (5 Thai geographic regions) and per-station (MAE, RMSE, R²,
 Pearson r, Mean Bias, AQI Accuracy, High-Risk Recall, Day/Night MAE) reports
-from saved DL OOT/OOF prediction parquets (`oot_preds.parquet`, `oof_preds.parquet`).
+from saved DL v1 (`day_night_dl/`), DL v2 / Hybrid GBDT (`dl_v2/`), or custom
+OOT/OOF prediction parquets (`oot_preds.parquet`, `oof_preds.parquet`).
 
 Reuses existing repository helpers:
   - `src.config.paths` for `--dir-data` / `--dir-output` resolution
@@ -12,11 +13,18 @@ Reuses existing repository helpers:
   - `src.models.dl.trainer.compute_full_slice_metrics` & `assign_day_night_mask`
 
 Usage (Google Colab / Local):
+  # Auto-discover both v1 (day_night_dl/) and v2 (dl_v2/) runs:
   python scripts/generate_regional_station_reports.py \
       --dir-data /content/drive/MyDrive/dust_project/data \
       --dir-output /content/drive/MyDrive/dust_project/outputs \
       --pollutant pm25 \
       --split oot
+
+  # Only v2 runs (benchmark_dl_v2.py outputs):
+  python scripts/generate_regional_station_reports.py \
+      --dir-data /content/drive/MyDrive/dust_project/data \
+      --dir-output /content/drive/MyDrive/dust_project/outputs \
+      --suite v2 --pollutant pm25 --split oot
 """
 
 from __future__ import annotations
@@ -67,6 +75,36 @@ logger = logging.getLogger("RegionalStationReporter")
 _EXP_DIR_RE = re.compile(
     r"^exp_(?P<res>[^_]+)_(?P<fs>pure_satellite|full)_(?P<prov>.+?)_(?P<regime>single24h|day|night)_(?P<pol>pm25|pm10)$"
 )
+
+_SUITE_SUBDIRS: Tuple[Tuple[str, str], ...] = (
+    ("v1", "day_night_dl"),
+    ("v2", "dl_v2"),
+)
+
+_V2_MODEL_ALIASES: Dict[str, Tuple[str, ...]] = {
+    "01b": ("ir_pinball",),
+    "pinball": ("ir_pinball",),
+    "01c": ("ir_hybrid",),
+    "hybrid": ("ir_hybrid",),
+    "05": ("vsn_tcn_patch",),
+    "5": ("vsn_tcn_patch",),
+    "vsn_tcn": ("vsn_tcn_patch",),
+    "patch": ("vsn_tcn_patch",),
+    "06": ("ssm_gru_vsn",),
+    "6": ("ssm_gru_vsn",),
+    "ssm": ("ssm_gru_vsn",),
+    "mamba": ("ssm_gru_vsn",),
+    "gru": ("ssm_gru_vsn",),
+    "07": ("lag_gbdt",),
+    "7": ("lag_gbdt",),
+    "gbdt": ("lag_gbdt",),
+    "lag": ("lag_gbdt",),
+    "08": ("st_sat_gnn",),
+    "8": ("st_sat_gnn",),
+    "gnn": ("st_sat_gnn",),
+    "stgnn": ("st_sat_gnn",),
+    "new4": ("vsn_tcn_patch", "ssm_gru_vsn", "lag_gbdt", "st_sat_gnn"),
+}
 
 
 def _fmt_num(val: Any, digits: int = 3) -> str:
@@ -208,57 +246,113 @@ def _parse_exp_metadata(exp_dir: Path, arch_key: str) -> Dict[str, str]:
     }
 
 
-def _discover_prediction_Runs(
+def _resolve_suites(suite_arg: str) -> List[Tuple[str, str]]:
+    """Returns ordered (suite_label, models_subdir) pairs to scan."""
+    s = (suite_arg or "auto").strip().lower()
+    if s in ("auto", "all"):
+        return list(_SUITE_SUBDIRS)
+    if s == "v1":
+        return [("v1", "day_night_dl")]
+    if s == "v2":
+        return [("v2", "dl_v2")]
+    raise ValueError(f"Unsupported suite '{suite_arg}'. Expected auto, all, v1, or v2.")
+
+
+def _expand_model_filter(raw_models: Optional[str]) -> Optional[List[str]]:
+    """Normalizes --models filter tokens, expanding v2 shorthand aliases (e.g. 05..08, new4)."""
+    if not raw_models or raw_models.strip().lower() == "all":
+        return None
+    expanded: List[str] = []
+    for tok in raw_models.split(","):
+        t = tok.strip()
+        if not t:
+            continue
+        low = t.lower()
+        if low in _V2_MODEL_ALIASES:
+            for target in _V2_MODEL_ALIASES[low]:
+                if target not in expanded:
+                    expanded.append(target)
+        elif t not in expanded:
+            expanded.append(t)
+    return expanded or None
+
+
+def _matches_model_filter(
+    suite_label: str,
+    subdir_name: str,
+    arch_key: str,
+    model_filter: Optional[List[str]],
+) -> bool:
+    if not model_filter:
+        return True
+    candidates = {
+        arch_key.lower(),
+        f"{suite_label}/{arch_key}".lower(),
+        f"{suite_label}:{arch_key}".lower(),
+        f"{subdir_name}/{arch_key}".lower(),
+    }
+    return any(f.lower() in candidates for f in model_filter)
+
+
+def _discover_prediction_runs(
     models_root: Path,
     pollutant: str,
     model_filter: Optional[List[str]],
     splits: Sequence[str],
+    suite: str = "auto",
 ) -> List[Dict[str, Any]]:
-    """Finds all saved OOT/OOF prediction parquets under <models_dir>/day_night_dl/."""
-    dl_root = models_root / "day_night_dl"
-    if not dl_root.exists():
-        return []
-
+    """Finds all saved OOT/OOF prediction parquets under <models_dir>/{day_night_dl,dl_v2}/."""
     runs: List[Dict[str, Any]] = []
-    for arch_dir in sorted(dl_root.iterdir()):
-        if not arch_dir.is_dir():
-            continue
-        arch_key = arch_dir.name
-        if model_filter and arch_key not in model_filter:
+    for suite_label, subdir_name in _resolve_suites(suite):
+        dl_root = models_root / subdir_name
+        if not dl_root.exists():
             continue
 
-        # Collect both individual exp_* dirs and stitched day+night pairs
-        grouped: Dict[Tuple[str, str, str], Dict[str, Path]] = {}
-        for exp_dir in sorted(arch_dir.iterdir()):
-            if not exp_dir.is_dir() or not exp_dir.name.startswith("exp_"):
+        for arch_dir in sorted(dl_root.iterdir()):
+            if not arch_dir.is_dir():
                 continue
-            if not exp_dir.name.endswith(f"_{pollutant}"):
+            arch_key = arch_dir.name
+            if not _matches_model_filter(suite_label, subdir_name, arch_key, model_filter):
                 continue
-            meta = _parse_exp_metadata(exp_dir, arch_key)
-            for sp in splits:
-                pq_path = exp_dir / f"{sp}_preds.parquet"
-                if not pq_path.exists():
+
+            # Collect both individual exp_* dirs and stitched day+night pairs
+            grouped: Dict[Tuple[str, str, str], Dict[str, Tuple[Path, str]]] = {}
+            for exp_dir in sorted(arch_dir.iterdir()):
+                if not exp_dir.is_dir() or not exp_dir.name.startswith("exp_"):
                     continue
-                runs.append({**meta, "split": sp, "paths": [pq_path]})
-                if meta["regime"] in ("day", "night"):
-                    key = (meta["feature_set"], meta["provider"], sp)
-                    grouped.setdefault(key, {})[meta["regime"]] = pq_path
+                if not exp_dir.name.endswith(f"_{pollutant}"):
+                    continue
+                meta = _parse_exp_metadata(exp_dir, arch_key)
+                for sp in splits:
+                    pq_path = exp_dir / f"{sp}_preds.parquet"
+                    if not pq_path.exists():
+                        continue
+                    runs.append({"suite": suite_label, **meta, "split": sp, "paths": [pq_path]})
+                    if meta["regime"] in ("day", "night"):
+                        key = (meta["feature_set"], meta["provider"], sp)
+                        grouped.setdefault(key, {})[meta["regime"]] = (pq_path, meta["resolution"])
 
-        # Add stitched day_night combined evaluation when both day & night parquets exist
-        for (fs_name, prov, sp), regime_paths in sorted(grouped.items()):
-            if "day" in regime_paths and "night" in regime_paths:
-                runs.append(
-                    {
-                        "arch": arch_key,
-                        "feature_set": fs_name,
-                        "provider": prov,
-                        "regime": "day_night_stitched",
-                        "resolution": "2km",
-                        "split": sp,
-                        "paths": [regime_paths["day"], regime_paths["night"]],
-                    }
-                )
+            # Add stitched day_night combined evaluation when both day & night parquets exist
+            for (fs_name, prov, sp), regime_paths in sorted(grouped.items()):
+                if "day" in regime_paths and "night" in regime_paths:
+                    day_path, res_name = regime_paths["day"]
+                    night_path, _ = regime_paths["night"]
+                    runs.append(
+                        {
+                            "suite": suite_label,
+                            "arch": arch_key,
+                            "feature_set": fs_name,
+                            "provider": prov,
+                            "regime": "day_night_stitched",
+                            "resolution": res_name,
+                            "split": sp,
+                            "paths": [day_path, night_path],
+                        }
+                    )
     return runs
+
+
+_discover_prediction_Runs = _discover_prediction_runs
 
 
 def _load_and_enrich_predictions(
@@ -302,6 +396,7 @@ def _evaluate_run(
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
     """Computes per-region and per-station metric rows for a single prediction run."""
     base_meta = {
+        "suite": run.get("suite", "v1"),
         "arch": run["arch"],
         "feature_set": run["feature_set"],
         "provider": run["provider"],
@@ -393,12 +488,14 @@ def _write_regional_markdown(
     for (split, fs_name, prov), grp in reg_df.groupby(["split", "feature_set", "provider"], sort=True):
         lines.append(f"## Split: `{split.upper()}` | Feature Set: `{fs_name}` | Provider: `{prov}`")
         lines.append("")
-        lines.append("| Model | Regime | Region | Stations | N | MAE | RMSE | R² | Pearson r | Bias | Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) |")
-        lines.append("| :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
-        for _, r in grp.sort_values(["arch", "regime", "mae"]).iterrows():
+        lines.append("| Suite | Model | Regime | Region | Stations | N | MAE | RMSE | R² | Pearson r | Bias | Day / Night MAE | AQI Acc (%) | High-Risk Recall (%) |")
+        lines.append("| :---: | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
+        sort_cols = [c for c in ("suite", "arch", "regime", "mae") if c in grp.columns]
+        for _, r in grp.sort_values(sort_cols).iterrows():
             dn = f"{_fmt_num(r['day_mae'], 2)} / {_fmt_num(r['night_mae'], 2)}"
+            suite_lbl = r.get("suite", "v1")
             lines.append(
-                f"| `{r['arch']}` | `{r['regime']}` | {r['region_th']} (`{r['region']}`) | "
+                f"| `{suite_lbl}` | `{r['arch']}` | `{r['regime']}` | {r['region_th']} (`{r['region']}`) | "
                 f"{int(r['n_stations'])} | {int(r['n']):,} | **{_fmt_num(r['mae'], 3)}** | "
                 f"{_fmt_num(r['rmse'], 3)} | {_fmt_num(r['r2'], 4)} | {_fmt_num(r['pearson_r'], 4)} | "
                 f"{_fmt_num(r['mean_bias'], 3)} | {dn} | {_fmt_num(r['aqi_acc'], 2)} | {_fmt_num(r['high_risk_recall'], 2)} |"
@@ -429,9 +526,16 @@ def _write_station_markdown(
         out_path.write_text("\n".join(lines), encoding="utf-8")
         return
 
-    for (split, arch, fs_name, prov, regime), grp in stn_df.groupby(
-        ["split", "arch", "feature_set", "provider", "regime"], sort=True
-    ):
+    group_cols = ["suite", "split", "arch", "feature_set", "provider", "regime"] if "suite" in stn_df.columns else [
+        "split", "arch", "feature_set", "provider", "regime"
+    ]
+    for keys, grp in stn_df.groupby(group_cols, sort=True):
+        if "suite" in stn_df.columns:
+            suite_lbl, split, arch, fs_name, prov, regime = keys
+            suite_prefix = f"[{suite_lbl}] "
+        else:
+            split, arch, fs_name, prov, regime = keys
+            suite_prefix = ""
         valid_grp = grp.dropna(subset=["mae"]).copy()
         if valid_grp.empty:
             continue
@@ -439,7 +543,7 @@ def _write_station_markdown(
         if ranked_grp.empty:
             ranked_grp = valid_grp
         lines.append(
-            f"## `{arch}` | `{regime}` | `{fs_name}` | `{prov}` "
+            f"## {suite_prefix}`{arch}` | `{regime}` | `{fs_name}` | `{prov}` "
             f"(`{split.upper()}` — {len(valid_grp)} สถานีทั้งหมด / {len(ranked_grp)} สถานีที่ N >= {int(min_samples)})"
         )
         lines.append("")
@@ -480,7 +584,17 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dir-output", "--output-dir", "--dir-outputs", dest="dir_output", default=None, help="External outputs directory")
     parser.add_argument("--pollutant", choices=["pm25", "pm10"], default="pm25", help="Target pollutant (default: pm25)")
     parser.add_argument("--matrix", default=None, help="Optional path to unified_<pol>_matrix.parquet for lat/lon lookup")
-    parser.add_argument("--models", default="all", help="Comma-separated DL arch names (e.g. tft_lite,temporal_ir_net) or 'all'")
+    parser.add_argument(
+        "--suite",
+        choices=["auto", "all", "v1", "v2"],
+        default="auto",
+        help="Benchmark suite(s) to scan: 'auto'/'all' scans both day_night_dl (v1) and dl_v2 (v2), or select 'v1'/'v2' (default: auto)",
+    )
+    parser.add_argument(
+        "--models",
+        default="all",
+        help="Comma-separated model/pipeline folder names (e.g. tft_lite,vsn_tcn_patch,lag_gbdt,05,06) or 'all'",
+    )
     parser.add_argument("--split", choices=["oot", "oof", "both"], default="oot", help="Which prediction split to evaluate (default: oot)")
     parser.add_argument("--report-dir", default=None, help="Output directory for generated CSV/MD reports")
     parser.add_argument("--top-k", type=int, default=15, help="Number of best/worst stations shown in Markdown tables (default: 15)")
@@ -489,19 +603,27 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _resolve_default_report_dir(
+    pollutant: str,
+    suite_arg: str,
+    runs: Sequence[Dict[str, Any]],
+) -> Path:
+    reports_root = get_reports_dir(pollutant)
+    suites_found = {str(r.get("suite", "")) for r in runs} - {"", "custom"}
+    if suite_arg == "v1" or suites_found == {"v1"}:
+        return reports_root / "day_night_dl" / "spatial_breakdown"
+    if suite_arg == "v2" or suites_found == {"v2"}:
+        return reports_root / "dl_v2" / "spatial_breakdown"
+    return reports_root / "spatial_breakdown"
+
+
 def main() -> None:
     args = parse_args()
     configure_paths(data_dir=args.dir_data, outputs_dir=args.dir_output)
 
     pol = args.pollutant.lower()
     splits = ["oot", "oof"] if args.split == "both" else [args.split]
-    model_filter = (
-        None if not args.models or args.models.strip().lower() == "all"
-        else [m.strip() for m in args.models.split(",") if m.strip()]
-    )
-
-    out_dir = Path(args.report_dir) if args.report_dir else (get_reports_dir(pol) / "day_night_dl" / "spatial_breakdown")
-    out_dir.mkdir(parents=True, exist_ok=True)
+    model_filter = _expand_model_filter(args.models)
 
     station_lookup = _load_station_lookup(pol, args.matrix)
 
@@ -511,6 +633,7 @@ def main() -> None:
             raise FileNotFoundError(f"Prediction parquet not found: {p}")
         runs = [
             {
+                "suite": "custom",
                 "arch": p.parent.name,
                 "feature_set": "custom",
                 "provider": "custom",
@@ -521,23 +644,33 @@ def main() -> None:
             }
         ]
     else:
-        runs = _discover_prediction_Runs(get_models_dir(pol), pol, model_filter, splits)
+        runs = _discover_prediction_runs(
+            get_models_dir(pol),
+            pol,
+            model_filter,
+            splits,
+            suite=args.suite,
+        )
 
     if not runs:
+        scanned = ", ".join(f"{get_models_dir(pol) / sub}" for _, sub in _resolve_suites(args.suite))
         logger.warning(
-            "No saved prediction parquets found under %s/day_night_dl/. "
+            "No saved prediction parquets found under [%s]. "
             "Pass --dir-output pointing to your Drive outputs folder or --preds-parquet.",
-            get_models_dir(pol),
+            scanned,
         )
         return
+
+    out_dir = Path(args.report_dir) if args.report_dir else _resolve_default_report_dir(pol, args.suite, runs)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
     all_region_rows: List[Dict[str, Any]] = []
     all_station_rows: List[Dict[str, Any]] = []
 
     for run in runs:
         logger.info(
-            "Evaluating %s | %s | %s | %s (%s)...",
-            run["arch"], run["feature_set"], run["provider"], run["regime"], run["split"],
+            "Evaluating [%s] %s | %s | %s | %s (%s)...",
+            run.get("suite", "v1"), run["arch"], run["feature_set"], run["provider"], run["regime"], run["split"],
         )
         df = _load_and_enrich_predictions(run["paths"], station_lookup)
         if df.empty:
