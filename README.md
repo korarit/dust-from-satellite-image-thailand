@@ -154,6 +154,34 @@ flowchart TD
 
 ---
 
+## ปริมาณข้อมูลดิบและการจัดการพื้นที่จัดเก็บ (Raw Data Volume & Storage Footprint)
+
+ข้อมูลดิบทั้งหมดในกระบวนการเตรียมชุดข้อมูลฝึกสอน (**98–99% มาจากไฟล์ราสเตอร์ดาวเทียม Himawari-8/9 AHI Level-1b**) คำนวณจากขนาดไฟล์จริงของมาตรฐาน HSD 2 km (`550 × 5,500 px × 2 bytes + header = 6,051,533 bytes` หรือ **6.05 MB/ไฟล์** หลังแตกไฟล์ `.DAT` และ **~2.5 MB/ไฟล์** แบบบีบอัด `.DAT.bz2` ที่สตรีมจาก AWS S3) โดยใช้ **5 Core IR Bands** ที่ความถี่ **Cadence 3 ชั่วโมง** (8 รอบ/วัน):
+
+### 1. สรุปประมาณการขนาดข้อมูลดิบตามขอบเขตการฝึกสอน (Raw Volume by Scope)
+
+| ชุดข้อมูล / สโคป | ช่วงเวลา (Cadence 3 ชม.) | จำนวนไฟล์ดาวเทียม | Raw Uncompressed (หลังแตกไฟล์) | Download Traffic (บีบอัด `.bz2` + API/CSV) |
+| :--- | :---: | :---: | :---: | :---: |
+| **ชุด Train หลัก (`train_segments=[4]`)** | 2024–2025 (731 วัน, 5,848 รอบ) | 29,240 ไฟล์ | **~180–185 GB** *(ดาวเทียม 177 GB)* | **~75–80 GB** |
+| **ชุด Train + OOT Test ปัจจุบัน** *(Seg 4 train + Seg 3,4,5 test)* | 2024–2026 (~2.75–2.9 ปี) | ~62,000–69,300 ไฟล์ | **~380–430 GB** *(ดาวเทียม 375–420 GB)* | **~160–180 GB** |
+| **ชุด 2024–2026 แบบครบทุก Segment (`[3,4,5]`)** | 2024–2026 (1,004 วัน, 8,032 รอบ) | 120,480 ไฟล์ | **~735–740 GB** *(ดาวเทียม 729 GB)* | **~305–310 GB** |
+| **ชุดขยายประวัติศาสตร์ 7 ปีเต็ม** (`expand_historical_dataset.py`, Seg `[3,4,5]`) | 2020–2026 (2,557 วัน, 20,456 รอบ) | 306,840 ไฟล์ | **~1.87 TB** *(ดาวเทียม 1.86 TB)* | **~775 GB** |
+| *อ้างอิง: กรณีดึงรายชั่วโมง 10 IR Bands เต็ม (Before Pruning)* | *2024–2026 (1 ชม., 24,096 รอบ, 10 bands, 3 segs)* | *722,880 ไฟล์* | ***~4.37 TB*** | ***~1.81 TB*** |
+
+### 2. แจกแจงขนาดข้อมูลดิบตามแหล่งข้อมูล (Raw Breakdown by Data Source)
+
+| แหล่งข้อมูล (Data Source) | สเปกและความครอบคลุม | ขนาดข้อมูลดิบ (Raw Uncompressed) | ขนาดหลังประมวลผล (Persistent Parquet) |
+| :--- | :--- | :---: | :---: |
+| **Himawari-8 / 9 AHI (AWS S3)** | 5 Core IR Bands (`B07, B10, B11, B13, B15`): **30.26 MB/รอบ** (Seg 4) หรือ **90.77 MB/รอบ** (Seg 3,4,5) | **177 GB – 1.86 TB** *(ตามช่วงปีและ Segment)* | **0 MB** *(ลบ `.DAT` ทิ้งทันทีผ่าน `cleanup_raw=True`)* |
+| **Copernicus DEM GLO-30 (30m)** | Static โหลดครั้งเดียว ครอบคลุม **110 tiles** ($1^\circ \times 1^\circ$) ทั่วประเทศไทย (~25–45 MB/tile) | **~2.8 – 4.9 GB** | **10.0 MB** (`thailand_2km_master_grid.parquet`, 276,317 เซลล์) |
+| **OpenAQ S3 + PCD Air4Thai** | 618 สถานีในไทย (AirGradient 347, Air4Thai 262 ฯลฯ) ไฟล์รายวัน `.csv.gz` | **~1 – 3 GB** (2024–2026) / **~3 – 7 GB** (7 ปี) | รวมในตาราง Unified Matrix |
+| **HII / Open-Meteo ECMWF IFS** | HII 1,396 สถานี (Pressure + RH, 2024–2026) และ/หรือ ECMWF IFS 9 km (2020–2026) | **~1 – 4 GB** (HII CSV) / **~0.5 – 1.5 GB** (ECMWF JSON) | รวมในตาราง Unified Matrix |
+| **รวมชุดพร้อมเทรน (Processed Matrix)** | `unified_pm25_matrix.parquet` (~925k แถว Air4Thai+AirGradient ปี 2024–2026) | — | **~100 – 250 MB** *(ลดพื้นที่จัดเก็บ > 1,000–3,000×)* |
+
+> **หมายเหตุ**: ด้วยสถาปัตยกรรม **Station-Centric Streaming (`cleanup_raw=True`)** ระบบจะสกัดค่า Brightness Temperature และ 12 Spatial Textures ณ พิกัดสถานีแล้วลบไฟล์ `.DAT` ทิ้งทันที จึงไม่จำเป็นต้องเตรียมพื้นที่ดิสก์ระดับหลายร้อย GB–TB สำหรับการฝึกสอนจริงบน Google Colab หรือเครื่องโลคอล
+
+---
+
 ## ตารางเปรียบเทียบผลการทดลองหลัก (Master Benchmark Leaderboard)
 
 การประเมินผลทั้งหมดยึดโปรโตคอล **Zero-Leakage Spatio-Temporal Validation** อย่างเคร่งครัด:
