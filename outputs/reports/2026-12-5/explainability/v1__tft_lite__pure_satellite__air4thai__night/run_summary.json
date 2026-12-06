@@ -1,0 +1,133 @@
+{
+  "suite": "v1",
+  "pipeline": "tft_lite",
+  "arch": "tft_lite",
+  "input_mode": "sequence",
+  "loss": "pinball",
+  "feature_set": "pure_satellite",
+  "provider": "Air4Thai",
+  "regime": "night",
+  "run_id": "v1__tft_lite__pure_satellite__air4thai__night",
+  "n_folds_averaged": 3,
+  "n_explain_samples": 1024,
+  "n_background_samples": 64,
+  "n_ig_steps": 16,
+  "n_pfi_samples": 4096,
+  "split_date": "2026-01-01",
+  "seq_len": 17,
+  "cadence_hours": 3.0,
+  "oot_explain_subsample_metrics": {
+    "n": 1024,
+    "mae": 6.612,
+    "rmse": 16.116,
+    "r2": 0.4351,
+    "pearson_r": 0.661,
+    "mean_bias": 0.9341,
+    "aqi_acc": 59.38,
+    "high_risk_recall": 69.92
+  },
+  "oot_pfi_subsample_metrics": {
+    "n": 4096,
+    "mae": 6.284,
+    "rmse": 10.335,
+    "r2": 0.6865,
+    "pearson_r": 0.8331,
+    "mean_bias": 1.1883,
+    "aqi_acc": 60.5,
+    "high_risk_recall": 67.13
+  },
+  "top5_grad_shap_features": [
+    "btd_13_11",
+    "bt_b10",
+    "btd_13_07",
+    "bt_b07",
+    "dist_coast_km"
+  ],
+  "top3_grad_shap_groups": [
+    {
+      "group": "Satellite BTD / Dust",
+      "shap_share": 0.271064228654632
+    },
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "shap_share": 0.24909432735253567
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "shap_share": 0.22254661290166297
+    }
+  ],
+  "top5_pfi_features": [
+    {
+      "feature": "bt_b10",
+      "delta_mae": 7.518
+    },
+    {
+      "feature": "btd_13_11",
+      "delta_mae": 3.182
+    },
+    {
+      "feature": "btd_13_10",
+      "delta_mae": 1.759
+    },
+    {
+      "feature": "btd_13_07",
+      "delta_mae": 1.344
+    },
+    {
+      "feature": "bt_b07",
+      "delta_mae": 1.118
+    }
+  ],
+  "top3_pfi_groups": [
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "delta_mae": 6.413
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "delta_mae": 4.972
+    },
+    {
+      "group": "Satellite BTD / Dust",
+      "delta_mae": 4.626
+    }
+  ],
+  "ablation_summary": [
+    {
+      "ablation": "drop_all_history_t0_only",
+      "delta_mae": 1.441,
+      "rel_mae_increase_pct": 22.931
+    },
+    {
+      "ablation": "drop_far_history_24_48h",
+      "delta_mae": 0.442,
+      "rel_mae_increase_pct": 7.034
+    },
+    {
+      "ablation": "drop_recent_history_3_24h",
+      "delta_mae": 0.087,
+      "rel_mae_increase_pct": 1.384
+    }
+  ],
+  "st_gnn_component_shares": {},
+  "artifacts": {
+    "grad_shap_lag_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/grad_shap_lag_heatmap.csv",
+    "grad_shap_global_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/grad_shap_global.csv",
+    "grad_shap_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/grad_shap_groups.csv",
+    "grad_shap_slices_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/grad_shap_slices.csv",
+    "intrinsic_vsn_dynamic_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/intrinsic_vsn_dynamic.csv",
+    "intrinsic_vsn_static_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/intrinsic_vsn_static.csv",
+    "intrinsic_temporal_attention_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/intrinsic_temporal_attention.csv",
+    "pfi_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/pfi_groups.csv",
+    "pfi_features_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/pfi_features.csv",
+    "ablation_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/temporal_spatial_ablation.csv",
+    "plot_grad_shap_bar": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/plot_grad_shap_bar.png",
+    "plot_grad_shap_lag_heatmap": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/plot_grad_shap_lag_heatmap.png",
+    "plot_group_importance": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/plot_group_importance.png",
+    "plot_temporal_attention": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/plot_temporal_attention.png",
+    "plot_vsn_weights": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tft_lite__pure_satellite__air4thai__night/plot_vsn_weights.png"
+  },
+  "elapsed_seconds": 34.21,
+  "generated_at": "2026-12-06T09:03:51.878359+00:00"
+}

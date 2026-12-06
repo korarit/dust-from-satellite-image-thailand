@@ -1,0 +1,130 @@
+{
+  "suite": "v1",
+  "pipeline": "itransformer",
+  "arch": "itransformer",
+  "input_mode": "sequence",
+  "loss": "tweedie",
+  "feature_set": "full",
+  "provider": "Air4Thai",
+  "regime": "day",
+  "run_id": "v1__itransformer__full__air4thai__day",
+  "n_folds_averaged": 3,
+  "n_explain_samples": 1024,
+  "n_background_samples": 64,
+  "n_ig_steps": 16,
+  "n_pfi_samples": 4096,
+  "split_date": "2026-01-01",
+  "seq_len": 17,
+  "cadence_hours": 3.0,
+  "oot_explain_subsample_metrics": {
+    "n": 1024,
+    "mae": 6.75,
+    "rmse": 11.704,
+    "r2": 0.6905,
+    "pearson_r": 0.8414,
+    "mean_bias": 2.3163,
+    "aqi_acc": 57.71,
+    "high_risk_recall": 71.05
+  },
+  "oot_pfi_subsample_metrics": {
+    "n": 4096,
+    "mae": 7.113,
+    "rmse": 13.082,
+    "r2": 0.5575,
+    "pearson_r": 0.7618,
+    "mean_bias": 2.6569,
+    "aqi_acc": 55.32,
+    "high_risk_recall": 74.23
+  },
+  "top5_grad_shap_features": [
+    "elevation_m",
+    "dist_coast_km",
+    "elevation_std",
+    "tpi_index",
+    "slope_deg"
+  ],
+  "top3_grad_shap_groups": [
+    {
+      "group": "Static DEM / Topography",
+      "shap_share": 0.5984994654247258
+    },
+    {
+      "group": "Weather: Humidity",
+      "shap_share": 0.12283775348298114
+    },
+    {
+      "group": "Weather: Pressure",
+      "shap_share": 0.09189136366789288
+    }
+  ],
+  "top5_pfi_features": [
+    {
+      "feature": "humidity_mean_surround",
+      "delta_mae": 1.362
+    },
+    {
+      "feature": "btd_13_11",
+      "delta_mae": 0.908
+    },
+    {
+      "feature": "bt_b10",
+      "delta_mae": 0.747
+    },
+    {
+      "feature": "humidity_std_surround",
+      "delta_mae": 0.562
+    },
+    {
+      "feature": "b15_mean_3x3",
+      "delta_mae": 0.467
+    }
+  ],
+  "top3_pfi_groups": [
+    {
+      "group": "Weather: Humidity",
+      "delta_mae": 2.998
+    },
+    {
+      "group": "Weather: Pressure",
+      "delta_mae": 1.423
+    },
+    {
+      "group": "Static DEM / Topography",
+      "delta_mae": 1.175
+    }
+  ],
+  "ablation_summary": [
+    {
+      "ablation": "drop_all_history_t0_only",
+      "delta_mae": 1.428,
+      "rel_mae_increase_pct": 20.076
+    },
+    {
+      "ablation": "drop_recent_history_3_24h",
+      "delta_mae": 0.288,
+      "rel_mae_increase_pct": 4.049
+    },
+    {
+      "ablation": "drop_far_history_24_48h",
+      "delta_mae": 0.097,
+      "rel_mae_increase_pct": 1.364
+    }
+  ],
+  "st_gnn_component_shares": {},
+  "artifacts": {
+    "grad_shap_lag_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/grad_shap_lag_heatmap.csv",
+    "grad_shap_global_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/grad_shap_global.csv",
+    "grad_shap_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/grad_shap_groups.csv",
+    "grad_shap_slices_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/grad_shap_slices.csv",
+    "intrinsic_itransformer_readout_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/intrinsic_itransformer_readout.csv",
+    "intrinsic_itransformer_cross_attn_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/intrinsic_itransformer_cross_attn.csv",
+    "pfi_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/pfi_groups.csv",
+    "pfi_features_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/pfi_features.csv",
+    "ablation_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/temporal_spatial_ablation.csv",
+    "plot_grad_shap_bar": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/plot_grad_shap_bar.png",
+    "plot_grad_shap_lag_heatmap": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/plot_grad_shap_lag_heatmap.png",
+    "plot_group_importance": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__itransformer__full__air4thai__day/plot_group_importance.png"
+  },
+  "elapsed_seconds": 39.93,
+  "generated_at": "2026-12-06T08:52:30.856779+00:00"
+}

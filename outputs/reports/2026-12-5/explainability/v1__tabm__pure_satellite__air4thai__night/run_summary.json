@@ -1,0 +1,109 @@
+{
+  "suite": "v1",
+  "pipeline": "tabm",
+  "arch": "tabm",
+  "input_mode": "tabular",
+  "loss": "tweedie",
+  "feature_set": "pure_satellite",
+  "provider": "Air4Thai",
+  "regime": "night",
+  "run_id": "v1__tabm__pure_satellite__air4thai__night",
+  "n_folds_averaged": 3,
+  "n_explain_samples": 1024,
+  "n_background_samples": 64,
+  "n_ig_steps": 16,
+  "n_pfi_samples": 4096,
+  "split_date": "2026-01-01",
+  "seq_len": 1,
+  "cadence_hours": 3.0,
+  "oot_explain_subsample_metrics": {
+    "n": 1024,
+    "mae": 8.031,
+    "rmse": 17.307,
+    "r2": 0.3485,
+    "pearson_r": 0.5951,
+    "mean_bias": 1.6066,
+    "aqi_acc": 50.68,
+    "high_risk_recall": 58.54
+  },
+  "oot_pfi_subsample_metrics": {
+    "n": 4096,
+    "mae": 8.032,
+    "rmse": 13.163,
+    "r2": 0.4914,
+    "pearson_r": 0.7085,
+    "mean_bias": 1.8879,
+    "aqi_acc": 49.83,
+    "high_risk_recall": 58.57
+  },
+  "top5_grad_shap_features": [
+    "bt_b10",
+    "bt_b07",
+    "elevation_m",
+    "btd_13_11",
+    "dist_coast_km"
+  ],
+  "top3_grad_shap_groups": [
+    {
+      "group": "Static DEM / Topography",
+      "shap_share": 0.2955817065161085
+    },
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "shap_share": 0.283393273515006
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "shap_share": 0.19797987470936093
+    }
+  ],
+  "top5_pfi_features": [
+    {
+      "feature": "bt_b10",
+      "delta_mae": 7.534
+    },
+    {
+      "feature": "btd_13_11",
+      "delta_mae": 3.169
+    },
+    {
+      "feature": "delta_bt13_rate_per_hour",
+      "delta_mae": 2.481
+    },
+    {
+      "feature": "btd_13_10",
+      "delta_mae": 2.029
+    },
+    {
+      "feature": "bt_b07",
+      "delta_mae": 1.242
+    }
+  ],
+  "top3_pfi_groups": [
+    {
+      "group": "Satellite IR Bands (BT)",
+      "delta_mae": 9.364
+    },
+    {
+      "group": "Satellite BTD / Dust",
+      "delta_mae": 5.416
+    },
+    {
+      "group": "Temporal IR Tendency",
+      "delta_mae": 2.3
+    }
+  ],
+  "ablation_summary": [],
+  "st_gnn_component_shares": {},
+  "artifacts": {
+    "grad_shap_global_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/grad_shap_global.csv",
+    "grad_shap_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/grad_shap_groups.csv",
+    "grad_shap_slices_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/grad_shap_slices.csv",
+    "pfi_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/pfi_groups.csv",
+    "pfi_features_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/pfi_features.csv",
+    "plot_grad_shap_bar": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/plot_grad_shap_bar.png",
+    "plot_group_importance": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__tabm__pure_satellite__air4thai__night/plot_group_importance.png"
+  },
+  "elapsed_seconds": 17.47,
+  "generated_at": "2026-12-06T08:57:20.238180+00:00"
+}

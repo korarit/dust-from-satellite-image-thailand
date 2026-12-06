@@ -1,0 +1,9 @@
+regime,model,model_name,weight,oof_mae,oof_rmse,oof_r2,oof_aqi_acc,fit_seconds,feature_set,provider
+single24h,xgb_tweedie,XGBoost (Tweedie),0.351,6.624,10.377,0.6423,55.57,2076.3,pure_satellite,Air4Thai
+single24h,xgb_l1,XGBoost (L1 MAE),0.1547,6.78,10.853,0.6087,55.1,82.4,pure_satellite,Air4Thai
+single24h,lgb_tweedie,LightGBM (Tweedie),0.2645,6.691,10.454,0.637,55.1,364.0,pure_satellite,Air4Thai
+single24h,lgb_l1,LightGBM (L1 MAE),0.2298,6.754,10.903,0.6051,55.74,367.4,pure_satellite,Air4Thai
+single24h,xgb_tweedie,XGBoost (Tweedie),0.319,5.995,9.62,0.6925,60.03,115.6,full,Air4Thai
+single24h,xgb_l1,XGBoost (L1 MAE),0.1916,6.089,9.834,0.6787,59.34,114.2,full,Air4Thai
+single24h,lgb_tweedie,LightGBM (Tweedie),0.2675,6.03,9.602,0.6937,59.74,504.0,full,Air4Thai
+single24h,lgb_l1,LightGBM (L1 MAE),0.2219,6.089,9.939,0.6718,59.81,502.2,full,Air4Thai

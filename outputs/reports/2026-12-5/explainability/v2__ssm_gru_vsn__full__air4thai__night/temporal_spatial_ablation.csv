@@ -1,0 +1,4 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,ablation,baseline_mae,ablated_mae,delta_mae,rel_mae_increase_pct,baseline_r2,ablated_r2,delta_high_risk_recall
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,drop_all_history_t0_only,6.645,9.284,2.639,39.714,0.6833,0.3256,-6.97
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,drop_far_history_24_48h,6.645,6.96,0.315,4.74,0.6833,0.6476,1.0
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,drop_recent_history_3_24h,6.645,6.719,0.074,1.114,0.6833,0.6805,-0.99

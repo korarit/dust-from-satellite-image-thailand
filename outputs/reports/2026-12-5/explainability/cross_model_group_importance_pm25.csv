@@ -1,0 +1,379 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,group,n_features,sum_feature_mean_abs_shap,shap_share,net_group_mean_abs_shap,net_group_share,delta_mae,rel_mae_increase_pct,delta_rmse,delta_high_risk_recall
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Cloud & Quality Flags,3,0.0788707035147985,0.0015283633821262,0.0596773922566301,0.002029852225241,-0.007,-0.098,-0.003,0.0
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Satellite BTD / Dust,4,3.7331099869222375,0.0723405314166037,2.6017351880360198,0.0884947843936003,1.141,16.041,1.376,-3.71
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Satellite IR Bands (BT),5,2.633999554616873,0.0510418734512499,1.9626599797947304,0.0667574365556369,1.115,15.676,0.793,-0.62
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,2.987281227442147,0.0578877965666835,1.6618520827771277,0.0565258303134352,0.95,13.356,0.921,-1.03
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Static DEM / Topography,8,30.88537349383988,0.5984994654247258,14.459314235015237,0.4918155781537884,1.175,16.519,1.212,-5.98
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Temporal IR Tendency,2,0.2050177881760453,0.0039728526077366,0.1499814583797865,0.0051014326451786,-0.017,-0.239,-0.032,-0.21
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Weather: Humidity,3,6.339002981019816,0.1228377534829811,5.18287651750614,0.1762890943184685,2.998,42.148,4.035,-29.08
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,Weather: Pressure,8,4.742024432264246,0.0918913636678928,3.3217734986408534,0.1129859913946508,1.423,20.006,1.868,-5.16
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Cloud & Quality Flags,3,0.0664796497096797,0.0012525626758089,0.0512766306393762,0.0017556909112709,-0.001,-0.015,-0.004,0.0
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Satellite BTD / Dust,4,3.59129529924824,0.067664653308057,2.6343005553953525,0.0901973761729944,1.171,17.122,1.857,-0.4
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Satellite IR Bands (BT),5,3.425442664096228,0.0645397749222173,2.242449835988806,0.0767805674229137,1.322,19.33,1.722,-7.96
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,3.202456831009078,0.0603384331134251,1.8827810472591624,0.0644656548483824,0.861,12.59,1.18,-7.57
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Static DEM / Topography,8,31.261492995713816,0.5890070042109933,14.068497646999862,0.4816996192239317,1.111,16.245,1.895,-2.19
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Temporal IR Tendency,2,0.151639607421924,0.0028570865409263,0.1106911503197158,0.0037900198228939,-0.012,-0.175,-0.005,0.4
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Weather: Humidity,3,5.658481054582565,0.1066131094507003,4.56524859796863,0.1563122492879,3.686,53.897,5.895,-34.86
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,night,Weather: Pressure,8,5.717620638209212,0.1077273757778713,3.650710042858552,0.1249988223097127,1.625,23.761,3.033,-5.97
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.1424444258651457,0.0026821030338063,0.1125052670019405,0.0038126523296703,0.002,0.03,0.004,0.41
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Satellite BTD / Dust,4,4.333950186908586,0.0816044634535435,2.7205679075756173,0.0921963908646657,0.803,11.851,1.364,-7.21
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Satellite IR Bands (BT),5,3.90524919846927,0.0735324015619997,2.6947703199374127,0.0913221452828391,0.666,9.829,0.797,-6.38
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,4.513089691600902,0.0849775024902883,2.7895150953387846,0.0945329184162596,0.586,8.648,1.069,-10.91
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Static DEM / Topography,8,29.012472998942137,0.5462793041993566,13.145731218988468,0.4454911675951294,1.018,15.024,1.329,-6.18
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Temporal IR Tendency,2,0.1995876206931857,0.0037580590445721,0.1527434780587206,0.0051762712358389,-0.009,-0.133,0.007,0.0
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Weather: Humidity,3,5.479464328598344,0.1031734854495527,4.143898172354569,0.140431141063571,3.032,44.746,4.622,-30.04
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,single24h,Weather: Pressure,8,5.5229711608032845,0.1039926807668805,3.748667753129212,0.1270373132120257,1.763,26.018,2.723,-6.59
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.139804219877061,0.0023082182890016,0.1121028063190882,0.003625238360845,-0.002,-0.028,0.01,0.0
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,6.754809284199107,0.1115243469919355,3.49056684024844,0.1128797505242088,2.675,37.852,4.327,-33.2
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,9.876277822039826,0.1630609227399558,7.164145006492301,0.2316778156852455,1.379,19.513,2.85,-27.42
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,6.282018721218811,0.1037184036141309,3.076807814269974,0.0994993977714552,1.2,16.98,2.596,-30.52
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,day,Static DEM / Topography,8,37.01766413964359,0.611175037909309,16.683213488678298,0.5395103611338057,2.116,29.942,3.247,-5.98
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,0.497449445453664,0.0082130704556669,0.3960428069090037,0.0128074365244396,-0.041,-0.58,-0.036,0.0
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.1282178204739321,0.0022392239491039,0.1067283007782468,0.0036297969383243,-0.003,-0.043,-0.005,0.2
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,6.709952737856831,0.1171840763821085,4.296920294238144,0.1461369478809163,2.58,37.005,4.66,-36.06
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,8.163574065362342,0.1425704359181483,5.324347138988091,0.1810794213226533,2.044,29.317,4.475,-35.46
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,8.012023993908336,0.1399237324549801,3.755863953455891,0.127735786849477,1.398,20.052,3.741,-38.05
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,night,Static DEM / Topography,8,33.6474001875964,0.5876255269872513,15.477612482400104,0.526388877097511,2.166,31.067,3.461,-13.55
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,0.5987673995926318,0.0104570043084074,0.4419084025845402,0.0150291699111179,-0.02,-0.287,0.086,-1.2
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.1496977341487708,0.0022353130021228,0.1164390969108272,0.0033167931050999,-0.015,-0.204,-0.008,0.41
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,7.224513223129342,0.1078777072578851,4.279993551874038,0.1219165510498561,2.581,35.178,4.304,-24.9
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,12.691016652589653,0.1895045018216448,7.589181576064626,0.2161794946255893,1.774,24.179,3.071,-37.24
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,8.286529092352277,0.1237359157634035,4.85616015048827,0.1383287824426854,1.259,17.16,2.852,-41.57
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,38.14592066653631,0.5696016237568233,17.890585594310416,0.5096172378496981,2.17,29.576,3.169,-11.73
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,0.4717958131208846,0.0070449383981201,0.3735671175099284,0.0106411409270709,-0.077,-1.049,-0.104,-0.41
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Cloud & Quality Flags,3,0.1033292938536287,0.0012283693576672,0.1033292938536286,0.0025432018903063,0.057,0.737,0.064,0.0
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Satellite BTD / Dust,4,9.337416680256108,0.1110023702092211,3.624059369042849,0.0891974995105285,1.1,14.223,1.964,2.06
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Satellite IR Bands (BT),5,16.70247625080818,0.1985575363819023,7.040714230756521,0.1732902362241216,3.919,50.672,5.279,-31.13
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,14.571241815608422,0.1732216129804208,7.139958277123925,0.1757328895793334,0.498,6.439,0.598,-2.47
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Static DEM / Topography,8,18.118289493994013,0.2153885969577404,9.014943825104789,0.2218811464006454,1.028,13.292,1.552,-7.63
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Temporal IR Tendency,2,2.662020254766428,0.0316458575152633,1.794929930478323,0.0441778804626918,0.145,1.875,0.378,-3.3
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Weather: Humidity,3,7.162761900353112,0.0851502696527079,5.183070737672248,0.1275688123477563,2.74,35.428,4.28,-16.49
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,day,Weather: Pressure,8,15.461539089183471,0.1838053869450767,6.7286015439038165,0.1656083335846164,1.984,25.653,2.939,-2.89
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Cloud & Quality Flags,3,0.0848266363703563,0.0011003033759211,0.0848266363703563,0.0021529074371566,0.043,0.545,0.08,-0.2
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Satellite BTD / Dust,4,6.726294031053305,0.0872481138765553,3.2725506877748103,0.0830576221768556,0.816,10.344,1.169,-1.99
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Satellite IR Bands (BT),5,10.03601726926533,0.1301792002451042,5.880749034088069,0.1492539239238838,2.32,29.408,2.974,-24.7
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,14.979869265338952,0.1943068996812111,6.735477608974331,0.1709470097794727,0.588,7.453,0.636,-1.59
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Static DEM / Topography,8,17.97585505994808,0.2331684345135899,8.477300114740757,0.2151546170515428,0.791,10.027,1.412,-11.36
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Temporal IR Tendency,2,2.9482979315909423,0.0382429659616259,2.3258899288028565,0.0590312894627209,0.546,6.921,1.102,-0.8
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Weather: Humidity,3,6.448241534330162,0.0836414389697251,4.588566688265776,0.1164582231685542,3.907,49.525,6.064,-34.26
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,night,Weather: Pressure,8,17.89446004394737,0.232112643376267,8.03560699069764,0.2039444069998131,1.628,20.636,2.895,-14.54
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.1246039959470977,0.0013270261534308,0.1246039959470977,0.0027938333691213,0.029,0.38,0.024,0.21
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Satellite BTD / Dust,4,9.0498657777783,0.0963806054602702,3.672851229685269,0.0823515670369809,1.237,16.21,2.348,-4.32
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Satellite IR Bands (BT),5,14.986789227575706,0.1596085351018106,5.6758817474688685,0.1272629156451601,3.359,44.018,4.321,-21.19
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,21.637496333898795,0.2304382240039706,9.49997874787342,0.2130056699226643,0.617,8.085,0.664,-5.14
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Static DEM / Topography,8,21.187774981081056,0.2256487147076652,10.933412461810766,0.2451456900880047,1.036,13.576,1.525,-8.85
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Temporal IR Tendency,2,3.3982560836629228,0.0361912526544548,2.30526894126577,0.0516880477544378,0.495,6.487,0.889,-2.67
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Weather: Humidity,3,7.123905213590282,0.0758692244268805,5.087817441384459,0.1140775144143251,3.893,51.016,6.295,-26.75
+v1,tabm,tabm,tabular,tweedie,full,Air4Thai,single24h,Weather: Pressure,8,16.38847508883532,0.1745364174915169,7.29983741247914,0.1636747617693055,1.627,21.321,2.657,-6.58
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.1296723836641623,0.0016962299265427,0.1296723836641623,0.0035788138866756,0.037,0.485,0.105,0.0
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,11.154593752262524,0.1459119914847652,4.892410561927287,0.1350251022121285,2.333,30.593,3.594,-8.25
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,16.650168588066858,0.2177989903710425,8.622737102717299,0.2379779750504144,5.912,77.524,7.006,-37.32
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,20.83483855618865,0.2725381895132158,7.878234835612774,0.2174305386812662,1.039,13.624,1.272,-15.26
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,day,Static DEM / Topography,8,23.04568926668926,0.3014580800273118,11.894535905084544,0.3282759911541829,2.106,27.616,3.537,-9.9
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,4.632446872711324,0.0605965186771217,2.8157501363069364,0.0777115790153323,0.924,12.116,1.317,-2.68
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.1166022031699564,0.0014413952269559,0.1166022031699564,0.002775625422867,0.121,1.506,0.072,-0.6
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,12.600478591068468,0.1557626631810208,5.645214799311058,0.134379979867742,5.416,67.43,6.039,15.14
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,16.015655624984742,0.1979798747093609,10.48296264170267,0.2495388322368555,9.364,116.584,11.686,-32.28
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,22.925204300267414,0.283393273515006,10.41499423667752,0.2479208968307419,1.463,18.215,1.641,-4.79
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,night,Static DEM / Topography,8,23.91119212271868,0.2955817065161085,11.200390030436893,0.2666166373305496,2.163,26.93,3.696,-11.36
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,5.326239217683677,0.0658410868515477,4.149180076304295,0.0987680283112438,2.3,28.635,2.996,5.77
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.2040000023784123,0.0023894437725104,0.2040000023784121,0.0055002458734952,0.077,1.016,0.106,-1.65
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,12.019771023776457,0.1407870915927196,5.003858884274374,0.1349139895044195,2.651,34.974,3.652,-10.29
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,16.937047764564795,0.1983829550682127,8.592701001437337,0.2316763121289824,6.009,79.274,7.413,-38.69
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,28.069273981247616,0.3287742702520674,9.462152568993371,0.2551184559569185,1.342,17.704,1.709,-11.53
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,22.64172252906012,0.2652015797314421,10.11689029972096,0.2727714876219669,2.139,28.219,3.518,-12.35
+v1,tabm,tabm,tabular,tweedie,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,5.503703773890567,0.0644646595830475,3.7096487185620695,0.1000195089142173,2.562,33.799,3.594,5.14
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Cloud & Quality Flags,3,1.132427562521239,0.0252287459323714,1.0301111208829872,0.0440976706518843,0.162,2.474,0.128,0.82
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Satellite BTD / Dust,4,7.386962702474747,0.1645701777319146,3.394479103880454,0.1453130817860834,1.052,16.064,2.673,-11.55
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Satellite IR Bands (BT),5,5.655112859208557,0.1259872244951503,2.6414500156445166,0.1130769200253474,0.82,12.521,1.112,-13.41
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,7.6540685521529985,0.1705208856108183,3.036941552602601,0.1300073804279453,2.407,36.754,2.357,-10.93
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Static DEM / Topography,8,9.27342188778304,0.2065975895267761,4.08843863827398,0.1750205554489144,0.783,11.956,0.762,-2.27
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Temporal IR Tendency,2,0.7964238070127796,0.0177430985844982,0.5641455500043099,0.0241503117085968,0.024,0.366,0.054,-1.04
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Weather: Humidity,3,7.092912975899599,0.1580192016794322,5.742668480494945,0.2458359085559167,3.166,48.343,4.556,-33.61
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,day,Weather: Pressure,8,5.89506890389841,0.1313330764390388,2.8615282117344347,0.1224981713953114,2.053,31.348,3.095,-4.54
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Cloud & Quality Flags,3,0.970078448153147,0.0220348242465964,0.8079905082669003,0.0352148420726476,0.062,0.942,0.071,-0.8
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Satellite BTD / Dust,4,6.919210815195378,0.1571662524079805,3.6163903332579697,0.1576139981296187,1.19,18.085,2.448,-5.38
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Satellite IR Bands (BT),5,4.960099656060272,0.1126660677545916,2.8358012449153898,0.1235933986443883,1.592,24.195,1.792,-3.78
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,8.15921813102794,0.185332369613123,2.6814751844365268,0.1168673693261555,1.911,29.043,2.611,-8.37
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Static DEM / Topography,8,8.83398200744519,0.2006592779194695,4.170087595912302,0.181745917330319,0.765,11.626,0.97,-1.19
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Temporal IR Tendency,2,0.8584026984868183,0.0194981680398852,0.6620986069171881,0.02885640071332,0.108,1.641,0.13,0.6
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Weather: Humidity,3,6.530325399103284,0.1483329237097007,5.107017601899092,0.2225803601317819,3.59,54.559,5.736,-37.65
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,night,Weather: Pressure,8,6.793470031246172,0.1543101163086527,3.06374014112107,0.1335277136517686,2.048,31.125,3.526,-4.98
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.8064873121162688,0.0178587414843196,0.6845666890255576,0.0292610945483389,0.122,1.835,0.14,0.2
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Satellite BTD / Dust,4,6.683334941112033,0.1479948279077614,3.263433935731207,0.1394921057020984,0.931,14.004,2.471,-11.32
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Satellite IR Bands (BT),5,7.083105552274925,0.1568472920327732,3.1465227054225453,0.1344948561737962,1.414,21.27,1.325,-4.12
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,8.432054743967209,0.1867182329986013,3.751035064478908,0.1603341112493922,2.536,38.147,2.859,-12.97
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Static DEM / Topography,8,7.998585381832909,0.1771195484769366,3.79902046010064,0.1623851973170266,0.745,11.206,0.882,-2.89
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Temporal IR Tendency,2,0.7427353510586349,0.0164470270350753,0.534169483747006,0.022832521680258,0.126,1.895,0.242,-2.06
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Weather: Humidity,3,6.775048742218156,0.1500257254059509,5.169849426945215,0.2209798626016288,3.458,52.016,5.661,-43.21
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,Weather: Pressure,8,6.6378946571853845,0.1469886046585813,3.0465178169364258,0.1302202507274608,1.678,25.241,2.687,-5.97
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.6547322502118016,0.0124995839834335,0.5471210996686139,0.0213609047894445,0.012,0.184,-0.056,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,10.798149704749564,0.2061489701424409,4.65142357549923,0.1816026035036803,4.567,70.046,6.138,-2.88
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,12.815722734029467,0.2446667360139656,6.401041138973252,0.2499118209949181,3.781,57.991,4.246,-22.06
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,12.902420858931864,0.2463219019128092,6.639086068490371,0.2592056593756808,5.749,88.175,6.338,-25.98
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,day,Static DEM / Topography,8,13.47753892939356,0.2573015605744999,6.247108143980388,0.2439019119418982,2.611,40.046,3.536,-6.39
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,1.7317588262076953,0.0330612473728505,1.1274187148090815,0.0440170993943779,0.953,14.617,0.97,3.92
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.7205986625735928,0.0138231482085905,0.6297922379975602,0.0243819040524699,0.04,0.628,0.088,-0.2
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,12.85435950269951,0.2465834669991112,4.806584191814954,0.1860830723439386,4.995,78.378,7.011,1.39
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,11.198928218333943,0.2148275490638826,6.360631302284387,0.2462467664233672,5.533,86.819,7.078,-26.89
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,13.964553635587096,0.2678801732466689,7.4013874330374465,0.2865388097212067,5.972,93.708,7.834,-31.28
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,night,Static DEM / Topography,8,11.555834933493568,0.2216740430646799,5.300028845629091,0.2051863884514121,2.46,38.6,3.61,-8.97
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,1.8355764892414408,0.0352116194170668,1.3318900058221783,0.0515630590076053,1.11,17.417,1.26,5.77
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.7340169561890122,0.0135477055378095,0.6172843965019682,0.0235646764526816,0.05,0.757,0.15,-1.03
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,12.305399493404984,0.2271199969648022,4.744045492610894,0.1811027425019677,3.391,51.371,5.344,-4.94
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,14.43240995010477,0.2663780973400616,7.009057009179864,0.2675689869947935,4.012,60.779,5.109,-26.95
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,12.871232678270736,0.2375635450428772,6.777488211346803,0.2587289064283715,4.923,74.58,6.746,-35.39
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,12.040403338308732,0.2222289793287311,5.797895463907102,0.2213331998794591,2.383,36.101,3.454,-7.82
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,1.7967051508779142,0.0331616757857181,1.2495560519424864,0.0477014877427265,1.253,18.982,1.175,5.35
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Cloud & Quality Flags,3,0.4819309943600265,0.0111968613702434,0.3914080001431668,0.0189095994625312,0.001,0.016,0.031,0.41
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Satellite BTD / Dust,4,6.623921444755936,0.1538957465120164,2.912163613985514,0.1406916759230294,1.711,26.743,3.16,-16.7
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Satellite IR Bands (BT),5,7.151145053455948,0.1661449060946505,2.960037520672244,0.1430045474019505,2.814,43.982,2.566,-1.86
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,8.916775430457363,0.2071663776201084,2.9857564138747037,0.1442470717471357,2.548,39.825,2.95,-10.72
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Static DEM / Topography,8,8.411335164177368,0.1954233175996769,3.666110048589265,0.1771161360499192,1.454,22.726,1.578,-4.33
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Temporal IR Tendency,2,0.7444952655372084,0.0172971034786678,0.5691612309773031,0.0274971663927291,0.346,5.408,0.225,1.03
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Weather: Humidity,3,5.951487293394587,0.1382728626105389,4.907823388211041,0.2371054614876755,3.69,57.674,5.228,-32.99
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,day,Weather: Pressure,8,4.760524180030456,0.1106028247140974,2.306444639714087,0.1114283415350292,2.128,33.26,3.602,-9.48
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Cloud & Quality Flags,3,0.5287616260949504,0.012214278078084,0.441574536134811,0.0205457672758306,-0.002,-0.03,0.075,0.59
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Satellite BTD / Dust,4,6.534474320664718,0.1509449296389867,3.25849371525577,0.1516125774131205,1.703,25.233,3.503,-9.77
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Satellite IR Bands (BT),5,5.9144838696732895,0.1366232856307162,2.862490564617397,0.1331871748871294,1.423,21.085,1.679,-4.39
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,9.804088096902824,0.2264722937668356,3.3326804488386115,0.1550643692136372,2.678,39.68,3.446,-10.16
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Static DEM / Topography,8,8.272620589338079,0.1910957288237754,3.5564748620946505,0.1654771705781296,1.164,17.247,1.781,0.39
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Temporal IR Tendency,2,0.690520167300126,0.0159508650508884,0.55677964162597,0.0259060792791619,0.18,2.667,0.376,-0.2
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Weather: Humidity,3,5.706737420392998,0.1318243880254116,4.525995115361957,0.2105874200666851,3.525,52.23,5.962,-37.26
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,night,Weather: Pressure,8,5.838766502463708,0.1348742309853018,2.9577498923887364,0.1376194412863053,1.947,28.849,3.799,-8.77
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.339073892103966,0.0072082375438253,0.2658122730526813,0.0113157833696911,-0.002,-0.029,0.019,-0.62
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Satellite BTD / Dust,4,7.616615741206022,0.161918616623595,3.8980937432248384,0.1659441223180042,1.37,19.985,2.947,-15.23
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Satellite IR Bands (BT),5,8.778939742344638,0.1866280020944402,3.221896479071776,0.1371580107195476,4.238,61.823,4.104,-3.09
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,8.66315468472233,0.1841665734241632,3.4799744372596795,0.1481445397981645,4.968,72.473,5.789,-0.2
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Static DEM / Topography,8,9.84053325358223,0.2091959979861376,4.419645021331187,0.18814686416833,0.923,13.465,1.393,-6.38
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Temporal IR Tendency,2,0.7682058485127236,0.0163309837990645,0.5956834724919631,0.0253585925668997,0.116,1.692,0.24,-1.65
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Weather: Humidity,3,5.795260949756628,0.1231991566649197,4.631004135373791,0.1971445448256184,3.232,47.148,5.636,-40.95
+v1,tft_lite,tft_lite,sequence,pinball,full,Air4Thai,single24h,Weather: Pressure,8,5.237993647928775,0.1113524318638545,2.9782900303820563,0.126787542233744,1.442,21.036,3.14,-11.73
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,1.0637887172015417,0.0201536643519789,0.948806658495182,0.0385228995893843,-0.037,-0.577,-0.016,0.0
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,12.593657408002134,0.2385890546314217,5.017744981666638,0.2037275817609187,2.806,43.721,4.914,-30.73
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,11.584382583968916,0.2194681655736987,5.413551830750239,0.2197979026924993,3.836,59.769,4.311,-23.51
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,14.715522599310743,0.2787881638852563,7.250300853689696,0.2943725249804771,7.922,123.434,9.182,-35.06
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,day,Static DEM / Topography,8,11.70473357728354,0.221748236309992,5.143410445124744,0.208829778280416,2.554,39.794,3.776,-5.98
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,1.1218008941450768,0.0212527152476523,0.8558644239093145,0.0347493126963044,0.892,13.898,1.135,2.47
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.9479371953322038,0.02166718859073,0.8697767525826023,0.0415572428649069,-0.029,-0.461,0.004,-0.6
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,11.859031160862834,0.271064228654632,4.4140985158950885,0.2109021234586936,4.626,73.616,6.98,-14.14
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,9.736390634221006,0.2225466129016629,5.971390650854696,0.2853083055875724,4.972,79.122,6.424,-32.07
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,10.897850316618712,0.2490943273525356,4.832025816509199,0.2308703581579144,6.413,102.053,7.923,-12.15
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,night,Static DEM / Topography,8,9.357867266301,0.213894629163598,4.107967539989763,0.1962754284172434,2.34,37.237,3.875,-5.78
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,0.9508170209704384,0.0217330133368411,0.7343475176233198,0.0350865415136691,0.559,8.896,0.555,2.59
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,1.1271730189658284,0.0187589164407201,0.9753753693368878,0.0361374120128944,0.038,0.579,0.1,-0.82
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,15.386441863588097,0.2560680324870314,5.216121624282096,0.1932559937147074,3.272,49.825,5.198,-15.22
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,14.016995638675578,0.2332770972260337,6.801477067357956,0.2519930139782665,6.955,105.908,9.2,-47.73
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,15.137099309854545,0.2519183624258238,7.531735214388643,0.2790488945803795,8.85,134.765,11.236,-33.74
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,13.044291484819684,0.2170889205781705,5.4527004328308895,0.202021179044187,2.781,42.348,4.058,-10.7
+v1,tft_lite,tft_lite,sequence,pinball,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,1.3753188940773609,0.0228886708422205,1.0133268998610798,0.0375435066695649,1.436,21.867,1.351,6.38
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Cloud & Quality Flags,3,1.0670694495799695,0.0248217407318231,0.9730297078406588,0.0428127529731255,0.12,1.857,0.094,0.41
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Satellite BTD / Dust,4,6.822368446900507,0.1586991932273892,3.4462496946469727,0.1516330238138954,1.097,16.976,2.81,-20.0
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Satellite IR Bands (BT),5,4.6507402937271225,0.1081836518020248,2.291774502757049,0.100836772881669,0.786,12.163,0.894,-7.63
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,7.491114595953381,0.1742552974094831,2.722930431763748,0.1198073882007288,1.89,29.248,1.762,-8.25
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Static DEM / Topography,8,9.61689131811278,0.2237042612721029,4.254276808023159,0.187185756604894,0.684,10.585,0.674,-3.3
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Temporal IR Tendency,2,0.7740130895588369,0.0180047814503821,0.5237070585943175,0.0230428123100557,0.067,1.037,0.06,-1.03
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Weather: Humidity,3,7.0443814611160285,0.1638635707476317,5.737094695330361,0.2524288991337048,3.273,50.65,4.571,-36.29
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,day,Weather: Pressure,8,5.522729029339352,0.1284675033591629,2.778504012039829,0.1222525940819264,2.029,31.399,2.973,-4.74
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Cloud & Quality Flags,3,0.8685458953077951,0.0209688888532421,0.7584730784514334,0.0353597989581439,0.073,1.131,0.077,0.79
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Satellite BTD / Dust,4,6.371832217883616,0.1538321029321776,3.118172456784416,0.1453683121012434,1.238,19.182,2.484,-8.17
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Satellite IR Bands (BT),5,5.008689783365135,0.1209224059835477,2.730190069276437,0.1272806836654487,1.313,20.344,1.41,-5.38
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,7.698588602071107,0.1858633488406024,2.473376115666599,0.1153080902705317,1.865,28.897,2.079,-9.56
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Static DEM / Topography,8,8.193134592052367,0.1978029365500794,3.807134243283315,0.1774875144204391,0.755,11.698,0.89,-2.19
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Temporal IR Tendency,2,0.7780407921455144,0.0187838673602921,0.5891466866033467,0.027465850782316,0.194,3.006,0.133,0.79
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Weather: Humidity,3,6.827372584481776,0.1648299964999976,5.358938977990684,0.2498322093087258,3.386,52.464,5.427,-40.64
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,night,Weather: Pressure,8,5.674487939744191,0.1369964529800607,2.614720827540345,0.1218975404931509,1.85,28.664,3.122,-4.98
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.827550522107094,0.0184893983929095,0.6666404901595491,0.0285461166140051,0.094,1.408,0.16,1.03
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Satellite BTD / Dust,4,6.575488976990854,0.1469116773852219,3.290730022135584,0.1409118773067743,0.866,12.974,2.311,-10.08
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Satellite IR Bands (BT),5,6.976719406559154,0.1558760959451397,3.147420811728505,0.1347752542055246,1.495,22.397,1.598,-2.88
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,7.958320640333997,0.1778073445993288,3.3274132335201068,0.1424826838290546,2.327,34.861,2.785,-9.06
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Static DEM / Topography,8,8.700843069920516,0.1943970181594884,4.1081849557619226,0.1759159975281645,0.786,11.775,1.005,-2.06
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Temporal IR Tendency,2,0.8294173803178526,0.0185311083360244,0.5799627409327346,0.0248345011724109,0.028,0.419,0.208,-1.24
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Weather: Humidity,3,6.735777709117114,0.1504928994943335,5.215413064747652,0.2233284532430078,3.306,49.528,5.56,-42.18
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full,Air4Thai,single24h,Weather: Pressure,8,6.153992024413356,0.1374944576875535,3.017340785557927,0.1292051161010578,1.592,23.85,2.819,-4.32
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.6216350645405497,0.0129218345513821,0.5395719481030045,0.0225547582743641,0.034,0.528,0.039,1.44
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,10.137261904705568,0.2107217378952876,4.36280665493265,0.1823705806903962,4.297,66.672,5.83,-9.9
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,11.36167590917663,0.2361734475729972,6.15079831805705,0.2571107889242213,4.705,73.002,5.256,-19.38
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,11.685071644710822,0.2428958260673376,5.899461499263536,0.2466046067306036,4.127,64.034,4.293,-21.03
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,day,Static DEM / Topography,8,12.635690932439216,0.2626562061650368,5.921496650049278,0.2475257026127355,2.419,37.533,3.339,-3.92
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,1.6660027144597709,0.0346309477479585,1.0486195669733338,0.0438335627676791,0.519,8.053,0.608,1.24
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.7607969724096967,0.0147147781325185,0.6892884229011772,0.0269938701061493,0.024,0.374,0.081,-0.4
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,12.38183879057095,0.2394804623088706,4.712968042827525,0.1845689597208839,3.635,56.629,5.435,-2.59
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,10.684893494624282,0.2066593885685436,6.191485251946945,0.242470558190641,4.341,67.627,5.797,-33.07
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,13.870396464588303,0.268271055206798,7.101573243623214,0.2781113671992635,4.519,70.4,5.936,-24.9
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,night,Static DEM / Topography,8,12.350473414241,0.2388738161595355,5.671268396608629,0.2220978582388165,2.475,38.557,3.592,-8.76
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,1.654519219391534,0.0320004996237336,1.168414780212552,0.0457573865442456,0.751,11.7,0.835,3.79
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.7573383003705259,0.0146553618773107,0.665609552826643,0.0258856544677194,0.053,0.812,0.079,-1.03
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,11.443330632167662,0.2214415293853259,4.77563680938501,0.1857252255261116,3.289,50.36,5.034,0.82
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,12.444126522930295,0.2408080739497249,6.141141326214448,0.2388298991995123,4.075,62.395,5.257,-32.3
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,13.360351808464223,0.2585380806245131,7.299618491366969,0.2838832483867823,4.323,66.192,5.849,-32.72
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,12.129968392021889,0.2347287549810292,5.712718336304458,0.2221684654269029,2.242,34.329,3.044,-4.73
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,1.5414179370524792,0.0298281991820957,1.118728224944313,0.0435075069929712,0.852,13.045,0.913,3.09
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Cloud & Quality Flags,3,0.8853338037994615,0.0209395510035713,0.7988698673645163,0.035762186003189,0.093,1.474,0.042,0.21
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Satellite BTD / Dust,4,6.724430799578854,0.1590434716188269,3.3428125441998,0.1496442522908667,1.131,17.921,2.655,-14.43
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Satellite IR Bands (BT),5,5.00148397861019,0.1182930420302527,2.7465644451956077,0.1229526266685596,0.967,15.322,1.217,-7.42
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,7.564113456885802,0.1789033004811572,2.674263807245711,0.1197160183445488,1.798,28.49,1.791,-7.63
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Static DEM / Topography,8,8.622252784084026,0.2039299766519575,3.944670742867364,0.1765870194768428,0.811,12.851,0.819,-2.27
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Temporal IR Tendency,2,0.7813709790577423,0.0184806650310578,0.4697572099594325,0.021029138042633,0.068,1.077,0.098,-1.86
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Weather: Humidity,3,7.312034622188987,0.1729412355589751,5.904764342340311,0.264332514396139,3.122,49.469,4.705,-34.02
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,day,Weather: Pressure,8,5.38943743510918,0.1274687576242012,2.4566928898191884,0.1099762447772207,2.058,32.61,3.103,-3.3
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Cloud & Quality Flags,3,0.8578445497458442,0.019742021613739,0.7396239046070028,0.0326913727986755,0.071,1.091,0.101,0.6
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Satellite BTD / Dust,4,6.569727056400059,0.151192536669077,3.385838601745045,0.1496540488704286,1.053,16.178,2.881,-10.96
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Satellite IR Bands (BT),5,5.156829233791838,0.1186767861636965,3.069978674701514,0.1356930417114873,1.791,27.516,2.395,-10.76
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,7.8838913833918465,0.1814360820237259,2.571585729580583,0.1136640760876199,1.486,22.83,2.284,-4.18
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Static DEM / Topography,8,8.448622257805898,0.1944325265799466,3.8697799275100415,0.1710442529927185,0.739,11.354,0.863,-3.19
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Temporal IR Tendency,2,0.8001173965321448,0.0184135166919766,0.6040917925600942,0.0267008541397747,0.1,1.536,0.08,1.79
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Weather: Humidity,3,7.262023543341774,0.1671247148386163,5.566520386743716,0.2460401726079413,3.501,53.787,6.097,-39.05
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,night,Weather: Pressure,8,6.473665203551319,0.1489818154192218,2.817017991112482,0.1245121807913539,1.882,28.914,3.614,-3.79
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.8522054995888279,0.0181594247742404,0.7173140781808793,0.0303907282988718,0.124,1.862,0.163,-0.42
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Satellite BTD / Dust,4,7.505691962747234,0.1599368328905305,3.509067526110133,0.1486700470717876,0.906,13.604,2.191,-12.35
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Satellite IR Bands (BT),5,7.428479083890857,0.1582915237885928,3.2832447715177304,0.1391025254138759,1.715,25.751,1.466,-4.53
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,8.708664063322232,0.1855706517011831,3.5153827766511823,0.1489376077807856,2.263,33.979,2.774,-12.35
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Static DEM / Topography,8,8.214972456277088,0.175050705979012,3.902468768396469,0.1653374325733836,0.797,11.967,0.899,-4.53
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Temporal IR Tendency,2,0.8086150669059248,0.0172305676106059,0.5701457619852544,0.0241555902362728,0.105,1.577,0.142,-1.03
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Weather: Humidity,3,6.7667386987978,0.1441906704744893,5.092670965296017,0.2157631981995442,3.27,49.099,5.373,-40.54
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full,Air4Thai,single24h,Weather: Pressure,8,6.643735283956694,0.1415696227813455,3.0127618869539328,0.1276428704254781,1.637,24.58,2.688,-5.77
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.641543747364399,0.0122985099990082,0.5521699719355286,0.022108729330383,-0.008,-0.124,0.027,0.62
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,11.39436947977708,0.2184321296172444,4.290039566303321,0.1717719695179448,4.486,69.41,6.012,-2.06
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,12.084745542715387,0.2316667639629207,6.134689652053264,0.2456312366420817,3.449,53.365,4.391,-30.93
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,12.959847717564728,0.2484426313792161,6.410382641443341,0.2566699058752958,5.27,81.541,5.715,-24.13
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,day,Static DEM / Topography,8,13.523491146656909,0.2592477781475286,6.526902696326355,0.2613353358803717,2.546,39.393,3.624,-2.48
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,1.5603497068702512,0.0299121868940816,1.0610170624115702,0.0424828227539227,0.689,10.661,0.788,2.68
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.6891978280833413,0.0136914097850823,0.6135668040837599,0.0247014717298745,-0.006,-0.095,0.085,-1.19
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,12.133059609718934,0.2410319422007886,4.40558395032715,0.1773635840112025,2.948,46.646,5.091,-12.94
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,10.328879981651992,0.2051906182627003,6.547714309723117,0.2636032113217798,4.041,63.94,5.721,-33.26
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,13.275222930618602,0.2637218367865226,6.144214557514568,0.2473587899224267,3.976,62.911,5.734,-27.88
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,night,Static DEM / Topography,8,12.222035175070689,0.2427995057020812,5.81331921596014,0.2340373359738881,2.445,38.687,3.836,-7.37
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,1.689578350583007,0.0335646872628247,1.3148824324905846,0.0529356070408283,1.057,16.725,1.351,4.19
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.7051767035474774,0.0138827463675532,0.6173510311545072,0.0248530171803026,0.026,0.397,0.067,-0.42
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,11.160606119735778,0.2197177860371882,4.643604438458285,0.1869399661837605,3.345,51.038,5.045,-1.86
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,12.397463270264724,0.2440676745506733,6.3276346140512345,0.254734832919287,3.235,49.359,4.568,-36.01
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,13.155397748675949,0.2589890581898002,6.654907467256324,0.2679100240712996,5.056,77.144,6.505,-33.54
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,11.850540972430188,0.2333004675436921,5.504868494843947,0.221612315155302,2.242,34.208,3.133,-6.59
+v2,ir_pinball,temporal_ir_net,sequence,pinball,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,1.5260025983794074,0.0300422673110927,1.0917178231589304,0.0439498444900481,0.615,9.384,0.53,4.73
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Cloud & Quality Flags,3,0.2439502225486289,0.0072722230845225,0.2001811709166396,0.0100918428431499,0.016,0.252,0.025,-0.21
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Satellite BTD / Dust,4,4.153712494856658,0.123823309427582,2.5659349228270214,0.1293578805056724,1.121,17.645,2.292,-12.78
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Satellite IR Bands (BT),5,5.325042500659139,0.1587409783634762,2.871207179536824,0.1447477377284176,2.281,35.904,1.723,0.41
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,4.911386540836051,0.1464097806763081,2.2094432929722165,0.1113858730140627,1.558,24.524,1.72,-4.12
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Static DEM / Topography,8,8.584875486717369,0.2559174943151072,4.068922690370774,0.2051288247746744,1.262,19.865,1.649,-6.81
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Temporal IR Tendency,2,0.4790259871349225,0.014279896141658,0.3512852479456446,0.0177095353131921,-0.006,-0.094,0.049,-0.21
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Weather: Humidity,3,6.088288463290973,0.1814935499767832,5.147495133660149,0.2595034872006488,3.1,48.796,4.566,-32.37
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,day,Weather: Pressure,8,3.759199474332793,0.1120627680145629,2.421468557391546,0.1220748186201817,1.767,27.814,2.682,-7.63
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Cloud & Quality Flags,3,0.4036196776568762,0.0116387531611826,0.3462542974678927,0.0171964952173643,-0.005,-0.075,-0.002,-0.19
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Satellite BTD / Dust,4,5.052884612129757,0.1457046819271068,3.32263004559797,0.1650162672522347,1.123,16.9,2.367,-7.76
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Satellite IR Bands (BT),5,5.049463899681515,0.1456060424651966,2.500045376506841,0.124163132919037,1.511,22.739,1.755,-3.78
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,5.634163849780283,0.1624664156562692,2.739871656204154,0.1360739496279489,1.77,26.637,3.416,-6.97
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Static DEM / Topography,8,8.28850437568159,0.2390068221251332,3.696351343710451,0.1835768932505717,1.25,18.811,1.926,-2.19
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Temporal IR Tendency,2,0.4000906129305865,0.0115369892593888,0.2906469629078305,0.0144347929950225,-0.011,-0.166,0.012,-0.59
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Weather: Humidity,3,5.886202970256599,0.1697342008326877,4.629139552166662,0.2299032149246544,3.453,51.964,5.912,-43.42
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,night,Weather: Pressure,8,3.964014736531842,0.1143060945730348,2.610227442788746,0.1296352538131663,1.653,24.876,2.896,-3.58
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.7556509528767207,0.0222588332113005,0.6951061546217774,0.0340930256678652,0.004,0.059,0.018,0.21
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Satellite BTD / Dust,4,4.361142158597441,0.1284639892921943,2.51600611208302,0.1234031095673813,0.759,11.213,2.189,-9.26
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Satellite IR Bands (BT),5,4.770844115179751,0.1405323754739251,2.409870551081835,0.1181974551771456,1.769,26.134,1.487,-3.29
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,6.039965927418987,0.1779162636777494,3.433930516678568,0.1684247513395854,1.894,27.98,2.565,-9.87
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Static DEM / Topography,8,7.856584270452229,0.23142748410595,3.564572088267824,0.1748323574640143,1.091,16.118,1.465,-4.52
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Temporal IR Tendency,2,0.4657263729153179,0.0137186694694967,0.3451741587301313,0.0169298334869059,-0.037,-0.547,-0.063,-1.03
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Weather: Humidity,3,5.762884755924707,0.1697544218130583,4.725508265295858,0.2317730515134094,2.646,39.09,4.98,-50.0
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,full,Air4Thai,single24h,Weather: Pressure,8,3.935564584244721,0.1159279629563253,2.698346842242524,0.1323464157836927,1.15,16.989,1.981,-7.2
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,1.002009278592293,0.023553033393794,0.9500022074271623,0.0424611611245105,0.051,0.778,-0.003,0.0
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,10.401776815516492,0.2445021238075156,4.297062698445002,0.1920608922530179,3.527,53.773,4.305,-10.52
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,10.044123094389915,0.2360951856512708,6.313146378079118,0.2821714765150064,3.764,57.387,3.697,-30.52
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,10.20704563375488,0.2399248108775518,5.511348796649601,0.2463344478974367,7.936,120.994,7.993,-10.72
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,day,Static DEM / Topography,8,10.05604868096797,0.2363755061482108,4.733339103859294,0.2115606393065413,2.555,38.954,3.417,-8.25
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,0.8316814171977545,0.0195493401216567,0.5685400307659995,0.0254113829034867,0.079,1.204,-0.005,-1.65
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.1688096760421953,0.0039535476394785,0.1252432702278601,0.0057175484279161,0.008,0.123,0.006,0.0
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,10.552891263351786,0.2471502778873245,4.33196530861695,0.197760896813126,2.902,44.77,4.826,-25.5
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,10.025632466335397,0.2348017986934104,5.927925988491259,0.2706189630360054,3.538,54.582,4.867,-27.29
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,11.808397320743255,0.2765544158841908,6.466192217448498,0.2951916464670249,6.474,99.877,7.837,-24.3
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,night,Static DEM / Topography,8,9.386529018196896,0.219833901188892,4.502894052460609,0.2055640575647654,2.398,36.995,3.702,-9.96
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,0.7560182162512123,0.0177060587067036,0.5508442106264253,0.025146887691162,0.217,3.348,0.137,-2.39
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.4986419767075832,0.0103623807793296,0.4193759291779268,0.0171191841212579,0.011,0.168,0.001,0.21
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,11.601235712382117,0.2410876492112087,4.638024187658578,0.1893270083073567,3.127,47.85,4.45,-10.08
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,11.580389906326133,0.2406544482572288,6.682154824396692,0.2727696818218331,3.559,54.461,4.739,-39.3
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,12.321866742785174,0.2560632298627676,6.536266898530591,0.2668144466969516,5.764,88.202,6.489,-32.1
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,11.151738192285013,0.2317465494238113,5.547101865902808,0.226436119898227,2.494,38.164,3.406,-11.93
+v2,ssm_gru_vsn,ssm_gru_vsn,sequence,pinball,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,0.966534094818404,0.0200857424656537,0.6745013005381715,0.0275335591543736,0.184,2.816,0.119,-1.64
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Cloud & Quality Flags,3,1.1369952227241242,0.0298115416754328,1.0343872357862924,0.0510945921850264,0.189,2.949,0.188,1.24
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Satellite BTD / Dust,4,5.792192237358627,0.1518688705326531,2.8252749277753635,0.1395572811139044,1.239,19.329,3.109,-14.64
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Satellite IR Bands (BT),5,4.178901446475614,0.1095690572302093,2.316205605257984,0.1144112927180198,1.212,18.908,1.343,-6.59
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,6.400078180748356,0.1678073870480121,2.2275830754907315,0.1100336942131224,2.263,35.304,2.46,-2.27
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Static DEM / Topography,8,8.509404246010376,0.2231130388615491,3.8507625337213462,0.1902122671808772,0.642,10.016,0.905,-1.65
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Temporal IR Tendency,2,0.7958307499219641,0.0208663511452994,0.4908464195822286,0.0242458498774591,0.065,1.014,0.06,0.42
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Weather: Humidity,3,6.431830185144047,0.1686399113923561,5.115645598994926,0.2526924314230162,3.109,48.502,4.971,-37.32
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,day,Weather: Pressure,8,4.894198261675744,0.1283238421144877,2.3838487049389965,0.1177525912885742,1.928,30.078,2.856,-2.68
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Cloud & Quality Flags,3,0.9588148823707302,0.0256006977606941,0.8689331526851587,0.0436530545369104,0.119,1.812,0.159,-0.6
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Satellite BTD / Dust,4,6.158929819713306,0.1644456127484697,3.39987416878882,0.1708012774632235,1.387,21.118,2.837,-6.97
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Satellite IR Bands (BT),5,4.091776664591705,0.1092518896196798,2.4896850821918024,0.1250756267462038,1.373,20.904,1.747,-7.37
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,6.834087241967427,0.1824725556191103,2.2328978205363352,0.1121752692183658,1.827,27.817,2.354,-3.39
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Static DEM / Topography,8,7.51489530870848,0.2006503727036611,3.70841951195708,0.1863018331167997,0.691,10.521,0.984,-3.79
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Temporal IR Tendency,2,0.7567133786431817,0.0202045158604738,0.5715490479431817,0.0287132119234758,0.166,2.527,0.198,-1.4
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Weather: Humidity,3,5.893194108051698,0.1573503749047987,4.368562668072864,0.2194657941269649,3.183,48.462,5.596,-41.24
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,night,Weather: Pressure,8,5.24427411778486,0.1400239807831121,2.2655161375457853,0.1138139328680559,1.681,25.594,3.439,-8.77
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Cloud & Quality Flags,3,1.0281055037681106,0.0256210958989693,0.8841343106963958,0.0415609590683379,0.145,2.186,0.204,1.65
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Satellite BTD / Dust,4,6.02847960028099,0.150233855764493,3.1612718475283352,0.1486035416446255,1.115,16.81,2.499,-12.55
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Satellite IR Bands (BT),5,5.104437233393872,0.1272060847721636,2.7622090937156742,0.1298445922675308,1.368,20.624,1.793,-16.46
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,7.274827728698175,0.1812937078950775,2.8444476909724807,0.1337104245659465,2.431,36.65,2.949,-5.97
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Static DEM / Topography,8,7.691307333498366,0.1916726659450457,3.850182925988311,0.1809875412103108,0.654,9.86,0.823,-4.94
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Temporal IR Tendency,2,0.7961573394902564,0.0198407881982791,0.5434930480003016,0.0255482589563513,0.166,2.503,0.241,0.82
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Weather: Humidity,3,6.301614527048105,0.1570405658992114,4.752226752698411,0.2233903821657944,3.235,48.771,5.581,-48.56
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,full,Air4Thai,single24h,Weather: Pressure,8,5.902374726680106,0.1470912356267601,2.4752275029308297,0.1163543001211024,1.473,22.207,2.47,-5.35
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.5847935435872177,0.0135370098734266,0.4905054699171489,0.0245096122665402,0.063,0.98,0.079,1.45
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,9.028037398719473,0.2089842351104948,3.720137158295556,0.1858880785642899,3.786,58.889,5.247,-13.19
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,10.291405809927827,0.2382291384509028,5.242627255739397,0.261963972222109,4.185,65.096,4.833,-31.54
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,9.695931205598113,0.2244448795674359,4.059522432103984,0.2028465061052166,4.492,69.871,5.314,-27.63
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,Static DEM / Topography,8,12.161866709487336,0.2815272356047733,5.585855411770808,0.2791144211757372,1.673,26.023,2.527,-8.04
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,1.4375750733197443,0.0332775013929664,0.9141319352268388,0.0456774096661069,0.805,12.521,0.881,3.3
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.6488629314352319,0.0159199935572642,0.5662904596189664,0.0294864960050373,0.046,0.731,0.094,0.79
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,9.09598115210128,0.2231718816455521,3.5110625915781624,0.1828194901070133,3.658,58.147,5.887,-14.74
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,8.697885904502998,0.2134045279104208,4.44858163684342,0.2316356958426019,4.407,70.052,5.985,-30.28
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,10.551035891555472,0.2588719670647325,4.664416370857291,0.2428741158338738,4.157,66.079,6.232,-28.89
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,night,Static DEM / Topography,8,10.391456537628043,0.2549566528075632,5.019325316979172,0.2613540690879271,1.652,26.26,2.864,-6.78
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,1.3725159010287888,0.0336749770144669,0.995401756235502,0.0518301331235464,0.736,11.699,0.877,1.59
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.7226238038459393,0.0152412546609668,0.587514548517208,0.0268288948017057,0.087,1.329,0.07,0.21
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,9.688089529356292,0.2043368055540086,4.162701538831272,0.1900900700383794,3.495,53.4,5.357,-13.17
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,13.113362180202026,0.2765811081592337,6.208338995685111,0.2835042540290131,3.771,57.617,4.912,-39.3
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,11.96874310144734,0.2524393198922909,4.998208836346436,0.2282435718498077,4.886,74.652,6.186,-31.89
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,10.355829961003224,0.2184204849346072,4.852717260032516,0.2215996883829012,1.447,22.108,2.114,-12.75
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,1.563708209744508,0.0329810267988925,1.0890932068813726,0.0497335208981925,0.767,11.719,0.781,-2.05
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Cloud & Quality Flags,3,0.1846355807151962,0.0046684821786162,0.139653356324351,0.0067793255074197,-0.005,-0.077,-0.012,-0.21
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Satellite BTD / Dust,4,6.064915835954641,0.1533504614077413,3.036802794760611,0.147418402173656,1.811,27.857,3.711,-12.37
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Satellite IR Bands (BT),5,7.093912927846972,0.1793684941549468,3.0485521014387738,0.1479887599262672,1.87,28.765,1.734,-6.6
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Spatial Texture (3x3/Rad3),12,7.328280232225685,0.1852944352953497,3.15072958394292,0.1529488584993045,2.823,43.424,2.827,-3.92
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Static DEM / Topography,8,8.240912240821066,0.2083701948605352,3.8908194151952857,0.188875742054743,1.229,18.905,1.632,-4.75
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Temporal IR Tendency,2,0.6300158855672887,0.0159298544875426,0.4442331650663582,0.0215648324282416,0.138,2.123,0.253,-1.45
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Weather: Humidity,3,5.712288937231302,0.1444343446657036,4.801784658122241,0.2330975930026292,3.408,52.423,4.894,-34.23
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,day,Weather: Pressure,8,4.294419432764997,0.1085837329495644,2.087314423227967,0.1013264864077385,2.047,31.487,3.444,-9.9
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Cloud & Quality Flags,3,0.230334446835587,0.0063180906713327,0.1885408572520385,0.0091171311116015,-0.015,-0.225,0.063,0.0
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Satellite BTD / Dust,4,5.497581113586095,0.1507990507969335,3.0933360588155288,0.1495821692523939,1.518,22.725,2.651,-4.39
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Satellite IR Bands (BT),5,4.7962519984768,0.1315615420326931,3.001473948859457,0.14514006098544,2.236,33.473,2.142,-0.6
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Spatial Texture (3x3/Rad3),12,6.785227102581381,0.1861192741626432,2.466023869759871,0.1192476966140271,2.314,34.641,2.714,5.97
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Static DEM / Topography,8,7.870451443139875,0.2158870569523362,3.774665794768927,0.1825287285470521,0.963,14.416,1.372,-0.2
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Temporal IR Tendency,2,0.6664872426225039,0.0182817936614634,0.5442652594653055,0.0263186335437188,0.128,1.916,0.234,0.59
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Weather: Humidity,3,5.381169528687571,0.1476058725351192,4.463991997070703,0.215861967064401,3.241,48.518,5.4,-35.46
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,night,Weather: Pressure,8,5.228834776945414,0.1434273191874781,3.1475471064569582,0.1522036128813654,1.708,25.569,3.347,-7.97
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Cloud & Quality Flags,3,0.2521514156549356,0.0059484475431319,0.1918754549257458,0.0084160507403056,-0.005,-0.072,0.0,0.0
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Satellite BTD / Dust,4,6.525344710480171,0.1539379448270218,3.232922666478132,0.1418026146757213,1.059,15.155,2.555,-11.52
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Satellite IR Bands (BT),5,8.080621170797711,0.1906281232868062,3.880339453958862,0.1701996419852962,2.285,32.699,2.7,-13.58
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,6.765461429356708,0.1596024845352608,3.0718391757468977,0.1347371625992988,2.575,36.849,2.748,-1.44
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Static DEM / Topography,8,9.383936587342058,0.2213743452238611,4.330953467494263,0.1899644962428371,1.245,17.816,1.725,-5.14
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Temporal IR Tendency,2,0.8091700318776562,0.0190889488984094,0.5806187458322516,0.025467128286877,0.197,2.819,0.216,0.21
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Weather: Humidity,3,5.494353657832712,0.129616065934601,4.492349935762039,0.1970436761555227,3.051,43.661,5.096,-40.74
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full,Air4Thai,single24h,Weather: Pressure,8,5.078410315424904,0.1198036397509077,3.0178532516664305,0.1323692293141408,1.549,22.167,2.729,-8.02
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,day,Cloud & Quality Flags,3,0.4860804987825843,0.0112612032233674,0.4366589927561885,0.0204446732003695,-0.031,-0.487,-0.005,-0.2
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,day,Satellite BTD / Dust,4,9.982091192772009,0.2312587273044895,3.6854631870801215,0.1725559113674699,3.918,61.546,5.573,-15.67
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,day,Satellite IR Bands (BT),5,10.203101996101248,0.236378964748871,6.002489806501724,0.2810406851073332,5.43,85.297,4.812,-13.4
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,day,Spatial Texture (3x3/Rad3),12,11.506392746226863,0.2665727742784818,5.945763371284498,0.2783847145466039,7.9,124.097,10.142,-32.58
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,day,Static DEM / Topography,8,9.926457804595575,0.2299698484216122,4.431701957734276,0.2074953218652822,2.586,40.622,3.668,-6.18
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,day,Temporal IR Tendency,2,1.0600465114064257,0.0245584820231779,0.8560040037564445,0.040078693912941,1.158,18.19,1.008,8.25
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,night,Cloud & Quality Flags,3,0.7343517978486911,0.0162348439281867,0.6553645673790118,0.0308576411560373,-0.028,-0.445,-0.007,0.0
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,night,Satellite BTD / Dust,4,12.477675768974995,0.2758529621487566,4.127934552774621,0.1943625418361397,3.04,48.361,5.781,-14.74
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,night,Satellite IR Bands (BT),5,9.7448918260476,0.2154373399185752,6.142646075402919,0.2892246205823711,5.454,86.764,7.367,-36.06
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,night,Spatial Texture (3x3/Rad3),12,11.165653617999157,0.2468471438014507,5.287809540633759,0.2489749025628705,7.124,113.331,10.149,-31.08
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,night,Static DEM / Topography,8,10.359412069868306,0.2290229814031706,4.443053023809426,0.209199799119852,2.48,39.453,4.091,-4.58
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,night,Temporal IR Tendency,2,0.7510828253665343,0.0166047287998601,0.58151580676416,0.0273804947427291,0.626,9.959,0.759,5.77
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,single24h,Cloud & Quality Flags,3,0.6308351778725665,0.0123120767307051,0.5650564176906154,0.0237813283790171,-0.014,-0.212,-0.012,0.0
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite BTD / Dust,4,12.768644899694996,0.2492069898231467,4.384238701779594,0.1845178941337203,3.245,49.026,4.952,-17.49
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,single24h,Satellite IR Bands (BT),5,11.362930957640796,0.2217715224886197,6.146035394699595,0.25866600462264,3.985,60.205,5.346,-41.36
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,single24h,Spatial Texture (3x3/Rad3),12,13.467241897422136,0.2628415811420131,6.739039262695105,0.2836235473976873,8.862,133.887,11.478,-35.39
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,single24h,Static DEM / Topography,8,11.689386782501892,0.2281429952692442,4.979700177625318,0.2095788693758329,2.417,36.516,3.665,-7.62
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,pure_satellite,Air4Thai,single24h,Temporal IR Tendency,2,1.3180660689246475,0.0257248345462709,0.946436972834294,0.0398323560911023,1.159,17.51,1.118,6.79

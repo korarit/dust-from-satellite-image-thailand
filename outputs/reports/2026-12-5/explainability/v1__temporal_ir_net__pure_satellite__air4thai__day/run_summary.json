@@ -1,0 +1,131 @@
+{
+  "suite": "v1",
+  "pipeline": "temporal_ir_net",
+  "arch": "temporal_ir_net",
+  "input_mode": "sequence",
+  "loss": "tweedie",
+  "feature_set": "pure_satellite",
+  "provider": "Air4Thai",
+  "regime": "day",
+  "run_id": "v1__temporal_ir_net__pure_satellite__air4thai__day",
+  "n_folds_averaged": 3,
+  "n_explain_samples": 1024,
+  "n_background_samples": 64,
+  "n_ig_steps": 16,
+  "n_pfi_samples": 4096,
+  "split_date": "2026-01-01",
+  "seq_len": 17,
+  "cadence_hours": 3.0,
+  "oot_explain_subsample_metrics": {
+    "n": 1024,
+    "mae": 6.529,
+    "rmse": 12.404,
+    "r2": 0.6524,
+    "pearson_r": 0.8173,
+    "mean_bias": 1.2698,
+    "aqi_acc": 61.13,
+    "high_risk_recall": 64.04
+  },
+  "oot_pfi_subsample_metrics": {
+    "n": 4096,
+    "mae": 6.52,
+    "rmse": 12.697,
+    "r2": 0.5832,
+    "pearson_r": 0.7677,
+    "mean_bias": 1.5413,
+    "aqi_acc": 60.91,
+    "high_risk_recall": 70.72
+  },
+  "top5_grad_shap_features": [
+    "bt_b10",
+    "btd_13_11",
+    "bt_b07",
+    "btd_13_07",
+    "dist_coast_km"
+  ],
+  "top3_grad_shap_groups": [
+    {
+      "group": "Static DEM / Topography",
+      "shap_share": 0.25730156057449993
+    },
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "shap_share": 0.24632190191280928
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "shap_share": 0.24466673601396566
+    }
+  ],
+  "top5_pfi_features": [
+    {
+      "feature": "bt_b10",
+      "delta_mae": 4.191
+    },
+    {
+      "feature": "btd_13_11",
+      "delta_mae": 3.823
+    },
+    {
+      "feature": "btd_13_10",
+      "delta_mae": 2.356
+    },
+    {
+      "feature": "btd_13_07",
+      "delta_mae": 1.386
+    },
+    {
+      "feature": "delta_bt13_rate_per_hour",
+      "delta_mae": 1.16
+    }
+  ],
+  "top3_pfi_groups": [
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "delta_mae": 5.749
+    },
+    {
+      "group": "Satellite BTD / Dust",
+      "delta_mae": 4.567
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "delta_mae": 3.781
+    }
+  ],
+  "ablation_summary": [
+    {
+      "ablation": "drop_all_history_t0_only",
+      "delta_mae": 1.528,
+      "rel_mae_increase_pct": 23.436
+    },
+    {
+      "ablation": "drop_far_history_24_48h",
+      "delta_mae": 0.301,
+      "rel_mae_increase_pct": 4.617
+    },
+    {
+      "ablation": "drop_recent_history_3_24h",
+      "delta_mae": 0.183,
+      "rel_mae_increase_pct": 2.807
+    }
+  ],
+  "st_gnn_component_shares": {},
+  "artifacts": {
+    "grad_shap_lag_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/grad_shap_lag_heatmap.csv",
+    "grad_shap_global_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/grad_shap_global.csv",
+    "grad_shap_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/grad_shap_groups.csv",
+    "grad_shap_slices_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/grad_shap_slices.csv",
+    "intrinsic_temporal_attention_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/intrinsic_temporal_attention.csv",
+    "intrinsic_film_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/intrinsic_film_conditioning.csv",
+    "pfi_groups_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/pfi_groups.csv",
+    "pfi_features_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/pfi_features.csv",
+    "ablation_csv": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/temporal_spatial_ablation.csv",
+    "plot_grad_shap_bar": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/plot_grad_shap_bar.png",
+    "plot_grad_shap_lag_heatmap": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/plot_grad_shap_lag_heatmap.png",
+    "plot_group_importance": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/plot_group_importance.png",
+    "plot_temporal_attention": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/explainability/v1__temporal_ir_net__pure_satellite__air4thai__day/plot_temporal_attention.png"
+  },
+  "elapsed_seconds": 19.34,
+  "generated_at": "2026-12-06T08:59:27.473035+00:00"
+}

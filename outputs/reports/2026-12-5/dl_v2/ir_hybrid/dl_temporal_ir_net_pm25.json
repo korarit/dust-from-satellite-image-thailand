@@ -1,0 +1,375 @@
+{
+  "generated_at": "2026-12-05T16:41:29.825734+00:00",
+  "arch_key": "temporal_ir_net",
+  "arch_display_name": "01. Physics-Gated Temporal IR-Net (TCN+PLR+FiLM)",
+  "input_mode": "sequence",
+  "pollutant": "pm25",
+  "config": {
+    "matrix_path": "/content/drive/MyDrive/dust_project/data/features/unified_pm25_matrix.parquet",
+    "providers": [
+      "Air4Thai"
+    ],
+    "feature_sets": [
+      "pure_satellite",
+      "full"
+    ],
+    "split_date": "2026-01-01",
+    "tz": "Asia/Bangkok",
+    "day_start_hour": 6,
+    "day_end_hour": 18,
+    "cv": 3,
+    "loss_name": "hybrid",
+    "tweedie_p": 1.3,
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "size_preset": "base",
+    "seq_len": 17,
+    "cadence_hours": 3.0,
+    "epochs": 45,
+    "batch_size": 512,
+    "lr": 0.001,
+    "weight_decay": 0.03,
+    "patience": 6,
+    "grad_clip": 1.0,
+    "step_dropout": 0.15,
+    "dropout": 0.25,
+    "input_noise": 0.03,
+    "skip_single_24h": false,
+    "skip_day_night": false,
+    "device": "cuda",
+    "amp": "torch.bfloat16",
+    "models_root": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid",
+    "report_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/reports/dl_v2/ir_hybrid"
+  },
+  "comparisons": {
+    "pure_satellite__air4thai": {
+      "feature_set": "pure_satellite",
+      "provider": "Air4Thai",
+      "n_features": 34,
+      "n_dynamic": 26,
+      "n_static": 8,
+      "n_groups": 236,
+      "train_counts": {
+        "all": 767581,
+        "day": 410327,
+        "night": 357254
+      },
+      "oot_counts": {
+        "all": 157462,
+        "day": 81494,
+        "night": 75968
+      },
+      "single_24h": {
+        "n_params": 315553,
+        "fit_total_seconds": 2561.2,
+        "oof_all": {
+          "n": 767581,
+          "mae": 6.0,
+          "rmse": 9.5,
+          "r2": 0.7002,
+          "pearson_r": 0.8394,
+          "mean_bias": -1.06,
+          "aqi_acc": 60.49,
+          "high_risk_recall": 66.51
+        },
+        "oof_day": {
+          "n": 410327,
+          "mae": 5.947,
+          "rmse": 9.362,
+          "r2": 0.7045,
+          "pearson_r": 0.8421,
+          "mean_bias": -1.0983,
+          "aqi_acc": 60.67,
+          "high_risk_recall": 66.39
+        },
+        "oof_night": {
+          "n": 357254,
+          "mae": 6.061,
+          "rmse": 9.656,
+          "r2": 0.6952,
+          "pearson_r": 0.8364,
+          "mean_bias": -1.0159,
+          "aqi_acc": 60.28,
+          "high_risk_recall": 66.63
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 6.4,
+          "rmse": 11.082,
+          "r2": 0.646,
+          "pearson_r": 0.8056,
+          "mean_bias": 0.9218,
+          "aqi_acc": 60.19,
+          "high_risk_recall": 67.51
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 6.336,
+          "rmse": 10.827,
+          "r2": 0.6573,
+          "pearson_r": 0.8126,
+          "mean_bias": 0.895,
+          "aqi_acc": 60.43,
+          "high_risk_recall": 66.39
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.468,
+          "rmse": 11.349,
+          "r2": 0.6341,
+          "pearson_r": 0.7982,
+          "mean_bias": 0.9506,
+          "aqi_acc": 59.93,
+          "high_risk_recall": 68.69
+        }
+      },
+      "day_night_split": {
+        "n_params_per_model": 315553,
+        "fit_total_seconds": 3110.5,
+        "day_fit_seconds": 1517.2,
+        "night_fit_seconds": 1593.3,
+        "oof_all": {
+          "n": 767581,
+          "mae": 6.044,
+          "rmse": 9.625,
+          "r2": 0.6922,
+          "pearson_r": 0.8342,
+          "mean_bias": -1.0421,
+          "aqi_acc": 60.15,
+          "high_risk_recall": 66.53
+        },
+        "oof_day": {
+          "n": 410327,
+          "mae": 5.978,
+          "rmse": 9.61,
+          "r2": 0.6887,
+          "pearson_r": 0.8319,
+          "mean_bias": -1.0009,
+          "aqi_acc": 60.43,
+          "high_risk_recall": 66.95
+        },
+        "oof_night": {
+          "n": 357254,
+          "mae": 6.119,
+          "rmse": 9.643,
+          "r2": 0.696,
+          "pearson_r": 0.8368,
+          "mean_bias": -1.0894,
+          "aqi_acc": 59.83,
+          "high_risk_recall": 66.08
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 6.434,
+          "rmse": 11.142,
+          "r2": 0.6421,
+          "pearson_r": 0.804,
+          "mean_bias": 1.0173,
+          "aqi_acc": 60.2,
+          "high_risk_recall": 68.71
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 6.364,
+          "rmse": 10.885,
+          "r2": 0.6537,
+          "pearson_r": 0.8109,
+          "mean_bias": 0.961,
+          "aqi_acc": 60.54,
+          "high_risk_recall": 67.68
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.509,
+          "rmse": 11.411,
+          "r2": 0.6301,
+          "pearson_r": 0.7966,
+          "mean_bias": 1.0778,
+          "aqi_acc": 59.84,
+          "high_risk_recall": 69.8
+        }
+      },
+      "delta_split_minus_single": {
+        "oot_all_mae": 0.034,
+        "oot_all_r2": -0.0039,
+        "oot_day_mae": 0.028,
+        "oot_night_mae": 0.041,
+        "single_oot_oof_gap": 0.4,
+        "split_oot_oof_gap": 0.39,
+        "verdict": "SINGLE 24H WINS"
+      },
+      "saved_paths": {
+        "single_24h_model_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/exp_2km_pure_satellite_air4thai_single24h_pm25",
+        "day_model_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/exp_2km_pure_satellite_air4thai_day_pm25",
+        "night_model_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/exp_2km_pure_satellite_air4thai_night_pm25",
+        "router_manifest": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/day_night_dl_router_temporal_ir_net_pure_satellite_air4thai_pm25.json"
+      }
+    },
+    "full__air4thai": {
+      "feature_set": "full",
+      "provider": "Air4Thai",
+      "n_features": 45,
+      "n_dynamic": 37,
+      "n_static": 8,
+      "n_groups": 236,
+      "train_counts": {
+        "all": 767581,
+        "day": 410327,
+        "night": 357254
+      },
+      "oot_counts": {
+        "all": 157462,
+        "day": 81494,
+        "night": 75968
+      },
+      "single_24h": {
+        "n_params": 316609,
+        "fit_total_seconds": 2923.1,
+        "oof_all": {
+          "n": 767581,
+          "mae": 5.689,
+          "rmse": 9.053,
+          "r2": 0.7277,
+          "pearson_r": 0.8549,
+          "mean_bias": -0.9137,
+          "aqi_acc": 62.78,
+          "high_risk_recall": 72.06
+        },
+        "oof_day": {
+          "n": 410327,
+          "mae": 5.632,
+          "rmse": 8.919,
+          "r2": 0.7318,
+          "pearson_r": 0.8573,
+          "mean_bias": -0.9033,
+          "aqi_acc": 62.94,
+          "high_risk_recall": 72.19
+        },
+        "oof_night": {
+          "n": 357254,
+          "mae": 5.755,
+          "rmse": 9.204,
+          "r2": 0.7231,
+          "pearson_r": 0.8522,
+          "mean_bias": -0.9255,
+          "aqi_acc": 62.6,
+          "high_risk_recall": 71.92
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 6.531,
+          "rmse": 10.885,
+          "r2": 0.6585,
+          "pearson_r": 0.8179,
+          "mean_bias": 1.9001,
+          "aqi_acc": 58.38,
+          "high_risk_recall": 75.95
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 6.468,
+          "rmse": 10.632,
+          "r2": 0.6696,
+          "pearson_r": 0.8248,
+          "mean_bias": 1.906,
+          "aqi_acc": 58.76,
+          "high_risk_recall": 75.85
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.597,
+          "rmse": 11.149,
+          "r2": 0.6469,
+          "pearson_r": 0.8106,
+          "mean_bias": 1.8938,
+          "aqi_acc": 57.97,
+          "high_risk_recall": 76.07
+        }
+      },
+      "day_night_split": {
+        "n_params_per_model": 316609,
+        "fit_total_seconds": 2564.3,
+        "day_fit_seconds": 1571.6,
+        "night_fit_seconds": 992.7,
+        "oof_all": {
+          "n": 767581,
+          "mae": 5.834,
+          "rmse": 9.393,
+          "r2": 0.7069,
+          "pearson_r": 0.8432,
+          "mean_bias": -1.1068,
+          "aqi_acc": 61.62,
+          "high_risk_recall": 68.72
+        },
+        "oof_day": {
+          "n": 410327,
+          "mae": 5.707,
+          "rmse": 9.066,
+          "r2": 0.7229,
+          "pearson_r": 0.8525,
+          "mean_bias": -1.0587,
+          "aqi_acc": 62.15,
+          "high_risk_recall": 69.04
+        },
+        "oof_night": {
+          "n": 357254,
+          "mae": 5.98,
+          "rmse": 9.755,
+          "r2": 0.6889,
+          "pearson_r": 0.8327,
+          "mean_bias": -1.162,
+          "aqi_acc": 61.01,
+          "high_risk_recall": 68.37
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 6.515,
+          "rmse": 11.076,
+          "r2": 0.6464,
+          "pearson_r": 0.8109,
+          "mean_bias": 1.9574,
+          "aqi_acc": 58.5,
+          "high_risk_recall": 76.19
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 6.449,
+          "rmse": 10.629,
+          "r2": 0.6698,
+          "pearson_r": 0.8264,
+          "mean_bias": 2.117,
+          "aqi_acc": 58.58,
+          "high_risk_recall": 75.57
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.586,
+          "rmse": 11.536,
+          "r2": 0.6219,
+          "pearson_r": 0.7952,
+          "mean_bias": 1.7863,
+          "aqi_acc": 58.41,
+          "high_risk_recall": 76.85
+        }
+      },
+      "delta_split_minus_single": {
+        "oot_all_mae": -0.016,
+        "oot_all_r2": -0.0121,
+        "oot_day_mae": -0.019,
+        "oot_night_mae": -0.011,
+        "single_oot_oof_gap": 0.842,
+        "split_oot_oof_gap": 0.681,
+        "verdict": "TIE (~EQUAL)"
+      },
+      "saved_paths": {
+        "single_24h_model_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/exp_2km_full_air4thai_single24h_pm25",
+        "day_model_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/exp_2km_full_air4thai_day_pm25",
+        "night_model_dir": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/exp_2km_full_air4thai_night_pm25",
+        "router_manifest": "/content/drive/MyDrive/dust_project/outputs_data_v2/pm25/models/dl_v2/ir_hybrid/day_night_dl_router_temporal_ir_net_full_air4thai_pm25.json"
+      }
+    }
+  }
+}

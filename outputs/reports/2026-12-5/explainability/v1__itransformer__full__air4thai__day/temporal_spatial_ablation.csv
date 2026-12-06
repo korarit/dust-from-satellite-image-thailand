@@ -1,0 +1,4 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,ablation,baseline_mae,ablated_mae,delta_mae,rel_mae_increase_pct,baseline_r2,ablated_r2,delta_high_risk_recall
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,drop_all_history_t0_only,7.113,8.541,1.428,20.076,0.5575,0.3281,-33.82
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,drop_recent_history_3_24h,7.113,7.401,0.288,4.049,0.5575,0.5267,-1.03
+v1,itransformer,itransformer,sequence,tweedie,full,Air4Thai,day,drop_far_history_24_48h,7.113,7.21,0.097,1.364,0.5575,0.5409,1.23

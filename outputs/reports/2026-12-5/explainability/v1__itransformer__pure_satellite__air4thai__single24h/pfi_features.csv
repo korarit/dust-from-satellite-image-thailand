@@ -1,0 +1,35 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,feature,baseline_mae,delta_mae,delta_mae_std,rel_mae_increase_pct,delta_rmse,delta_high_risk_recall,group
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_13_11,7.337,3.298,0.0,44.95,4.902,-6.79,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,bt_b10,7.337,1.049,0.0,14.297,1.364,-22.64,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,bt_b07,7.337,0.876,0.0,11.939,2.233,-28.4,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b13_mean_rad3,7.337,0.735,0.0,10.018,1.987,-31.89,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b13_mean_3x3,7.337,0.731,0.0,9.963,2.037,-30.87,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b15_mean_3x3,7.337,0.613,0.0,8.355,1.503,-25.93,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_13_10,7.337,0.564,0.0,7.687,1.149,-13.99,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b13_max_3x3,7.337,0.564,0.0,7.687,1.956,-30.04,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,bt_b15,7.337,0.501,0.0,6.828,1.348,-26.34,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,bt_b13,7.337,0.474,0.0,6.46,1.591,-30.04,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,dist_coast_km,7.337,0.422,0.0,5.752,0.556,-4.73,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b13_min_3x3,7.337,0.331,0.0,4.511,0.921,-18.31,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,bt_b11,7.337,0.324,0.0,4.416,0.99,-19.75,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_13_07,7.337,0.301,0.0,4.102,0.591,-4.73,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,elevation_m,7.337,0.197,0.0,2.685,0.224,0.41,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,slope_deg,7.337,0.18,0.0,2.453,0.296,-1.03,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,elevation_std,7.337,0.114,0.0,1.554,0.111,-1.24,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_15_13_mean_rad3,7.337,0.089,0.0,1.213,0.44,-12.55,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,tpi_index,7.337,0.078,0.0,1.063,0.114,1.23,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,aspect_sin,7.337,0.067,0.0,0.913,0.076,-0.62,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,aspect_cos,7.337,0.061,0.0,0.831,0.096,0.2,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_15_13_mean_3x3,7.337,0.061,0.0,0.831,0.41,-12.76,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_15_13,7.337,0.047,0.0,0.641,0.372,-12.14,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,relief_m,7.337,0.045,0.0,0.613,0.066,-0.21,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,imputed_flag,7.337,0.0,0.0,0.0,0.0,0.0,Cloud & Quality Flags
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b13_std_rad3,7.337,-0.003,0.0,-0.041,0.002,0.2,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,delta_btd15_13_rate_per_hour,7.337,-0.004,0.0,-0.055,-0.027,0.62,Temporal IR Tendency
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b15_std_3x3,7.337,-0.005,0.0,-0.068,0.0,0.2,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,b13_std_3x3,7.337,-0.005,0.0,-0.068,-0.006,0.41,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_15_13_std_rad3,7.337,-0.005,0.0,-0.068,-0.01,0.41,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,temporal_delta_valid,7.337,-0.005,0.0,-0.068,-0.002,0.2,Cloud & Quality Flags
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,btd_15_13_std_3x3,7.337,-0.007,0.0,-0.095,-0.014,0.41,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,cloud_occluded_flag,7.337,-0.01,0.0,-0.136,-0.005,0.2,Cloud & Quality Flags
+v1,itransformer,itransformer,sequence,tweedie,pure_satellite,Air4Thai,single24h,delta_bt13_rate_per_hour,7.337,-0.064,0.0,-0.872,-0.06,-1.03,Temporal IR Tendency

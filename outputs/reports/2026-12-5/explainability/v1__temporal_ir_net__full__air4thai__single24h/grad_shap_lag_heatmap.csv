@@ -1,0 +1,630 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,lag_idx,lag_hours,feature,group,mean_abs_shap,mean_signed_shap
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,bt_b07,Satellite IR Bands (BT),0.543413191340581,-0.01131763282455726
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,bt_b10,Satellite IR Bands (BT),0.29026446888469554,-0.012296602189460729
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,bt_b11,Satellite IR Bands (BT),0.1380583153235003,-0.04701795697404046
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,bt_b13,Satellite IR Bands (BT),0.12636404342214289,-0.03835670370981843
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,bt_b15,Satellite IR Bands (BT),0.10372514248004926,-0.036376682019337615
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_15_13,Satellite BTD / Dust,0.1405915569727275,0.04257138539443872
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_13_07,Satellite BTD / Dust,0.20214875452718223,0.03342115900955873
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_13_10,Satellite BTD / Dust,0.20771601145429483,-0.021505555339596572
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_13_11,Satellite BTD / Dust,0.45871972103111625,0.21307043174946705
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.09894228753846802,-0.039361714427807754
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.05265586711119616,0.049762952148486354
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.08219904996990586,-0.04120299949040415
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.1114974019546653,-0.05853989376391649
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.09058119825564855,-0.035322447024943464
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.058403087592471495,-0.04835131056965733
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.1553434319371735,0.03699868703924384
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.053033789975510684,0.02180433504745825
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.11256611029746949,-0.06085071044556859
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.03648439826619664,-0.016411062255665833
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.28419093539164886,0.06539498081877092
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.08955928250852206,-0.038950175699198994
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.13436311433675507,0.00029495558215823553
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.14682083148804287,0.012999834867969184
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,p_north,Weather: Pressure,0.20499751035689923,0.0035752943553764823
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,p_south,Weather: Pressure,0.30099431032207724,-0.06187469647378897
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,p_east,Weather: Pressure,0.13551253433148713,-0.005161145569928738
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,p_west,Weather: Pressure,0.12424291424333,-0.025568902911208103
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,delta_p_ns,Weather: Pressure,0.09752132086845228,-0.03254261907382746
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,delta_p_ew,Weather: Pressure,0.07790313672578468,-0.0009600041597129436
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,pressure_grad_mag,Weather: Pressure,0.09466444763642796,0.019444662802977568
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,pressure_mean_surround,Weather: Pressure,0.38477155154657755,-0.04307171144671429
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,humidity_mean_surround,Weather: Humidity,1.0347281960136656,0.3518958582849714
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,humidity_std_surround,Weather: Humidity,0.40578097826668597,-0.15145762419422218
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,humidity_grad_mag,Weather: Humidity,0.07712839248983266,0.0015634419802831683
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,temporal_delta_valid,Cloud & Quality Flags,0.1116887115790065,-0.04434122802571971
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,0,-48.0,cloud_occluded_flag,Cloud & Quality Flags,0.02277021650086415,0.008512345631160647
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,1,-45.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,bt_b07,Satellite IR Bands (BT),0.49294145328334144,-0.05899425113830145
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,bt_b10,Satellite IR Bands (BT),0.2640522978876255,-0.004172942279410562
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,bt_b11,Satellite IR Bands (BT),0.14002397117410717,-0.0012195621696662329
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,bt_b13,Satellite IR Bands (BT),0.12693783563874686,-0.00047413272524939726
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,bt_b15,Satellite IR Bands (BT),0.10836622608841626,-0.0019117433162894788
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_15_13,Satellite BTD / Dust,0.15609871805114037,0.05588861555572566
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_13_07,Satellite BTD / Dust,0.22831813292827968,-0.0553355808464554
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_13_10,Satellite BTD / Dust,0.2151197558304524,-0.010745747187911549
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_13_11,Satellite BTD / Dust,0.4733719442468783,0.04025451861400594
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.10185171486542306,-0.02395572527730866
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.07155939296416128,0.06241796762308625
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.08412182009933158,-0.015993405173787778
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.10752575735879571,-0.020769728872513372
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.09132717825635936,-0.01781270233869256
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.08470074381707599,-0.06988533017662263
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.16470029819912693,0.05669453248444252
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.06609604086897507,0.02709518123901947
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.1112577587746271,-0.03244536274159298
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.07031902547451331,-0.04397040795763968
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.26603679520372225,0.07863319389464599
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.1330176178610241,-0.05980734402160698
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.13354025799140481,-0.0393152294205888
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.14755149634550918,-0.03970314256036046
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,p_north,Weather: Pressure,0.21946915045022777,0.0032956689800016647
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,p_south,Weather: Pressure,0.326128353993984,-0.13685892995295046
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,p_east,Weather: Pressure,0.13718364724779997,-0.029357124555464985
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,p_west,Weather: Pressure,0.11706211808713837,-0.033994119387917486
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,delta_p_ns,Weather: Pressure,0.10128318442331391,-0.005673927852219176
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,delta_p_ew,Weather: Pressure,0.08999317725720132,-0.02097170891062917
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,pressure_grad_mag,Weather: Pressure,0.0869567735625196,0.015313033037690115
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,pressure_mean_surround,Weather: Pressure,0.42997765508882463,-0.08153784134085144
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,humidity_mean_surround,Weather: Humidity,1.0547533229280375,0.08776953722546438
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,humidity_std_surround,Weather: Humidity,0.4909013554749128,-0.1717624437184591
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,humidity_grad_mag,Weather: Humidity,0.0805593803308872,0.014474248034910408
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,temporal_delta_valid,Cloud & Quality Flags,0.07796661620278171,-0.040797929630566415
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,2,-42.0,cloud_occluded_flag,Cloud & Quality Flags,0.02165986120590344,0.001644674085867918
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,3,-39.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,bt_b07,Satellite IR Bands (BT),0.5626840017601266,-0.04328134119369523
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,bt_b10,Satellite IR Bands (BT),0.3194268016546285,-0.015305442937669042
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,bt_b11,Satellite IR Bands (BT),0.1553357235303568,0.020939615562838278
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,bt_b13,Satellite IR Bands (BT),0.1497055385884683,0.0011941759575222525
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,bt_b15,Satellite IR Bands (BT),0.12442215480517875,0.01383304413909057
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_15_13,Satellite BTD / Dust,0.1578833869254861,0.031960135349872056
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_13_07,Satellite BTD / Dust,0.23808991114212127,-0.022906807645010022
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_13_10,Satellite BTD / Dust,0.21190202775846725,0.011625054516346258
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_13_11,Satellite BTD / Dust,0.5195024204683708,0.002398845225570739
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.11676870701365744,-0.005093394585581257
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.1048268721536611,0.09762763203988331
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.09440799568877856,0.0007987099325674748
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.12658027010146128,-0.002783256432773368
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.10998482781944338,0.007575838572239025
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.11830813711889714,-0.10701087620293016
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.15822872441087088,0.01901445948586421
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.06287976036962081,0.0015600617640150916
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.12986539363676755,-0.007245999952791268
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.06851992739688242,-0.04765291285607989
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.2528827575535171,0.022869773611911157
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.1137750252308176,-0.056928984063726304
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.11912458601787534,0.017867840813806917
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.14357628932813768,-0.022777410009183527
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,p_north,Weather: Pressure,0.23774006042907553,0.04627343411506972
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,p_south,Weather: Pressure,0.2570706649514326,-0.10121621776204391
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,p_east,Weather: Pressure,0.12100731925680004,-0.009732875110766294
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,p_west,Weather: Pressure,0.1162547586447717,-0.006488871793758721
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,delta_p_ns,Weather: Pressure,0.09290620890651746,-0.0042150723094115
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,delta_p_ew,Weather: Pressure,0.08749466593779194,-0.014140266053213215
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,pressure_grad_mag,Weather: Pressure,0.10114361255840273,0.023053986924675023
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,pressure_mean_surround,Weather: Pressure,0.3324627104567142,-0.02957028927979384
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,humidity_mean_surround,Weather: Humidity,0.8963225758096406,0.23029099632170383
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,humidity_std_surround,Weather: Humidity,0.48469892361261674,-0.09941327767963533
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,humidity_grad_mag,Weather: Humidity,0.07883042278151225,0.011416670370882303
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,temporal_delta_valid,Cloud & Quality Flags,0.09398447336737567,-0.06028125467181172
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,4,-36.0,cloud_occluded_flag,Cloud & Quality Flags,0.03416306141222,-0.007709143182111687
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,5,-33.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,bt_b07,Satellite IR Bands (BT),0.6036993454225316,-0.0892304588830181
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,bt_b10,Satellite IR Bands (BT),0.31867344974023165,0.012461090893225456
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,bt_b11,Satellite IR Bands (BT),0.18331993258101426,-0.026282589097282504
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,bt_b13,Satellite IR Bands (BT),0.16283895968143736,-0.01455635408374671
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,bt_b15,Satellite IR Bands (BT),0.13446065633448737,-0.011204035815699369
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_15_13,Satellite BTD / Dust,0.16217944915473467,0.01757743277511281
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_13_07,Satellite BTD / Dust,0.3155331378239906,-0.068580401146202
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_13_10,Satellite BTD / Dust,0.26815264823270957,-0.0011793042164830116
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_13_11,Satellite BTD / Dust,0.8195798334828998,0.29132198726999065
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.1336888619361122,-0.02858960825140383
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.14059617578160072,0.13534480045531927
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.11113570961458652,-0.03089499786858595
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.15232370833187311,-0.03451941603068082
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.12049969187758808,-0.02044985612656093
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.166100909991125,-0.1564246901261869
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.15399799209948636,-0.0003021425571887386
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0946011862423195,0.04198532455855762
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.16124754000784006,-0.044622649828682005
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.09036052419104118,-0.05062531261122657
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.22206140869402224,-0.009921848501051031
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.12113231729847489,-0.030050269817024845
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.14555366790844473,-0.007482242560333436
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.16101598214177681,0.020003910093663514
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,p_north,Weather: Pressure,0.2022067612230577,0.03230618133717181
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,p_south,Weather: Pressure,0.24547990396756805,-0.09788638613435797
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,p_east,Weather: Pressure,0.11264126326487177,-0.006941361559048198
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,p_west,Weather: Pressure,0.13426116261875143,0.005897348109328962
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,delta_p_ns,Weather: Pressure,0.09480960513638567,-0.02824123656294832
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,delta_p_ew,Weather: Pressure,0.10025428307362694,-0.010200973368429322
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,pressure_grad_mag,Weather: Pressure,0.08294312182907981,0.024178031225091007
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,pressure_mean_surround,Weather: Pressure,0.33555654572834653,-0.08623965225312229
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,humidity_mean_surround,Weather: Humidity,1.1615382329103836,0.3192160767721172
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,humidity_std_surround,Weather: Humidity,0.5226338415762933,-0.05546721543794317
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,humidity_grad_mag,Weather: Humidity,0.08491021523868389,0.016263788902070565
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,temporal_delta_valid,Cloud & Quality Flags,0.09173127907819403,-0.05243665539841424
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,6,-30.0,cloud_occluded_flag,Cloud & Quality Flags,0.020232389783239765,0.006594284435890313
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,7,-27.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,bt_b07,Satellite IR Bands (BT),0.5443567300330867,-0.12233302589008109
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,bt_b10,Satellite IR Bands (BT),0.33057848058094413,-0.010550969984952505
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,bt_b11,Satellite IR Bands (BT),0.1506806112205177,0.00017508813840550505
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,bt_b13,Satellite IR Bands (BT),0.15133777678875038,0.010415168839206975
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,bt_b15,Satellite IR Bands (BT),0.1326557157136438,0.014911712795248876
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_15_13,Satellite BTD / Dust,0.16838862713234903,0.030652439266461315
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_13_07,Satellite BTD / Dust,0.30051380315988274,-0.06882444649861925
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_13_10,Satellite BTD / Dust,0.25547564044033294,0.026370960564236177
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_13_11,Satellite BTD / Dust,0.6392161320865164,0.21279243794973968
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.11986481826003126,-0.0025641452376277147
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.16315249808677854,0.15891451806535878
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.09264917591112501,0.00039717493717716836
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.13050959975331014,0.00395209171020383
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.11310698166676042,0.005792692557937083
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.20130804620039566,-0.19343944068378507
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.15381594602312512,0.003183252473831996
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.08245789874426156,0.030848618420767127
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.15117456912406624,-0.0038171987173617164
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.09012924403914242,-0.062201442392762284
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.20467803317763866,-0.0003800509063107043
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.11085198301598581,0.0028284465747484932
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.13339649917846466,-0.011052993174719937
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.1599129803213941,-0.030360337564445686
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,p_north,Weather: Pressure,0.18690460376037282,-0.010157143706597552
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,p_south,Weather: Pressure,0.21175567866377332,-0.07103619146251575
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,p_east,Weather: Pressure,0.11752196961391327,0.04260949272261879
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,p_west,Weather: Pressure,0.13798888525082015,0.040831939518720106
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,delta_p_ns,Weather: Pressure,0.09241603430605964,-0.022091810789163446
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,delta_p_ew,Weather: Pressure,0.10443015653031283,-0.032940433770188314
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,pressure_grad_mag,Weather: Pressure,0.0846762460707661,0.026165618282770264
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,pressure_mean_surround,Weather: Pressure,0.29250154002968015,-0.0204549682618449
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,humidity_mean_surround,Weather: Humidity,0.9848537221093167,0.21805652013911941
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,humidity_std_surround,Weather: Humidity,0.5609961374113173,-0.04788537326210944
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,humidity_grad_mag,Weather: Humidity,0.10640520259009616,0.0279759588242191
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,temporal_delta_valid,Cloud & Quality Flags,0.12136434237084849,-0.07633136320230476
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,8,-24.0,cloud_occluded_flag,Cloud & Quality Flags,0.0285282108952849,0.0055241077360896895
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,9,-21.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,bt_b07,Satellite IR Bands (BT),0.5151538832600789,-0.0245947573673675
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,bt_b10,Satellite IR Bands (BT),0.28920157664999613,-0.023293118787014084
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,bt_b11,Satellite IR Bands (BT),0.15440343315577817,-0.01310348569535337
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,bt_b13,Satellite IR Bands (BT),0.15099456733253186,-0.0092903788079942
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,bt_b15,Satellite IR Bands (BT),0.151474699846086,-0.008415078024773004
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_15_13,Satellite BTD / Dust,0.17066400069253027,-0.007121270038320898
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_13_07,Satellite BTD / Dust,0.30875853687613614,-0.0015110123929389467
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_13_10,Satellite BTD / Dust,0.24973219480386913,-0.029531268776622738
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_13_11,Satellite BTD / Dust,0.5952694003489394,0.1273097838121376
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.1308115503114778,-0.010748296345582279
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.08938540292089675,0.08300908472611469
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.09539539335961916,-0.003238057385336406
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.1494387188905078,-0.017775744791966537
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.12501408156670366,-0.005990587850414873
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.1053855297504593,-0.0954615576838526
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.15733913775581726,-0.013746403837198322
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.07105794089562782,0.02607815805335652
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.16677181713528919,-0.009744454022817692
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.06606791805376847,-0.04632269410269176
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.20806768211321017,-0.04442217782983938
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.08552472228325315,0.010189758315088202
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.15346992019771238,-0.004767917770484099
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.14597289014881207,0.01009914132157518
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,p_north,Weather: Pressure,0.18357556257296895,0.050283526700923106
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,p_south,Weather: Pressure,0.20454311005807313,0.003869742104034424
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,p_east,Weather: Pressure,0.11163381609839955,0.03166001553814603
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,p_west,Weather: Pressure,0.14671051943457789,0.07081435320638244
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,delta_p_ns,Weather: Pressure,0.102779515468735,0.0025000135013281514
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,delta_p_ew,Weather: Pressure,0.11044653774574444,-0.04617117537622545
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,pressure_grad_mag,Weather: Pressure,0.08267768938260167,0.01858500392585449
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,pressure_mean_surround,Weather: Pressure,0.2931425014399449,0.0877857260851253
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,humidity_mean_surround,Weather: Humidity,0.8265336465362907,0.25726574623930293
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,humidity_std_surround,Weather: Humidity,0.4979907999687987,0.07420914217285215
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,humidity_grad_mag,Weather: Humidity,0.10419791510508007,0.027032560322832452
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,temporal_delta_valid,Cloud & Quality Flags,0.11115359756604919,-0.08593639774412527
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,10,-18.0,cloud_occluded_flag,Cloud & Quality Flags,0.016428280349496456,0.005819933533293352
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,11,-15.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,bt_b07,Satellite IR Bands (BT),0.47950477483065357,0.03790120543097446
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,bt_b10,Satellite IR Bands (BT),0.30558182522281685,-0.05430804544607781
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,bt_b11,Satellite IR Bands (BT),0.13342819223932628,-0.009046920309989066
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,bt_b13,Satellite IR Bands (BT),0.1454674024696676,-0.009137008412324113
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,bt_b15,Satellite IR Bands (BT),0.13693498393385545,0.004923730788249268
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_15_13,Satellite BTD / Dust,0.15328634793070245,-0.019362674369176595
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_13_07,Satellite BTD / Dust,0.3036800675731869,0.017294994717246947
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_13_10,Satellite BTD / Dust,0.23549302124774837,0.04366841518079425
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_13_11,Satellite BTD / Dust,0.46078385416164314,0.0901548198433677
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.13140147808455058,-0.01054396849015878
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.07376089382967183,0.06704796453090013
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0923741269292956,0.0029223077399744067
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.1419005274078415,-0.0036815379537245008
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.11750544477433779,0.0007153745882533273
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.08793285447300989,-0.08092301563537763
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.15190594776597754,-0.036395780227787604
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.05352713051757974,0.021670574569308588
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.16819339395328353,0.0034561711481018134
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.05522360113626232,-0.046239111960844105
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.20213766675559938,-0.05014676676338088
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.07193168382965125,0.01344130045303396
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.13810913164216287,0.005987410374681678
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.15292780285708826,-0.03816967648111812
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,p_north,Weather: Pressure,0.21746255260372502,0.07494974883580124
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,p_south,Weather: Pressure,0.21616985698166985,-0.000773825005145079
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,p_east,Weather: Pressure,0.11839188923631148,0.04006262546077723
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,p_west,Weather: Pressure,0.14455482758008517,0.04795578175765056
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,delta_p_ns,Weather: Pressure,0.09076707174830752,0.0014757738109712662
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,delta_p_ew,Weather: Pressure,0.11280963356589395,-0.03094961476285006
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,pressure_grad_mag,Weather: Pressure,0.0841620217016914,0.016718903741984054
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,pressure_mean_surround,Weather: Pressure,0.26753632859119575,0.05040983468554333
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,humidity_mean_surround,Weather: Humidity,0.6802116341911338,0.18137559577780837
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,humidity_std_surround,Weather: Humidity,0.45885160586961676,0.08681291862967554
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,humidity_grad_mag,Weather: Humidity,0.08870764401484134,0.004541194013223544
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,temporal_delta_valid,Cloud & Quality Flags,0.11043907050973688,-0.08769887614071575
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,12,-12.0,cloud_occluded_flag,Cloud & Quality Flags,0.02868455846962804,-0.009063119303772753
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,13,-9.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,bt_b07,Satellite IR Bands (BT),0.43315014261960083,0.13392122594359537
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,bt_b10,Satellite IR Bands (BT),0.2558156167885576,0.04711061347730572
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,bt_b11,Satellite IR Bands (BT),0.13033634642742672,-0.04170011555197088
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,bt_b13,Satellite IR Bands (BT),0.1227594230516237,-0.009224688197415782
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,bt_b15,Satellite IR Bands (BT),0.12292567509312369,-0.010393656068742983
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_15_13,Satellite BTD / Dust,0.12343095110531974,-0.020081437203278547
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_13_07,Satellite BTD / Dust,0.3038355949126411,-0.049018976313561786
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_13_10,Satellite BTD / Dust,0.21819763700317202,-0.09617675733885268
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_13_11,Satellite BTD / Dust,0.6098181147663412,0.3592186220671558
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.10724138946235003,-0.028077826270608387
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.10678819689708775,0.1041189115052604
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.08416310619773526,-0.027067580634716638
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.1268258548871586,-0.01892675835174865
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.10078203100355641,-0.014095937049376058
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.11584408267064349,-0.11315681996334595
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.1135830922739843,-0.03309771556371287
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.06459199257215197,0.03466919169658432
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.13509054769000742,-0.016796298659111628
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.06851532571096179,-0.05455823114469169
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.14256751461714604,-0.049062691032067625
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.07776395147141102,0.025992496149418322
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.12386989816150168,-0.022662722958292157
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.12878769328589115,0.019800174701539185
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,p_north,Weather: Pressure,0.17993450457123575,0.08239114992740798
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,p_south,Weather: Pressure,0.20965609409923533,0.00753379264191759
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,p_east,Weather: Pressure,0.12382095655088192,0.05636136863051891
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,p_west,Weather: Pressure,0.13705143577032206,0.05150714725331793
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,delta_p_ns,Weather: Pressure,0.0843951490344115,-0.014117130885774546
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,delta_p_ew,Weather: Pressure,0.09413991737847269,-0.025663455166653186
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,pressure_grad_mag,Weather: Pressure,0.06649014002454126,0.006623897862160289
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,pressure_mean_surround,Weather: Pressure,0.2139047902047272,0.03555997344392386
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,humidity_mean_surround,Weather: Humidity,0.6806401555897992,0.10084385540335461
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,humidity_std_surround,Weather: Humidity,0.4367353151313294,0.18836389567148132
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,humidity_grad_mag,Weather: Humidity,0.07563937956639452,-0.004875926379921705
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,temporal_delta_valid,Cloud & Quality Flags,0.11227093615254548,-0.09997104958288588
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,14,-6.0,cloud_occluded_flag,Cloud & Quality Flags,0.023500128517603917,0.007397484240987255
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,bt_b07,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,bt_b10,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,bt_b11,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,bt_b13,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,bt_b15,Satellite IR Bands (BT),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_15_13,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_13_07,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_13_10,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_13_11,Satellite BTD / Dust,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,p_north,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,p_south,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,p_east,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,p_west,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,delta_p_ns,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,delta_p_ew,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,pressure_grad_mag,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,pressure_mean_surround,Weather: Pressure,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,humidity_mean_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,humidity_std_surround,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,humidity_grad_mag,Weather: Humidity,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,15,-3.0,cloud_occluded_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,bt_b07,Satellite IR Bands (BT),0.4174036950611636,-0.04738414469746503
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,bt_b10,Satellite IR Bands (BT),0.3416207316760924,-0.10209609692450758
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,bt_b11,Satellite IR Bands (BT),0.11529950484043629,-0.021301132207440752
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,bt_b13,Satellite IR Bands (BT),0.11863650439664755,-0.010072148179934464
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,bt_b15,Satellite IR Bands (BT),0.10790371039403618,-0.014274274292688467
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_15_13,Satellite BTD / Dust,0.12012186449063242,0.008295340675658736
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_13_07,Satellite BTD / Dust,0.336590700717086,-0.0669556895154907
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_13_10,Satellite BTD / Dust,0.26932182299587276,0.09962414534534968
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_13_11,Satellite BTD / Dust,0.5049938694295402,0.07632407914854873
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.10450813086046645,-0.015610933582962623
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b13_std_3x3,Spatial Texture (3x3/Rad3),0.14354434347935338,0.13993310387697505
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b13_min_3x3,Spatial Texture (3x3/Rad3),0.08572846070474797,-0.023660540635053927
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b13_max_3x3,Spatial Texture (3x3/Rad3),0.14004391971932748,-0.01703824399265839
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.10185331042245599,-0.026939666571810964
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b15_std_3x3,Spatial Texture (3x3/Rad3),0.19127740311328495,-0.18824861849727387
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.12008371550955613,-0.0002893078779209144
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.0657723540818154,0.029675835318689284
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.14384953710936085,-0.022986311950546706
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,b13_std_rad3,Spatial Texture (3x3/Rad3),0.13462820577680645,-0.13082214880634532
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.17105450846230486,-0.004128279855895777
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.10085366049664421,0.03634597446254397
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,delta_bt13_rate_per_hour,Temporal IR Tendency,0.13481964234222257,-0.03980672015620708
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.11299594048462801,-0.012868086125611931
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,p_north,Weather: Pressure,0.18237172374263833,0.05884301682256899
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,p_south,Weather: Pressure,0.35809707241363287,0.12352871651773961
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,p_east,Weather: Pressure,0.1763961502673602,0.06001286253256427
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,p_west,Weather: Pressure,0.24123157135825082,0.07986215266010764
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,delta_p_ns,Weather: Pressure,0.11655388479955307,-0.002927556953797728
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,delta_p_ew,Weather: Pressure,0.15316497392903974,-0.02689862647652083
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,pressure_grad_mag,Weather: Pressure,0.08836859177322737,0.0026826680890508154
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,pressure_mean_surround,Weather: Pressure,0.3411099241841574,0.09921310613035908
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,humidity_mean_surround,Weather: Humidity,0.5752511459682331,-0.13390749535562943
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,humidity_std_surround,Weather: Humidity,0.384715541138652,0.10069535156344502
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,humidity_grad_mag,Weather: Humidity,0.11477639320923078,-0.008282484329119674
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,temporal_delta_valid,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,imputed_flag,Cloud & Quality Flags,0.0,0.0
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full,Air4Thai,single24h,16,0.0,cloud_occluded_flag,Cloud & Quality Flags,0.03751802472794929,-0.003661378729139147

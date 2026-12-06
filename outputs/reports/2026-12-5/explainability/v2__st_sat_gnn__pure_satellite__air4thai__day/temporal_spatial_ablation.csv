@@ -1,0 +1,5 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,ablation,baseline_mae,ablated_mae,delta_mae,rel_mae_increase_pct,baseline_r2,ablated_r2,delta_high_risk_recall
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,drop_all_history_t0_only,6.429,7.128,0.699,10.873,0.5921,0.4991,-15.26
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,drop_far_history_24_48h,6.429,6.747,0.318,4.946,0.5921,0.5602,-6.8
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,drop_spatial_neighbors,6.429,6.49,0.061,0.949,0.5921,0.5808,4.54
+v2,st_sat_gnn,st_sat_gnn,spatiotemporal_graph,pinball,pure_satellite,Air4Thai,day,drop_recent_history_3_24h,6.429,6.483,0.054,0.84,0.5921,0.5803,2.89
