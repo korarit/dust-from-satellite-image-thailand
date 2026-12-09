@@ -1289,7 +1289,7 @@ def main() -> None:
     if args.dir_data or args.dir_output:
         configure_paths(data_dir=args.dir_data, outputs_dir=args.dir_output)
 
-    matrix_path = Path(args.matrix) if args.matrix else resolve_matrix_path(args.pollutant)
+    matrix_path = resolve_matrix_path(args.pollutant, args.matrix)
     models_root = Path(args.models_dir) if args.models_dir else get_models_dir(args.pollutant)
     out_dir = Path(args.out_dir) if args.out_dir else (get_reports_dir(args.pollutant) / "paper_revision_diagnostics")
     out_dir.mkdir(parents=True, exist_ok=True)
