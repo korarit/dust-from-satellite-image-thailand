@@ -1,0 +1,1053 @@
+\documentclass[10pt,a4paper]{article}
+
+% ==============================================================================
+% PACKAGES (100% compatible with XeLaTeX / LuaLaTeX / Tectonic / Overleaf)
+% ==============================================================================
+\usepackage[top=0.52in,bottom=0.54in,left=0.60in,right=0.60in]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=TealAccent]{hyperref}
+
+% ==============================================================================
+% THAI TYPOGRAPHY & COLOR PALETTE (TLWG Norasi / Loma / Tlwg Mono)
+% ==============================================================================
+\setmainfont[Scale=0.98]{Norasi}
+\setsansfont[Scale=0.90]{Loma}
+\setmonofont[Scale=0.83]{Tlwg Mono}
+\XeTeXlinebreaklocale "th"
+\XeTeXlinebreakskip = 0pt plus 1pt
+
+\renewcommand{\figurename}{รูปที่}
+\renewcommand{\tablename}{ตารางที่}
+\renewcommand{\refname}{เอกสารอ้างอิง}
+
+\definecolor{NavyBlue}{RGB}{20, 48, 88}
+\definecolor{SlateBlue}{RGB}{52, 92, 145}
+\definecolor{TealAccent}{RGB}{18, 122, 130}
+\definecolor{AmberAccent}{RGB}{204, 118, 22}
+\definecolor{CoralAccent}{RGB}{192, 68, 56}
+\definecolor{LightTint}{RGB}{241, 245, 250}
+\definecolor{SoftGray}{RGB}{110, 118, 128}
+\definecolor{RuleGray}{RGB}{205, 212, 222}
+
+\setlength{\parskip}{1.4pt}
+\setlength{\parindent}{1.2em}
+\setlength{\emergencystretch}{1.8em}
+\renewcommand{\baselinestretch}{0.92}
+\renewcommand{\arraystretch}{1.00}
+\setlength{\textfloatsep}{5pt plus 1.2pt minus 1.2pt}
+\setlength{\intextsep}{5pt plus 1.2pt minus 1.2pt}
+\setlength{\floatsep}{4pt plus 1.2pt minus 1.2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1.5pt}
+
+% Section heading styling
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-1.4ex \@plus -0.4ex \@minus -0.2ex}%
+  {0.6ex \@plus 0.15ex}%
+  {\normalfont\large\bfseries\sffamily\color{NavyBlue}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-1.0ex \@plus -0.3ex \@minus -0.15ex}%
+  {0.4ex \@plus 0.1ex}%
+  {\normalfont\normalsize\bfseries\sffamily\color{SlateBlue}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-0.8ex \@plus -0.2ex \@minus -0.1ex}%
+  {0.3ex \@plus 0.08ex}%
+  {\normalfont\small\bfseries\sffamily\color{black!85}}}
+\makeatother
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{SoftGray}การประมาณค่า $\mathrm{PM}_{2.5}$ ตลอด 24 ชม.\ โดยไม่ใช้ AOD: อินฟราเรดความร้อน 48 ชม.\ และ ECMWF}
+\fancyhead[R]{\footnotesize\sffamily\color{SoftGray}ฉบับร่างบทความวิชาการ}
+\fancyfoot[C]{\footnotesize\sffamily\color{SoftGray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
+
+\newcommand{\pmtwofive}{\ensuremath{\mathrm{PM}_{2.5}}}
+\newcommand{\pmten}{\ensuremath{\mathrm{PM}_{10}}}
+\newcommand{\btd}[2]{\ensuremath{\mathrm{BTD}_{#1\text{--}#2}}}
+\newcommand{\Rsq}{\ensuremath{R^2}}
+
+\begin{document}
+
+% ==============================================================================
+% TITLE BLOCK
+% ==============================================================================
+\thispagestyle{plain}
+\noindent{\color{NavyBlue}\rule{\linewidth}{2.2pt}}
+\vspace{6pt}
+
+\begin{center}
+{\Large\bfseries\sffamily\color{NavyBlue}
+การประมาณค่า $\mathbf{PM_{2.5}}$ ภาคพื้นดินตลอด 24 ชั่วโมงโดยไม่ใช้ AOD แสงธรรมชาติ: แบบจำลองการเรียนรู้เชิงลึกคลื่นอินฟราเรดความร้อนแบบเชิงเหตุผล 48 ชั่วโมง และโครงข่ายกราฟเหนือลมผสานฟิสิกส์บรรยากาศ ECMWF}\\[5pt]
+{\normalsize\sffamily\color{SlateBlue}
+(All-Hour Surface $\mathrm{PM}_{2.5}$ Estimation Without Visible AOD: 48-Hour Causal Thermal-IR Deep Learning and Upwind Graph Modeling with ECMWF Atmospheric Physics)}\\[9pt]
+{\normalsize\sffamily กรฤต แสงทอง (Korarit Saengthong)\footnote{นักวิจัยอิสระ อีเมล: \href{mailto:korarit.sthg@gmail.com}{\texttt{korarit.sthg@gmail.com}} คลังโค้ดและผลทดลองอ้างอิง: \texttt{dust-nowcast-thailand}}}\\[3pt]
+{\small\color{SoftGray} นักวิจัยอิสระ, ประเทศไทย}\\
+{\small\color{SoftGray} ฉบับร่างบทความวิชาการ --- ธันวาคม 2569}
+\end{center}
+
+\vspace{4pt}
+\noindent\fcolorbox{SlateBlue!45}{LightTint}{%
+\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+\vspace{3pt}
+{\small\bfseries\sffamily\color{NavyBlue}บทคัดย่อ}\\[3pt]
+{\small
+การประมาณค่าฝุ่นละอองขนาดไม่เกิน 2.5 ไมครอน ($\pmtwofive$) ภาคพื้นดินจากดาวเทียมในภูมิภาคเอเชียตะวันออกเฉียงใต้พึ่งพาค่าความลึกเชิงแสงของละอองลอย (AOD) ในช่วงคลื่นแสงที่ตามองเห็นและอินฟราเรดใกล้มาอย่างยาวนาน ซึ่งมีข้อจำกัดเชิงกายภาพร้ายแรงคือบอดสนิทในเวลากลางคืนและขาดหายเมื่อมีเมฆหรือหมอกควันจากการเผาชีวมวลหนาทึบ งานวิจัยนี้นำเสนอกรอบการประมาณค่าฝุ่น ณ เวลาปัจจุบัน ($t=0\text{h}$ Nowcasting/Estimation) ตลอด 24 ชั่วโมงโดยไม่ใช้ AOD แสงธรรมชาติและไม่ใช้ค่าฝุ่นย้อนหลังเป็นตัวแปรนำเข้า (Zero Target Leakage) ผ่านการผสาน 5 ช่องสัญญาณอินฟราเรดความร้อนแกนหลักจากดาวเทียมค้างฟ้า Himawari-8/9 AHI (B07, B10, B11, B13, B15 ที่ความถี่ 3 ชั่วโมง) แบบจำลองความสูงภูมิประเทศ Copernicus DEM 30 เมตร และข้อมูลฟิสิกส์บรรยากาศแบบกริด ECMWF IFS ความละเอียด 9 กิโลเมตร เราทำการทดสอบเปรียบเทียบแบบจำลอง 10 ไปป์ไลน์ (9 ไปป์ไลน์การเรียนรู้เชิงลึกจาก 7 สถาปัตยกรรมโครงข่ายประสาทที่แตกต่างกัน พร้อม 2 รูปแบบฟังก์ชันสูญเสียของ Temporal IR-Net รวม 27 รอบ และ 1 ไปป์ไลน์ 48h Lag-Enriched GBDT) ครอบคลุมตั้งแต่ TabM, iTransformer, TFT-Lite, Physics-Gated Temporal IR-Net (Tweedie, Pinball และ Hybrid), VSN-TCN-Patch, Cloud-Gated Selective-SSM/GRU+VSN, 48h Lag-Enriched GBDT (479 ฟีเจอร์เชิงเหตุผล) และโครงข่ายกราฟดาวเทียมเชิงทิศทางเหนือลม (ST-SatGNN) ร่วมกับการรวมผลแบบ Meta-Stacking บนข้อมูล Out-of-Fold (NNLS/RegBlend) และการแบ่งโหมดกลางวัน/กลางคืน ภายใต้เกณฑ์การประเมินแบบป้องกันการรั่วไหลอย่างเข้มงวด (GroupKFold แยกสถานีอิสระบนชุดฝึกสอน $n_{\mathrm{train}} = 767{,}581$ แถว จาก 236 สถานี Air4Thai และชุดทดสอบอนาคตปี 2026 แบบ Strict Out-of-Time จำนวน $n_{\mathrm{OOT}} = 157{,}462$ แถว จาก 202 สถานีทั่วประเทศ โดยไม่ใช้ lag ของค่าฝุ่นและแยกมุมดวงอาทิตย์/เวลาเป็น Metadata เท่านั้น) ผลลัพธ์แสดงให้เห็นว่าแบบจำลอง \textbf{Hybrid DL + Lag-GBDT NNLS (Day/Night Split)} บนชุดฟีเจอร์ \texttt{full\_ecmwf} ทำสถิติ OOT MAE ต่ำสุดที่ \textbf{5.733\,$\mu\mathrm{g/m}^3$}, RMSE \textbf{9.959\,$\mu\mathrm{g/m}^3$}, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$ และความแม่นยำดัชนีคุณภาพอากาศ (AQI) 5 ระดับ \textbf{62.59\%} โดยมีประสิทธิภาพกลางวัน ($5.672$) และกลางคืน ($5.799$) ใกล้เคียงกันมาก เมื่อเทียบกับชุดดาวเทียมล้วน \texttt{pure\_satellite} (34 ฟีเจอร์, MAE $6.187$) และชุด \texttt{full} ที่มีความกดอากาศและความชื้น (45 ฟีเจอร์, MAE $6.340$) การปลดล็อกฟิสิกส์บรรยากาศ ECMWF ครบชุดช่วยลดความคลาดเคลื่อนลงถึง $-0.454$ ถึง $-0.607\,\mu\mathrm{g/m}^3$ ในทุกสถาปัตยกรรม การวิเคราะห์ความสามารถในการอธิบายเชิงกลไก (GradientSHAP, Group/Feature PFI, Intrinsic VSN/Attention และ Ablation) ครบ 27 รอบ ให้หลักฐานเชิงประจักษ์ที่สอดคล้องกับกลไกทางฟิสิกส์ 3 ประการ ได้แก่ (1) ตัวแปรอุณหภูมิ ลม และความสูงชั้นผสม (BLH) ของ ECMWF ลดการพึ่งพาเนื้อภาพอินฟราเรดทางอ้อมลงกว่า $50\%$, (2) การตัดประวัติ 48 ชั่วโมงทำให้ MAE แย่ลง $+18.7\%$ ถึง $+36.1\%$ ขณะที่ ST-SatGNN ชดเชยได้ด้วยน้ำหนักจากโหนดดาวเทียมข้างเคียง $22.7\%$--$31.7\%$ และ (3) ความใส่ใจเชิงเวลาแยกเฟสชัดเจนระหว่างกลางวัน ($0\text{h}/{-}18\text{h}/{-}24\text{h}$) และกลางคืน (${-}6\text{h}/{-}12\text{h}/{-}30\text{h}$ ก่อนชั้นบรรยากาศปิดตัว)}
+\vspace{4pt}\\
+{\footnotesize\bfseries\sffamily\color{NavyBlue}คำสำคัญ:} {\footnotesize การประมาณค่า $\pmtwofive$ โดยไม่ใช้ AOD; อินฟราเรดความร้อน Himawari-8/9; โครงข่ายกราฟเชิงพื้นที่-เวลา; ฟิสิกส์บรรยากาศ ECMWF IFS; ปัญญาประดิษฐ์ที่อธิบายได้; ชั้นขอบเขตบรรยากาศ; ประเทศไทย}
+\vspace{3pt}
+\end{minipage}}
+
+\vspace{4pt}
+
+% ==============================================================================
+% SECTION 1: บทนำ
+% ==============================================================================
+\section{บทนำ}
+\label{sec:intro}
+
+มลพิษทางอากาศจากฝุ่นละอองขนาดไม่เกิน 2.5 ไมครอน ($\pmtwofive$) เป็นวิกฤตการณ์ด้านสาธารณสุขและสิ่งแวดล้อมที่เกิดขึ้นซ้ำทุกปีในประเทศไทยและอนุภูมิภาคลุ่มแม่น้ำโขง ในช่วงฤดูแล้ง (มกราคม--เมษายน) การเผาเศษวัสดุทางการเกษตร ไฟป่าในแอ่งหุบเขาภาคเหนือ หมอกควันข้ามแดน และแหล่งกำเนิดในเขตเมืองและอุตสาหกรรมบริเวณที่ราบลุ่มเจ้าพระยา มักเกิดร่วมกับภาวะอุณหภูมิผกผันและการหดตัวของชั้นขอบเขตบรรยากาศในเวลากลางคืน ส่งผลให้ค่าฝุ่นภาคพื้นดินพุ่งสูงเกินเกณฑ์เฝ้าระวังของประเทศไทย ($37.5\,\mu\mathrm{g/m}^3$) อย่างต่อเนื่อง แม้เครือข่ายสถานีตรวจวัด Air4Thai ของกรมควบคุมมลพิษจะเป็นข้อมูลอ้างอิงมาตรฐานระดับประเทศ แต่สถานีตรวจวัดยังคงกระจุกตัวในเขตเมืองและอำเภอหลัก ทำให้พื้นที่ชนบท แอ่งหุบเขา พื้นที่ชายแดน และชายฝั่งยังขาดการติดตามแบบต่อเนื่อง
+
+ตลอดสองทศวรรษที่ผ่านมา เทคโนโลยีการสำรวจระยะไกลจากดาวเทียมถูกนำมาใช้เติมเต็มช่องว่างของสถานีภาคพื้นดิน โดยงานวิจัยส่วนใหญ่ประมาณค่า $\pmtwofive$ จากผลิตภัณฑ์ค่าความลึกเชิงแสงของละอองลอย (Aerosol Optical Depth: AOD) ในช่วงคลื่นแสงที่ตามองเห็นและอินฟราเรดใกล้ (VIS/NIR) จากดาวเทียม MODIS, VIIRS หรือ Himawari-8/9 \cite{bessho2016himawari,wei2021reconstructing} อย่างไรก็ตาม ระบบที่พึ่งพา AOD มีคอขวดเชิงกายภาพ 3 ประการที่ขัดขวางการใช้งานจริงแบบ 24 ชั่วโมง:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt]
+    \item \textbf{บอดสนิทในเวลากลางคืน}: การคำนวณ AOD แบบพาสซีฟต้องอาศัยแสงอาทิตย์สะท้อน จึงหยุดทำงานทันทีหลังพระอาทิตย์ตก ซึ่งเป็นช่วงเวลาที่ชั้นบรรยากาศปิดตัวและค่า $\pmtwofive$ ภาคพื้นดินมักสะสมสูงสุด
+    \item \textbf{การสูญหายใต้เมฆและควันหนาทึบ}: อัลกอริทึมตรวจจับเมฆของผลิตภัณฑ์ AOD มักคัดกรองกลุ่มควันไฟป่าที่หนาทึบออกเป็นเมฆ ส่งผลให้ข้อมูลสูญหายมากถึง 60\%--80\% ในช่วงวิกฤตหมอกควันและฤดูเปลี่ยนผ่าน
+    \item \textbf{การมองข้อมูลแบบภาพนิ่งจุดเดียว}: แบบจำลองตารางมาตรฐานมักทำนายจากภาพดาวเทียม ณ เวลา $t$ เพียงจุดเดียว โดยละเลยประวัติการสะสมตัวของฝุ่นในช่วง 48 ชั่วโมงที่ผ่านมาและการพัดพาของกลุ่มควันจากพื้นที่เหนือลมในระยะ 20--250 กิโลเมตร
+\end{enumerate}
+
+คลื่นรังสีอินฟราเรดความร้อน (Thermal Infrared: TIR) จากดาวเทียมอุตุนิยมวิทยาค้างฟ้า Himawari-8/9 AHI เป็นทางเลือกเชิงฟิสิกส์ที่ตรวจวัดได้ต่อเนื่องตลอด 24 ชั่วโมงทั้งกลางวันและกลางคืน อุณหภูมิความสว่าง (Brightness Temperature: BT) และผลต่างอุณหภูมิความสว่าง (BTD) จาก 5 แถบคลื่นแกนหลัก ได้แก่ B07 ($3.9\,\mu\mathrm{m}$), B10 ($7.3\,\mu\mathrm{m}$), B11 ($8.6\,\mu\mathrm{m}$), B13 ($10.4\,\mu\mathrm{m}$) และ B15 ($12.4\,\mu\mathrm{m}$) สามารถตรวจจับจุดความร้อนไฟป่า ไอน้ำโทรโพสเฟียร์ชั้นล่าง การดูดกลืนของซัลเฟต/$\mathrm{SO}_2$ อุณหภูมิพื้นผิว และสัญญาณฝุ่นละอองแบบ Split-Window ได้โดยตรง \cite{prata1989infrared,ackerman1997remote,strabala1994cloud,wooster2005retrieval,lensky2008clouds} อย่างไรก็ตาม สัญญาณ TIR สะท้อนค่าเฉลี่ยเชิงคอลัมน์บรรยากาศ การแปลงเป็นค่า $\pmtwofive$ ภาคพื้นดินให้แม่นยำทั่วภูมิประเทศซับซ้อนจึงจำเป็นต้องผสาน (ก) บริบทเชิงเวลาย้อนหลัง 48 ชั่วโมงแบบเชิงเหตุผล (ข) บริบทเชิงพื้นที่จากตำแหน่งเหนือลมรอบข้าง และ (ค) ตัวแปรพลศาสตร์บรรยากาศความละเอียดสูงที่กำหนดการระบายอากาศและการชะล้างฝุ่น
+
+งานวิจัยนี้นำเสนอโครงสร้างการประมาณค่า $\pmtwofive$ ภาคพื้นดิน ณ เวลาปัจจุบัน ($t=0\text{h}$ Nowcasting/Estimation) ระดับประเทศตลอด 24 ชั่วโมงโดยไม่ต้องพึ่งพา AOD แสงธรรมชาติ (All-Hour AOD-Free Estimation) โดยมีคุณูปการทางวิทยาศาสตร์ 4 ประการ ดังนี้
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+    \item \textbf{กรอบข้อมูลหลายรูปแบบปลอดการรั่วไหลตลอด 24 ชั่วโมง}: ออกแบบชุดฟีเจอร์ 3 ระดับ ได้แก่ \texttt{pure\_satellite} (34 ฟีเจอร์ ทำงานได้แม้นอกชายฝั่ง), \texttt{full} (45 ฟีเจอร์ เพิ่มความกดอากาศ 4 ทิศทางและความชื้น) และ \texttt{full\_ecmwf} (55 ฟีเจอร์ ปลดล็อกอุณหภูมิ จุดน้ำค้าง ลม 10 เมตร ฝน เมฆ ความสูงชั้นผสม BLH และดัชนีอุณหภูมิผกผันจาก ECMWF IFS 9 กม.) ภายใต้การตรวจสอบแบบ GroupKFold แยกสถานี ($n_{\mathrm{train}} = 767{,}581$, 236 สถานี) และ Strict Out-of-Time ปี 2026 ($n_{\mathrm{OOT}} = 157{,}462$, 202 สถานี) โดยปลอดค่าฝุ่นย้อนหลังและกันมุมดวงอาทิตย์/เวลาไว้เป็น Metadata เท่านั้น พร้อมระบุความแตกต่างระหว่างชุดวิเคราะห์ย้อนหลัง ECMWF Archive กับพยากรณ์ปฏิบัติการจริงอย่างโปร่งใส
+    \item \textbf{การประชัน 10 ไปป์ไลน์เชิงพื้นที่-เวลา กราฟเชิงทิศทาง และ Lag-GBDT}: พัฒนาและเปรียบเทียบ 9 ไปป์ไลน์การเรียนรู้เชิงลึกจาก 7 สถาปัตยกรรมหลัก (รวมตัวแปรฟังก์ชันสูญเสียของ \texttt{Temporal IR-Net}) อาทิ \texttt{ST-SatGNN} (กราฟดาวเทียมรับรู้ทิศทางลม), \texttt{SSM/GRU+VSN} (บล็อก State-Space คัดกรองเมฆ), \texttt{VSN-TCN-Patch} และ 1 ไปป์ไลน์ \texttt{48h Lag-GBDT} (479 ฟีเจอร์) แสดงให้เห็นว่าการรวมแบบ Hybrid DL + Lag-GBDT NNLS ร่วมกับ Day/Night Routing ทำ OOT MAE ต่ำสุดถึง \textbf{5.733\,$\mu\mathrm{g/m}^3$} ($\Rsq = 0.7141$, $r = 0.8507$) ด้วยความแม่นยำกลางวัน ($5.672$) และกลางคืน ($5.799$) ที่แทบเท่ากัน
+    \item \textbf{การวิเคราะห์เชิงภูมิภาค 5 ภาคและข้อแลกเปลี่ยนอย่างตรงไปตรงมา}: แสดงผลการลด MAE และค่าความเอนเอียงบวกในภาคกลาง ตะวันออก อีสาน และเหนืออย่างมีนัยสำคัญ พร้อมชี้ให้เห็น trade-off ระหว่างความแม่นยำรวมกับ High-Risk Recall และความท้าทายของภาคใต้ที่มีความแปรปรวนต่ำ
+    \item \textbf{การอธิบายเชิงกลไกและ Ablation ทางฟิสิกส์ครบ 27 รอบ}: ให้หลักฐานเชิงประจักษ์ที่สอดคล้องกับปรากฏการณ์แทนที่ฟีเจอร์เมื่อได้ข้อมูล ECMWF (ลดการพึ่งพา IR Texture ลงกว่า $65\%$) วัดผลกระทบของการตัดประวัติ 48 ชั่วโมง ($+18.7\%$--$36.1\%$) ค้นพบความต่างของเฟส Attention กลางวันกับกลางคืน และแสดงสัดส่วนสัญญาณจากโหนดดาวเทียมข้างเคียง $22.7\%$--$31.7\%$ ใน \texttt{ST-SatGNN}
+\end{enumerate}
+
+% ==============================================================================
+% SECTION 2: งานวิจัยที่เกี่ยวข้อง
+% ==============================================================================
+\section{งานวิจัยที่เกี่ยวข้อง}
+\label{sec:related}
+
+\subsection{การประมาณค่า $\pmtwofive$ จากดาวเทียมและคอขวดของ AOD กลางวัน}
+งานวิจัยด้านการประมาณค่า $\pmtwofive$ จากดาวเทียมพัฒนาจากการถดถอยเชิงเส้นถ่วงน้ำหนักเชิงพื้นที่ (GWR) สู่กลุ่มต้นไม้ตัดสินใจและการเรียนรู้เชิงลึกที่ใช้ค่า AOD จาก MODIS MAIAC (1 กม.), VIIRS (750 ม.) หรือ Himawari-8/9 Level-2 \cite{wei2021reconstructing,van2016global} แม้ระบบเหล่านี้จะให้ค่า $\Rsq$ รายวันสูง ($0.75$--$0.88$) ในเอเชียตะวันออกและบางส่วนของเอเชียตะวันออกเฉียงใต้ แต่มักมีข้อจำกัดสำคัญสองประการ ประการแรก การเฉลี่ยรายวันบดบังการแกว่งตัวระหว่างกลางวัน-กลางคืนและการขาดหายของ AOD ในเวลากลางคืน ประการที่สอง งานจำนวนมากนำค่าเฉลี่ย $\pmtwofive$ ของสถานีข้างเคียงหรือค่าฝุ่นชั่วโมงก่อนหน้ามาเป็นฟีเจอร์ ซึ่งช่วยดันคะแนนใกล้สถานีแต่ไม่สามารถพยากรณ์ในพื้นที่ไร้สถานีตรวจวัดได้ ตารางที่~\ref{tab:lit_comp} เปรียบเทียบแนวคิดของงานนี้กับแนวทางหลักในวรรณกรรม
+
+\begin{table}[!htbp]
+\centering
+\caption{การเปรียบเทียบเชิงแนวคิดระหว่างกรอบการพยากรณ์คลื่นอินฟราเรดความร้อน 24/7 ของงานวิจัยนี้กับแนวทางหลักในการประมาณค่า $\pmtwofive$ จากดาวเทียม}
+\label{tab:lit_comp}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabularx}{\textwidth}{l c c c c X}
+\toprule
+\textbf{แนวทางการสร้างแบบจำลอง} & \textbf{ครอบคลุม} & \textbf{ทนทานต่อ} & \textbf{ปลอด Target} & \textbf{ทดสอบ} & \textbf{จุดเด่นและข้อจำกัดหลัก} \\
+ & \textbf{กลางคืน} & \textbf{เมฆ/ควันหนา} & \textbf{Leakage} & \textbf{OOT เข้มงวด} & \\
+\midrule
+Polar VIS/NIR AOD (MODIS/VIIRS) & ไม่มี & ต่ำ (ถูกตัด) & ส่วนใหญ่ & น้อย (สุ่ม CV) & ละเอียดเชิงพื้นที่สูง (1 กม.) แต่ผ่าน 1--2 รอบ/วัน เฉพาะกลางวัน \\
+Geostationary AOD (Himawari L2) & ไม่มี & ต่ำ--ปานกลาง & ส่วนใหญ่ & บางส่วน & เห็นพลวัตรายชั่วโมงกลางวัน แต่บอดหลังพระอาทิตย์ตกและใต้ควันหนา \\
+AOD + Imputation / Reanalysis & สังเคราะห์ & ปานกลาง & แตกต่างกัน & บางส่วน & การเติมค่า AOD สังเคราะห์อาจเกิดความคลาดเคลื่อนเมื่อเมฆปกคลุมนาน \\
+Spatio-Temporal Target-Lag GNN & 24/7 & สูง & \textbf{ไม่ปลอด} & ปะปน & แม่นยำสูงใกล้สถานีตรวจวัด แต่ไม่สามารถขยายสู่กริดที่ไร้สถานีได้ \\
+\textbf{งานวิจัยนี้ (5-Band TIR+48h+ECMWF)} & \textbf{แท้ 24/7} & \textbf{คัดกรองเมฆ} & \textbf{ปลอด 100\%} & \textbf{OOT ปี 2026} & ใช้รังสีความร้อน 24 ชม.\ + กราฟดาวเทียมเหนือลม + ECMWF; พยากรณ์พื้นที่ไร้สถานีและนอกชายฝั่งได้ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{ฟิสิกส์รังสีอินฟราเรดความร้อนสำหรับการตรวจวัดฝุ่นและหมอกควัน}
+เทคนิคผลต่างอุณหภูมิความสว่างแบบ Split-Window มีรากฐานทางฟิสิกส์ที่แข็งแกร่งในการสำรวจบรรยากาศ Prata \cite{prata1989infrared} และ Ackerman \cite{ackerman1997remote} แสดงให้เห็นว่าการดูดกลืนรังสีที่แตกต่างกันของอนุภาคฝุ่นและละอองลอยระหว่างช่วงคลื่น $10.4\,\mu\mathrm{m}$ (B13) และ $12.4\,\mu\mathrm{m}$ (B15) ก่อให้เกิดค่า $\btd{15}{13}$ ที่เป็นเอกลักษณ์ ซึ่งต่อมาถูกกำหนดเป็นมาตรฐาน WMO Dust RGB โดย Lensky และ Rosenfeld \cite{lensky2008clouds} ขณะเดียวกัน ช่องสัญญาณ $8.6\,\mu\mathrm{m}$ (B11) มีความไวต่อก๊าซ $\mathrm{SO}_2$ และอนุภาคซัลเฟตผ่านค่า $\btd{13}{11}$ \cite{strabala1994cloud}, ช่องไอน้ำชั้นล่าง $7.3\,\mu\mathrm{m}$ (B10) สะท้อนความชื้นโทรโพสเฟียร์ชั้นล่างและสภาวะฝาปิดอุณหภูมิผกผันผ่าน $\btd{13}{10}$ และช่อง $3.9\,\mu\mathrm{m}$ (B07) ตรวจจับจุดความร้อนไฟป่าและการเผาชีวมวลผ่าน $\btd{13}{07}$ \cite{wooster2005retrieval} ประเด็นสำคัญคือ B07 มีรังสีสะท้อนจากดวงอาทิตย์ปนในเวลากลางวัน การปรับแก้ด้วยฟังก์ชันโคไซน์ของมุมดวงอาทิตย์ก่อนตัดตัวแปรเวลาและมุมดวงอาทิตย์ออกจากฟีเจอร์ฝึกสอนจึงรักษาความถูกต้องเชิงกายภาพโดยไม่เปิดช่องให้แบบจำลองจำเวลาตามนาฬิกา
+
+\subsection{การเรียนรู้เชิงลึกเชิงพื้นที่-เวลา โมเดล State-Space และกราฟเหนือลม}
+ความก้าวหน้าด้านการเรียนรู้เชิงลึกสำหรับข้อมูลตารางและอนุกรมเวลาได้ยกระดับประสิทธิภาพให้ทัดเทียมและเหนือกว่าตระกูลต้นไม้ตัดสินใจอย่าง XGBoost \cite{chen2016xgboost} และ LightGBM \cite{ke2017lightgbm} เทคนิคการฝังตัวเลขต่อเนื่องแบบ Periodic Numerical Embedding (PLR) และ Piecewise-Linear Encoding (PLE) \cite{gorishniy2022embeddings} ตลอดจน TabM \cite{gorishniy2024tabm} ช่วยให้โครงข่ายประสาทรับรู้จุดเปลี่ยนเชิงกายภาพที่คมชัดได้ดีขึ้น สำหรับอนุกรมเวลาหลายตัวแปร โครงข่ายคอนโวลูชันแบบขยาย (Dilated Causal TCN) \cite{bai2018empirical}, Temporal Fusion Transformer (TFT) \cite{lim2021temporal}, iTransformer \cite{liu2024itransformer} และ Selective State-Space Model (Mamba) \cite{gu2024mamba} ต่างมีจุดเด่นเชิงโครงสร้างที่เกื้อหนุนกันในการเก็บความจำระยะ 48 ชั่วโมงและการจัดการข้อมูลขาดหายจากเมฆ นอกจากนี้ Graph Attention Networks (GATv2) \cite{brody2022attentive} ยังเปิดโอกาสให้ส่งผ่านข้อมูลเชิงทิศทางระหว่างพิกัดที่ไม่สม่ำเสมอ เพื่อจำลองการพัดพาของกลุ่มควันเหนือลมได้โดยไม่ใช้ค่าเป้าหมายของสถานีข้างเคียง
+
+\subsection{ความสามารถในการอธิบายเชิงกลไกในปัญญาประดิษฐ์ด้านบรรยากาศ}
+เทคนิคการประเมินความสำคัญของฟีเจอร์หลังการฝึกสอน เช่น Expected Gradients (GradientSHAP) \cite{erion2021improving} และ Permutation Feature Importance (PFI) \cite{breiman2001random} มีความจำเป็นอย่างยิ่งต่อการตรวจสอบความน่าเชื่อถือทางวิทยาศาสตร์ อย่างไรก็ตาม การดูตัวชี้วัดเดียวอาจคลาดเคลื่อนเมื่อตัวแปรทางกายภาพมีความสัมพันธ์กันสูง (เช่น ภูมิประเทศคงที่มีค่า gradient สูง ขณะที่อุตุนิยมวิทยาพลวัตส่งผลต่อความคลาดเคลื่อน OOT มากกว่า) การผสาน GradientSHAP เข้ากับ Group PFI บนชุด OOT น้ำหนักภายใน (VSN/Attention) และการทดสอบ Ablation เชิงเวลาและเชิงพื้นที่จึงให้หลักฐานทางกลไกที่รัดกุมกว่า
+
+% ==============================================================================
+% SECTION 3: พื้นที่ศึกษา ข้อมูล และมาตรการป้องกันการรั่วไหล
+% ==============================================================================
+\section{พื้นที่ศึกษา ข้อมูลหลายรูปแบบ และมาตรการป้องกันการรั่วไหล}
+\label{sec:data}
+
+\subsection{ขอบเขตการศึกษาและเครือข่ายสถานีตรวจวัดภาคพื้นดิน}
+พื้นที่ศึกษาครอบคลุมประเทศไทยทั้งประเทศ ($5.6^\circ$N--$20.5^\circ$N, $97.3^\circ$E--$105.7^\circ$E) บนระบบพิกัด UTM Zone 47N (EPSG:32647) ความละเอียดกริดหลัก 2 กิโลเมตร ($276{,}317$ เซลล์) ข้อมูลอ้างอิง $\pmtwofive$ รายชั่วโมงรวบรวมจากเครือข่ายมาตรฐานกรมควบคุมมลพิษ (Air4Thai) ผ่าน OpenAQ โดยแยกผู้ให้บริการอย่างเคร่งครัดเพื่อเลี่ยงความคลาดเคลื่อนจากการสอบเทียบเซนเซอร์ต่างชนิด
+
+เพื่อทดสอบความสามารถในการใช้งานจริงในฤดูฝุ่นอนาคต เรากำหนดจุดตัดเวลาแบบเข้มงวดที่ \texttt{2026-01-01 00:00 UTC} การฝึกสอน การปรับแต่งสเกล และการคำนวณน้ำหนัก Meta-Stack ทั้งหมดดำเนินการเฉพาะบนข้อมูลก่อนปี 2026 ($n_{\mathrm{train}} = 767{,}581$ แถว จาก \textbf{236 สถานี}: กลางวัน $410{,}327$ แถว, กลางคืน $357{,}254$ แถว เทียบกับชุดฐานเดิมปี 2024--2025 ที่มี $311{,}372$ แถว จาก 183 สถานี) ขณะที่ผลประเมินหลักทั้งหมดวัดบนชุดทดสอบอนาคต \textbf{Strict OOT ปี 2026} ($n_{\mathrm{OOT}} = 157{,}462$ แถว จาก \textbf{202 สถานี}: กลางวัน $81{,}494$ แถว, กลางคืน $75{,}968$ แถว ค่าเฉลี่ยถ่วงน้ำหนัก $\pmtwofive = 22.86\,\mu\mathrm{g/m}^3$) แบ่งเป็น 5 ภูมิภาค ได้แก่ \textit{ภาคกลางและตะวันตก} (119 สถานี, ค่าเฉลี่ย $21.94$), \textit{ภาคเหนือ} (30 สถานี, $34.06$), \textit{ภาคตะวันออกเฉียงเหนือ} (20 สถานี, $23.08$), \textit{ภาคตะวันออก} (18 สถานี, $19.59$) และ \textit{ภาคใต้} (15 สถานี, $12.50$) ดังสรุปในตารางที่~\ref{tab:dataset_summary}
+
+\begin{table}[!htbp]
+\centering
+\caption{การแบ่งชุดข้อมูลและโครงสร้างเชิงภูมิภาคของชุดทดสอบมาตรฐาน Air4Thai $\pmtwofive$ (จุดตัดเวลา \texttt{2026-01-01 00:00 UTC})}
+\label{tab:dataset_summary}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{l r r r r r X}
+\toprule
+\textbf{ชุดข้อมูล / ภูมิภาค} & \textbf{สถานี} & \textbf{รวม $N$} & \textbf{กลางวัน $N$} & \textbf{กลางคืน $N$} & \textbf{ค่าเฉลี่ยจริง} & \textbf{บทบาท / ลักษณะเชิงพื้นที่} \\
+ & & & & & ($\mu\mathrm{g/m}^3$) & \\
+\midrule
+ชุดฝึกสอนเดิม (2024--2025, อ้างอิง) & 183 & 311,372 & 170,863 & 140,509 & [Audit Log] & ชุดฐานเดิม (รอบ \texttt{2026-12-1}) \\
+\textbf{ชุดฝึกสอนขยายหลายปี (หลัก)} & \textbf{236} & \textbf{767,581} & \textbf{410,327} & \textbf{357,254} & [Audit Log] & \textbf{ชุดฝึกหลัก (3-fold GroupKFold)} \\
+\midrule
+\textbf{Strict OOT 2026 (ทั้งประเทศ)} & \textbf{202} & \textbf{157,462} & \textbf{81,494} & \textbf{75,968} & \textbf{22.86} & \textbf{ชุดทดสอบอนาคต ($\ge$ 2026-01-01)} \\
+\quad ภาคกลางและตะวันตก (\texttt{central}) & 119 & 98,442 & 50,190 & 48,252 & 21.94 & แอ่งเมือง-อุตสาหกรรมและที่ราบเกษตร \\
+\quad ภาคเหนือ (\texttt{north}) & 30 & 18,987 & 10,170 & 8,817 & 34.06 & หุบเขากักฝุ่นและไฟป่าฤดูแล้งรุนแรง \\
+\quad ภาคอีสาน (\texttt{northeast}) & 20 & 18,644 & 9,411 & 9,233 & 23.08 & ที่ราบสูงโคราชและหมอกควันข้ามแดน \\
+\quad ภาคตะวันออก (\texttt{east}) & 18 & 13,298 & 6,756 & 6,542 & 19.59 & ระเบียงอุตสาหกรรมและลมบก-ลมทะเล \\
+\quad ภาคใต้ (\texttt{south}) & 15 & 8,091 & 4,967 & 3,124 & 12.50 & คาบสมุทร ค่าเฉลี่ยและความแปรปรวนต่ำ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{คลื่นอินฟราเรดแกนหลัก 5 แบนด์จาก Himawari-8/9 การแก้แสงอาทิตย์ และเนื้อภาพเชิงพื้นที่}
+ระบบสตรีมข้อมูล Himawari Standard Data (HSD ความละเอียด 2 กม. ชิ้นส่วน 3--5) จาก AWS Open Data ที่ความถี่ 3 ชั่วโมง (8 รอบ/วัน) โดยสลับจาก Himawari-8 ($<\text{2022-12-13 05:00 UTC}$) เป็น Himawari-9 อัตโนมัติแบบ Zero Disk Footprint (สกัดเฉพาะพิกัดสถานีแล้วลบไฟล์ดิบทันที) เราคัดเลือกเฉพาะ 5 แถบคลื่นแกนหลักที่มีเหตุผลทางฟิสิกส์ชัดเจน คือ \textbf{B07} ($3.9\,\mu\mathrm{m}$), \textbf{B10} ($7.3\,\mu\mathrm{m}$), \textbf{B11} ($8.6\,\mu\mathrm{m}$), \textbf{B13} ($10.4\,\mu\mathrm{m}$) และ \textbf{B15} ($12.4\,\mu\mathrm{m}$) เพื่อตัดความซ้ำซ้อนเชิงเส้น (เช่น B14 ที่มีสหสัมพันธ์กับ B13 สูงกว่า $0.998$) และแถบคลื่นชั้นบรรยากาศบน
+
+จาก 5 แบนด์ดังกล่าว เราคำนวณดัชนีผลต่างอุณหภูมิความสว่าง 4 ตัว ได้แก่ $\btd{15}{13}$, $\btd{13}{10}$, $\btd{13}{11}$ และดัชนีจุดความร้อนที่ปรับแก้แสงอาทิตย์กลางวัน:
+\begin{equation}
+\label{eq:btd1307_th}
+\btd{13}{07}^{\mathrm{corr}} = \bigl(T_{b,13} - T_{b,07}\bigr) + 12.0 \cos(\mathrm{SZA})\,\mathbb{I}\!\left[\mathrm{SZA} < 85^\circ\right],
+\end{equation}
+พร้อมสกัด \textbf{ฟีเจอร์เนื้อภาพเชิงพื้นที่ 12 ตัว} จากหน้าต่าง $3\times 3$ ($\sim 6\times 6$ กม.) และรัศมี 3 / $7\times 7$ ($\sim 14\times 14$ กม.) เพื่อแยกม่านหมอกควันเรียบออกจากขอบเมฆ, \textbf{อัตราการเปลี่ยนแปลงเชิงเวลา 2 ตัว} ($\dot{T}_{b,13}, \dot{\mathrm{BTD}}_{15\text{--}13}$ ต่อชั่วโมง) และหน้ากากคุณภาพข้อมูล 3 ตัว (\texttt{temporal\_delta\_valid}, \texttt{imputed\_flag}, \texttt{cloud\_occluded\_flag} เมื่อ $T_{b,13} < 220$\,K)
+
+\subsection{ภูมิประเทศ Copernicus DEM 30 เมตร และฟิสิกส์บรรยากาศ ECMWF IFS 9 กม.}
+ฟีเจอร์ภูมิประเทศคงที่ 8 ตัวคำนวณจาก Copernicus GLO-30 DEM (30 เมตร) ได้แก่ ความสูง (\texttt{elevation\_m}), ดัชนีตำแหน่งภูมิประเทศ (\texttt{tpi\_index}), ความลาดชัน (\texttt{slope\_deg}), ทิศทางลาด (\texttt{aspect\_sin}, \texttt{aspect\_cos}), ความขรุขระความสูง (\texttt{elevation\_std}), ความต่างระดับท้องถิ่น (\texttt{relief\_m}) และระยะห่างจากชายฝั่ง (\texttt{dist\_coast\_km})
+
+ในระยะแรกของโครงการ ข้อมูลความกดอากาศและความชื้นนำมาจากสถานีโทรมาตรภาคพื้นดินของ สสน.\ (HII) ซึ่งขาดข้อมูลย้อนหลังช่วงปี 2020--2023 และมีความเบาบางเชิงพื้นที่ เราจึงปรับระบบมาใช้ข้อมูลแบบกริดไร้ช่องโหว่ \textbf{ECMWF IFS (9 กม.)} ผ่าน Open-Meteo Archive API (\texttt{models=ecmwf\_ifs}) ครอบคลุมทุกปีให้มีการแจกแจงทางอุตุนิยมวิทยาเดียวกัน (ทั้งนี้ข้อมูลจากคลัง Archive เป็นชุดวิเคราะห์และพยากรณ์ระยะสั้นที่จัดเก็บย้อนหลัง ดังสรุปความพร้อมใช้งานในตารางที่~\ref{tab:vintage_th}) ผ่านกลไกคำนวณความกดอากาศ 4 ทิศทาง (IDW $p=1.0$, รัศมีค้นหาสูงสุด 150 กม., ตัดตัวเองออกในรัศมี 2 กม.) ได้ฟีเจอร์ความกดอากาศ 8 ตัวและความชื้นรอบข้าง 3 ตัว จากนั้นชุด \texttt{full\_ecmwf} ปลดล็อกตัวแปรบรรยากาศเพิ่มเติมอีก 8 ตัว (\texttt{temp\_2m\_c}, \texttt{dewpoint\_2m\_c}, \texttt{wind\_speed\_10m}, \texttt{wind\_u10}, \texttt{wind\_v10}, \texttt{precip\_mm}, \texttt{cloud\_cover\_pct}, \texttt{blh\_m}) พร้อมดัชนีฟิสิกส์อนุพันธ์ปลอดการรั่วไหล 2 ตัว:
+\begin{align}
+\label{eq:ecmwf_derived_th}
+\mathrm{dewpoint\_depression} &= \mathrm{clip}\!\left(T_{2\mathrm{m}} - T_{d,2\mathrm{m}},\; -5.0,\; 50.0\right), \\
+\mathrm{bt13\_minus\_t2m} &= \mathrm{clip}\!\left((T_{b,13} - 273.15) - T_{2\mathrm{m}},\; -90.0,\; 50.0\right),
+\end{align}
+เพื่อสะท้อนความแห้งของมวลอากาศและความต่างเชิงรังสีระหว่างพื้นผิวกับอากาศระดับ 2 เมตร (ดัชนีอุณหภูมิผกผัน/เมฆ) ดังสรุปในตารางที่~\ref{tab:feature_schema}
+
+\begin{table}[!htbp]
+\centering
+\caption{โครงสร้างชุดฟีเจอร์ 3 ระดับ (\texttt{pure\_satellite}: 34, \texttt{full}: 45, \texttt{full\_ecmwf}: 55 ฟีเจอร์) โดยมุมดวงอาทิตย์และเวลาถูกจำกัดเป็น \textbf{META-ONLY} ไม่ป้อนเข้าแบบจำลอง}
+\label{tab:feature_schema}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabularx}{\textwidth}{l c c c c X}
+\toprule
+\textbf{กลุ่มฟีเจอร์ทางกายภาพ} & \textbf{จำนวน} & \textbf{บทบาท} & \texttt{pure\_sat} & \texttt{full} & \texttt{full\_ecmwf} / \textbf{ตัวแปรภายในกลุ่ม} \\
+\midrule
+คลื่นอินฟราเรดแกนหลัก (IR BT) & 5 & พลวัต & \checkmark & \checkmark & \checkmark\quad \texttt{bt\_b07, bt\_b10, bt\_b11, bt\_b13, bt\_b15} \\
+ดัชนีฝุ่นและควัน (BTD / Dust) & 4 & พลวัต & \checkmark & \checkmark & \checkmark\quad \texttt{btd\_15\_13, btd\_13\_07} (แก้แสง), \texttt{btd\_13\_10, btd\_13\_11} \\
+เนื้อภาพเชิงพื้นที่ (3$\times$3 / Rad3) & 12 & พลวัต & \checkmark & \checkmark & \checkmark\quad ค่า mean/std ($3\times 3, 7\times 7$) ของ B13, B15, BTD$_{15\text{--}13}$ และ min/max B13 \\
+แนวโน้มเชิงเวลา (Temporal Rate) & 2 & พลวัต & \checkmark & \checkmark & \checkmark\quad \texttt{delta\_bt13\_rate\_per\_hour, delta\_btd15\_13\_rate\_per\_hour} \\
+หน้ากากเมฆและคุณภาพข้อมูล & 3 & พลวัต & \checkmark & \checkmark & \checkmark\quad \texttt{temporal\_delta\_valid, imputed\_flag, cloud\_occluded\_flag} \\
+ภูมิประเทศคงที่ (Copernicus DEM) & 8 & คงที่ & \checkmark & \checkmark & \checkmark\quad \texttt{elevation\_m, tpi\_index, slope\_deg, aspect\_sin/cos, elevation\_std, relief\_m, dist\_coast\_km} \\
+\midrule
+ความกดอากาศ 4 ทิศทาง (Pressure) & 8 & พลวัต & --- & \checkmark & \checkmark\quad \texttt{p\_north/south/east/west, pressure\_mean\_surround, delta\_p\_ns/ew, pressure\_grad\_mag} \\
+ความชื้นสัมพัทธ์รอบข้าง (Humidity) & 3 & พลวัต & --- & \checkmark & \checkmark\quad \texttt{humidity\_mean\_surround, humidity\_std\_surround, humidity\_grad\_mag} \\
+\midrule
+อุณหภูมิและเทอร์โมไดนามิกส์ (ECMWF) & 4 & พลวัต & --- & --- & \checkmark\quad \texttt{temp\_2m\_c, dewpoint\_2m\_c, dewpoint\_depression, bt13\_minus\_t2m} \\
+ลมระดับ 10 เมตร (ECMWF Wind) & 3 & พลวัต & --- & --- & \checkmark\quad \texttt{wind\_speed\_10m, wind\_u10, wind\_v10} \\
+ความสูงชั้นขอบเขต (ECMWF BLH) & 1 & พลวัต & --- & --- & \checkmark\quad \texttt{blh\_m} (Planetary Boundary Layer Height) \\
+ฝนและเมฆ (ECMWF Rain \& Cloud) & 2 & พลวัต & --- & --- & \checkmark\quad \texttt{precip\_mm, cloud\_cover\_pct} \\
+\midrule
+\textbf{รวมจำนวนฟีเจอร์นำเข้า} & & & \textbf{34} & \textbf{45} & \textbf{55} \quad (47 พลวัต + 8 คงที่ ในชุด \texttt{full\_ecmwf}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{มาตรการป้องกันการรั่วไหลและโปรไฟล์ความพร้อมใช้งานของข้อมูล (Data Vintage)}
+ระบบบังคับใช้ 5 ด่านป้องกันการรั่วไหลในระดับโค้ด ได้แก่ (1) \textbf{ปลอด Target Autoregression}: ไม่ป้อนค่า $\pmtwofive$ ในลำดับย้อนหลังหรือโหนดเพื่อนบ้าน, (2) \textbf{3-Fold GroupKFold แยกตามสถานี} เพื่อวัด \textit{การขยายผลเชิงพื้นที่} (Spatial Generalization) บนสถานีที่ไม่เคยเห็น, (3) \textbf{Strict OOT 2026} ($\ge\text{2026-01-01}$) เพื่อวัด \textit{การขยายผลเชิงเวลา} (Temporal Generalization; โดยมีสถานีบางส่วนซ้อนทับกับชุดฝึกสอนก่อนปี 2026 ขณะที่การวัด \textit{Spatio-Temporal Holdout} แบบตัดทั้งสถานีและปีพร้อมกันดำเนินการผ่านการจับคู่ fold ในสคริปต์ตรวจสอบประกอบบทความ), (4) \textbf{Train-Only Imputer \& Scaler} ฟิตเฉพาะข้อมูลก่อนปี 2026 และภายใน training fold และ (5) \textbf{แยกมุมดวงอาทิตย์และเวลาเป็น Metadata} ทั้งนี้เพื่อความโปร่งใสด้าน Look-ahead Bias ของตัวแปรอุตุนิยมวิทยา ตารางที่~\ref{tab:vintage_th} ระบุแหล่งที่มาและระดับความพร้อมใช้งานเชิงปฏิบัติการของข้อมูลทุกแหล่ง
+
+\begin{table}[!htbp]
+\centering
+\caption{การตรวจสอบแหล่งที่มา ความพร้อมใช้งานเชิงปฏิบัติการ และความเสี่ยง Look-ahead ของข้อมูลนำเข้าทุกชุด}
+\label{tab:vintage_th}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{แหล่งข้อมูล} & \textbf{จุดเชื่อมต่อ / ผลิตภัณฑ์} & \textbf{ลักษณะชุดข้อมูล} & \textbf{ความพร้อมใช้งาน ณ เวลา $t$ และข้อสังเกตเชิงปฏิบัติการ} \\
+\midrule
+Himawari-8/9 AHI & AWS Open Data HSD (L1b) & ตรวจวัดจริง 3 ชม.\ (2 กม.) & พร้อมใช้แบบเรียลไทม์ ($\sim 10$--$15$ นาทีหลังสแกน) ปลอด Look-ahead Bias \\
+Copernicus DEM & GLO-30 (30 ม.) & ภูมิประเทศคงที่ & ภูมิประเทศถาวร พร้อมใช้ตลอดเวลา ปลอด Look-ahead Bias \\
+ECMWF IFS (9 กม.) & Open-Meteo Archive (\texttt{ecmwf\_ifs}) & Archive วิเคราะห์/พยากรณ์สั้น & เก็บชุดวิเคราะห์ย้อนหลัง อาจต่างจาก Operational HRES Forecast ที่ $t=0$ (ระบบมีโหมดสำรอง \texttt{pure\_satellite} ที่ไม่ต้องพึ่งฟีดอุตุนิยมวิทยา) \\
+Air4Thai $\pmtwofive$ & OpenAQ / กรมควบคุมมลพิษ & ค่าเป้าหมายเท่านั้น (Target-Only) & ใช้เฉพาะสอนและประเมินผล ไม่ป้อนเข้าฟีเจอร์นำเข้าหรือกราฟโดยเด็ดขาด \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==============================================================================
+% SECTION 4: ระเบียบวิธีวิจัย
+% ==============================================================================
+\section{ระเบียบวิธีวิจัย}
+\label{sec:methodology}
+
+รูปที่~\ref{fig:architecture_th} แสดงสถาปัตยกรรมครบวงจรของระบบประมาณค่า $\pmtwofive$ ณ เวลาปัจจุบัน ($t=0\text{h}$) ตลอด 24 ชั่วโมง ตั้งแต่การสตรีมข้อมูลหลายมิติ การจัดทำดัชนีลำดับเวลาย้อนหลัง 48 ชั่วโมงและกราฟเชิงทิศทาง การฝึกสอน 10 ไปป์ไลน์การสร้างแบบจำลอง (9 ไปป์ไลน์ DL + 1 Lag-GBDT) ไปจนถึงการเลือกเส้นทางกลางวัน/กลางคืนและการรวมผลแบบ Meta-Stacking
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+    scale=0.79, transform shape,
+    font=\sffamily\footnotesize,
+    box/.style={draw=NavyBlue!70, fill=LightTint, rounded corners=3pt, minimum height=0.92cm, align=center, inner sep=4pt, line width=0.7pt},
+    eng/.style={draw=TealAccent!80, fill=TealAccent!8, rounded corners=3pt, minimum height=0.96cm, align=center, inner sep=4pt, line width=0.7pt},
+    mod/.style={draw=SlateBlue!85, fill=SlateBlue!10, rounded corners=3pt, minimum height=0.86cm, align=center, inner sep=4pt, line width=0.7pt},
+    gnn/.style={draw=AmberAccent!90, fill=AmberAccent!12, rounded corners=3pt, minimum height=0.90cm, align=center, inner sep=4pt, line width=0.9pt},
+    meta/.style={draw=NavyBlue, fill=NavyBlue!12, rounded corners=3pt, minimum height=0.90cm, align=center, inner sep=4pt, line width=0.9pt},
+    arr/.style={-{Stealth[length=5pt]}, thick, color=NavyBlue!80}
+]
+% Row 1
+\node[box, minimum width=4.5cm] (sat) at (0, 4.4) {\textbf{Himawari-8/9 AHI (2 กม., 3 ชม.)}\\5 แบนด์ IR หลัก + 4 BTD ($\mathrm{BTD}_{13\text{--}07}^{\mathrm{corr}}$)\\เนื้อภาพ 12 + อัตรา 2 + หน้ากาก 3};
+\node[box, minimum width=4.1cm] (dem) at (5.05, 4.4) {\textbf{Copernicus DEM 30 ม.}\\ภูมิประเทศคงที่ 8 ฟีเจอร์\\ความสูง, TPI, ลาดชัน, ชายฝั่ง};
+\node[box, minimum width=4.7cm] (ecmwf) at (10.3, 4.4) {\textbf{ECMWF IFS (9 กม., เอกภาพ)}\\ความกดอากาศ 4 ทิศ (8) + ความชื้น (3)\\อุณหภูมิ/Td, ลม 10ม., BLH, ฝน (10)};
+
+% Row 2
+\node[eng, minimum width=5.7cm] (seq) at (2.35, 2.6) {\textbf{ลำดับเวลาเชิงเหตุผล 48 ชม.} ($T=17$, $\Delta t=3$ ชม.)\\$\mathbf{X}_{i,t} \in \mathbb{R}^{17 \times F_{\mathrm{dyn}}}$, หน้ากาก $\mathbf{m}_{i,t}$, ภูมิประเทศ $\mathbf{s}_i \in \mathbb{R}^8$\\[-1pt]{\scriptsize ปลอดค่าฝุ่นย้อนหลัง $\cdot$ Robust Scaler เฉพาะ Train Fold}};
+\node[eng, minimum width=6.2cm] (graph) at (9.4, 2.6) {\textbf{กราฟดาวเทียมเหนือลม $k$-NN} ($K=6$, $R \le 250$ กม.)\\ข้อมูล IR+อุตุฯ เพื่อนบ้าน ณ $[t{-}24, t{-}12, t{-}6, t]$ ($L=4$)\\[-1pt]{\scriptsize เวกเตอร์ขอบ $[\Delta x, \Delta y, d, \sin\theta, \cos\theta, \Delta z]$ $\cdot$ ปลอดค่าฝุ่นเพื่อนบ้าน}};
+
+% Row 3
+\node[mod, minimum width=3.2cm] (dlv1) at (0.3, 0.78) {\textbf{ชุด DL v1 (4 รุ่น)}\\IR-Net, TFT-Lite,\\iTransformer, TabM};
+\node[mod, minimum width=3.6cm] (dlv2) at (4.15, 0.78) {\textbf{ชุด DL v2 ลำดับเวลา (4)}\\IR-Pinball/Hybrid,\\VSN-TCN-Patch, SSM-GRU};
+\node[gnn, minimum width=3.6cm] (stgnn) at (8.2, 0.78) {\textbf{ST-SatGNN (v2)}\\Self TCN + GATv2 เหนือลม\\Spatial Gate + Static FiLM};
+\node[mod, minimum width=3.2cm] (gbdt) at (12.05, 0.78) {\textbf{48h Lag-GBDT}\\479 ฟีเจอร์เชิงเหตุผล\\XGB + LGB (Tweedie/L1)};
+
+% Row 4
+\node[meta, minimum width=12.4cm] (stack) at (6.15, -0.98) {\textbf{การแบ่งโหมดกลางวัน/กลางคืน (06--18 / 18--06 ICT) + Meta-Stacking บน OOF (NNLS / RegBlend)}\\ผลพยากรณ์ $\pmtwofive$ 24/7 ($\hat{y}_{i,t}$) + ช่วงความไม่แน่นอนไม่ตัดกัน $[P_{10}, P_{50}, P_{90}]$ $\cdot$ ทดสอบ Strict OOT 2026};
+
+\draw[arr] (sat.south) -- ++(0,-0.25) -| (seq.north);
+\draw[arr] (dem.south) -- ++(0,-0.25) -| (seq.north);
+\draw[arr] (ecmwf.south) -- ++(0,-0.25) -| (seq.north);
+\draw[arr] (sat.south) -- ++(0,-0.25) -| (graph.north);
+\draw[arr] (dem.south) -- ++(0,-0.25) -| (graph.north);
+\draw[arr] (ecmwf.south) -- ++(0,-0.25) -| (graph.north);
+
+\draw[arr] (seq.south) -- ++(0,-0.25) -| (dlv1.north);
+\draw[arr] (seq.south) -- ++(0,-0.25) -| (dlv2.north);
+\draw[arr] (seq.south) -- ++(0,-0.25) -| ([xshift=-0.4cm]stgnn.north);
+\draw[arr] (graph.south) -- ++(0,-0.25) -| ([xshift=0.4cm]stgnn.north);
+\draw[arr] (seq.south) -- ++(0,-0.25) -| (gbdt.north);
+
+\draw[arr] (dlv1.south) -- ++(0,-0.25) -| ([xshift=-4.4cm]stack.north);
+\draw[arr] (dlv2.south) -- ++(0,-0.25) -| ([xshift=-1.6cm]stack.north);
+\draw[arr] (stgnn.south) -- ++(0,-0.25) -| ([xshift=1.6cm]stack.north);
+\draw[arr] (gbdt.south) -- ++(0,-0.25) -| ([xshift=4.4cm]stack.north);
+\end{tikzpicture}
+\caption{สถาปัตยกรรมระบบพยากรณ์ $\pmtwofive$ เชิงพื้นที่-เวลาตลอด 24 ชั่วโมง ทุกหน้าต่างเวลาและโหนดเพื่อนบ้านในกราฟใช้เฉพาะข้อมูลรังสีดาวเทียม ภูมิประเทศ และอุตุนิยมวิทยาแบบเชิงเหตุผล โดยปลอดประวัติค่าฝุ่นจริง}
+\label{fig:architecture_th}
+\end{figure}
+
+\subsection{การกำหนดปัญหาและการสร้างลำดับเวลาเชิงเหตุผล 48 ชั่วโมง}
+สำหรับสถานี $i$ ณ เวลา $t$ กำหนดให้ $\mathbf{x}_{i,t} \in \mathbb{R}^{F_{\mathrm{dyn}}}$ คือเวกเตอร์ฟีเจอร์พลวัต ($F_{\mathrm{dyn}} \in \{26, 37, 47\}$ ตามชุดฟีเจอร์) และ $\mathbf{s}_i \in \mathbb{R}^8$ คือภูมิประเทศคงที่ เราสร้างเทนเซอร์ย้อนหลัง 48 ชั่วโมงที่ความถี่ 3 ชั่วโมง ($T = 17$ ช่วงเวลา ได้แก่ $\{t{-}48\text{h}, t{-}45\text{h}, \dots, t\}$):
+\begin{equation}
+\mathbf{X}_{i,t} = \bigl[\mathbf{x}_{i,t-48\text{h}}, \dots, \mathbf{x}_{i,t}\bigr]^\top \in \mathbb{R}^{T \times F_{\mathrm{dyn}}}, \qquad \mathbf{m}_{i,t} \in \{0, 1\}^{T},
+\end{equation}
+โดย $m_{i,t,\tau} = 1$ เมื่อมีข้อมูลจริงในกรอบ $\pm 1.5$ ชั่วโมง และ $0$ เมื่อข้อมูลขาดหาย เป้าหมายคือการเรียนรู้ฟังก์ชันพยากรณ์ $f_\theta(\mathbf{X}_{i,t}, \mathbf{m}_{i,t}, \mathbf{s}_i, \mathcal{N}(i,t)) \mapsto \hat{y}_{i,t} \in \mathbb{R}_+$ เพื่อประมาณค่า $\pmtwofive$ ภาคพื้นดินโดยไม่ใช้ประวัติค่า $\pmtwofive$
+
+\subsection{สถาปัตยกรรมการเรียนรู้เชิงลึกเชิงพื้นที่-เวลา (รุ่น v1 และ v2)}
+เราพัฒนาและประเมิน 9 ไปป์ไลน์การเรียนรู้เชิงลึกจาก 7 สถาปัตยกรรมโครงข่ายประสาทที่แตกต่างกันบน PyTorch (รวม 27 รอบเมื่อคูณ 3 โหมดคือ กลางวัน กลางคืน และ Single 24h; โดย \texttt{Temporal IR-Net} ประเมิน 3 ฟังก์ชันสูญเสียคือ Tweedie, Pinball และ Hybrid ใช้ mixed-precision AMP, AdamW, warmup-cosine และ early stopping):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+    \item \textbf{01. Physics-Gated Temporal IR-Net (v1 Tweedie; v2 Pinball และ Hybrid, $\sim 318\text{k}$ พารามิเตอร์)}: เข้ารหัส $\mathbf{X}_{i,t}$ ร่วมกับ $\mathbf{m}_{i,t}$ ด้วยบล็อก Causal Dilated 1D-TCN 3 ชั้น ($d \in \{1,2,4\}$, $k=3$), รวมผลเชิงเวลาด้วย Masked Temporal Attention Pool และปรับสเกลด้วย Bounded FiLM จาก Periodic Numerical Embedding (PLR) \cite{gorishniy2022embeddings} ของภูมิประเทศคงที่:
+    \begin{equation}
+    e_j(s_j) = \mathrm{SiLU}\!\left(\mathbf{W}_j \bigl[\sin(2\pi \mathbf{c}_j s_j),\, \cos(2\pi \mathbf{c}_j s_j)\bigr] + \mathbf{b}_j\right), \qquad \tilde{\mathbf{h}} = (1 + \tanh(\boldsymbol{\gamma}(\mathbf{s}_i))) \odot \mathbf{h}_{\mathrm{temp}} + \boldsymbol{\beta}(\mathbf{s}_i).
+    \end{equation}
+    \item \textbf{02. TabM (v1, $714\text{k}$ พารามิเตอร์)}: แบบจำลองตารางจุดเดียว ณ $t=0\text{h}$ ผสาน Piecewise-Linear Encoding (PLE) กับ BatchEnsemble $k=32$ \cite{gorishniy2024tabm} เพื่อใช้วัดผลกระทบเมื่อไม่มีประวัติ 48 ชั่วโมง
+    \item \textbf{03. iTransformer (v1, $468\text{k}$ พารามิเตอร์)}: กลับแกน Attention ไปยังมิติตัวแปร \cite{liu2024itransformer} โดยแทนแต่ละตัวแปรตลอด 48 ชม.\ เป็น 1 โทเคน เพื่อจับปฏิสัมพันธ์ระหว่างตัวแปรบรรยากาศและรังสีดาวเทียม
+    \item \textbf{04. TFT-Lite (v1, $366\text{k}$ พารามิเตอร์)}: ประยุกต์ Temporal Fusion Transformer \cite{lim2021temporal} ด้วย Static/Dynamic Variable Selection Networks (VSN), Causal LSTM และ Interpretable Multi-Head Attention (IMHA)
+    \item \textbf{05. VSN-TCN-Patch Hybrid (v2, $509\text{k}$ พารามิเตอร์)}: ผสาน Dynamic/Static VSN เข้ากับ Causal Dilated TCN แบบขนาน ($d=1,2,4$) ตามด้วย Causal Temporal Patch Self-Attention (ความยาวแพตช์ 9 ชั่วโมง, ก้าวละ 2 ช่วงเวลา) และ IMHA
+    \item \textbf{06. Cloud-Gated Selective-SSM / GRU + VSN (v2, $469\text{k}$ พารามิเตอร์)}: ผสาน VSN เข้ากับบล็อก Selective Diagonal State-Space (Mamba-Lite) \cite{gu2024mamba} และ Residual GRU โดยควบคุมการเสื่อมสลายของสถานะฝุ่นเมื่อมีเมฆบังหรือข้อมูลขาดหายผ่านหน้ากาก $m_\tau$:
+    \begin{equation}
+    \label{eq:cloud_ssm_th}
+    \mathbf{s}_\tau = \Bigl[m_\tau \exp(\Delta_\tau \mathbf{A}) + (1 - m_\tau)\exp(0.25\,\mathbf{A})\Bigr] \odot \mathbf{s}_{\tau-1} + m_\tau \Delta_\tau \mathbf{B}_\tau \mathbf{u}_\tau,
+    \end{equation}
+    ทำให้ความจำของมวลฝุ่นคงอยู่ได้อย่างต่อเนื่องข้ามช่วงเวลาที่เมฆบังโดยไม่ถูกรีเซ็ตเป็นศูนย์
+\end{itemize}
+
+\subsection{โครงข่ายกราฟดาวเทียมเชิงทิศทางเหนือลม (\texttt{ST-SatGNN})}
+แบบจำลองสถานีเดี่ยวมองเห็นบริบทรอบตัวเพียงหน้าต่างเนื้อภาพ $14\times 14$ กม.\ จึงมองไม่เห็นการพัดพาของกลุ่มควันระยะ 20--250 กม.\ โครงข่าย \texttt{ST-SatGNN} ($364\text{k}$ พารามิเตอร์) แก้ปัญหานี้ด้วยการเชื่อมตัวเข้ารหัส 48 ชม.\ ของสถานีเป้าหมาย ($\mathbf{h}_{i,t}^{\mathrm{self}} \in \mathbb{R}^{96}$) เข้ากับกราฟคัดเลือกเพื่อนบ้านแบบไอโซโทรปิก $K=6$ พิกัดที่ใกล้ที่สุดภายในรัศมี $R_{\max} = 250$ กม.\ โดยโหนดเพื่อนบ้าน $j \in \mathcal{N}_K(i)$ บรรจุเฉพาะค่าดาวเทียมและอุตุนิยมวิทยาของตนเอง ณ 4 ช่วงเวลาย้อนหลัง $\{t{-}24\text{h}, t{-}12\text{h}, t{-}6\text{h}, t\}$ (ปลอดค่าฝุ่นเป้าหมาย 100\%) ส่วนขอบกราฟ $(j \to i)$ บรรจุเวกเตอร์เรขาคณิตสัมพัทธ์ 6 มิติ:
+\begin{equation}
+\mathbf{e}_{ij} = \left[\frac{\Delta x_{ij}}{R_{\max}},\; \frac{\Delta y_{ij}}{R_{\max}},\; \frac{d_{ij}}{R_{\max}},\; \sin\theta_{ij},\; \cos\theta_{ij},\; \frac{\Delta z_{ij}}{1000}\right] \in \mathbb{R}^6.
+\end{equation}
+กล่าวคือ โครงสร้างกราฟไม่ได้คัดกรองโหนดเหนือลมล่วงหน้าแบบตายตัว แต่ให้กลไก Edge-Conditioned Spatial Graph Attention ($H=4$ heads) เรียนรู้การถ่วงน้ำหนักเชิงทิศทางจากมุมอาซิมุท $(\sin\theta_{ij},\cos\theta_{ij})$ และความต่างระดับความสูง ($\Delta z_{ij}$) ร่วมกับเวกเตอร์ลมในฟีเจอร์โหนด (\texttt{wind\_u10}, \texttt{wind\_v10}) และผสานด้วย Zero-Initialized Residual Gate:
+\begin{align}
+\alpha_{ij}^{(h)} &= \mathrm{softmax}_{j \in \mathcal{N}_K(i)}\!\left(\frac{\bigl(\mathbf{W}_Q^{(h)} \mathbf{h}_{i,t}^{\mathrm{self}}\bigr)^\top \mathbf{W}_K^{(h)} \bigl[\mathbf{h}_{j,t}^{\mathrm{nbr}} \,\|\, \phi_e(\mathbf{e}_{ij})\bigr]}{\sqrt{d_h}}\right), \\
+\mathbf{h}_{i,t}^{\mathrm{fused}} &= \mathrm{LayerNorm}\!\left(\mathbf{h}_{i,t}^{\mathrm{self}} + \mathbb{I}[|\mathcal{N}_{\mathrm{valid}}(i,t)| > 0]\cdot \mathbf{g}_{i,t} \odot \mathbf{c}_{i,t}^{\mathrm{nbr}}\right),
+\end{align}
+ซึ่งหากเป็นพิกัดห่างไกลหรือกลางทะเลที่ไม่มีเพื่อนบ้านเลย ตัวบ่งชี้จะปิดกิ่งกราฟลงเป็นศูนย์อย่างปลอดภัยและทำงานด้วยกิ่ง TCN ของตัวเองได้ทันที (ทั้งนี้การทดสอบเชิง Counterfactual เพื่อแยกผลของทิศทางลมเทียบกับเพื่อนบ้านแบบสุ่มและการกลับทิศอาซิมุทถูกจัดเตรียมไว้ในสคริปต์ตรวจสอบประกอบบทความ)
+
+\subsection{ต้นไม้ตัดสินใจเสริมบริบทย้อนหลัง 48 ชั่วโมง (\texttt{48h Lag-GBDT})}
+เพื่อให้ตระกูลต้นไม้ตัดสินใจเข้าถึงประวัติกายภาพ 48 ชั่วโมงได้เท่าเทียมกับ DL โครงสร้าง \texttt{Lag-GBDT} สร้างเมทริกซ์ฟีเจอร์ 2 มิติปลอดการรั่วไหลรวม \textbf{479 ฟีเจอร์} ในชุด \texttt{full\_ecmwf} ประกอบด้วย (1) ฟีเจอร์พื้นฐาน 55 ตัว ณ $t=0\text{h}$, (2) สัดส่วนความสมบูรณ์ข้อมูลและสัดส่วนเมฆบังช่วง 12 และ 48 ชม.\ 4 ตัว และ (3) ฟีเจอร์สถิติเชิงเหตุผล 15 ตัวต่อช่องสัญญาณ สำหรับ 28 ช่องสัญญาณสำคัญ (13 ดาวเทียม, 6 ความกดอากาศ/ความชื้น และ 9 ECMWF) ได้แก่ จุดย้อนหลัง $\{-3,-6,-12,-24,-48\}\text{h}$, ค่าเฉลี่ย/ส่วนเบี่ยงเบน 12 และ 48 ชม., ค่าต่ำสุด/สูงสุด 48 ชม., ความผิดปกติเทียบค่าเฉลี่ย 48 ชม.\ และผลต่างหลายช่วงเวลา ($6, 24, 48$ ชม.) โดยฝึกสอนชุด XGBoost + LightGBM ภายใต้ฟังก์ชัน Tweedie และ L1
+
+\subsection{ฟังก์ชันสูญเสียแบบไม่สมมาตรและหัวทำนายควอนไทล์ไม่ตัดกัน}
+เนื่องจาก $\pmtwofive$ มีค่าไม่เป็นลบและเบ้ขวามากในช่วงวิกฤต เราใช้ฟังก์ชันสูญเสีย 3 รูปแบบที่สอดคล้องกับธรรมชาติของข้อมูล:
+\begin{align}
+\mathcal{L}_{\mathrm{Tweedie}}(\hat{y}, y; p) &= \frac{1}{N}\sum_{n=1}^N \left(-\frac{y_n \hat{y}_n^{1-p}}{1-p} + \frac{\hat{y}_n^{2-p}}{2-p}\right), \quad p = 1.3, \\
+\mathcal{L}_{\mathrm{Hybrid}}(\hat{y}, y) &= 0.7\,\mathcal{L}_{\mathrm{Tweedie}}(\hat{y}, y; 1.3) + 0.3\,\mathcal{L}_{\mathrm{SmoothL1}}(\hat{y}, y; \beta=2.0), \\
+\mathcal{L}_{\mathrm{Pinball}}(\hat{\mathbf{y}}, y) &= \frac{1}{N|\mathcal{Q}|}\sum_{n=1}^N \sum_{q \in \mathcal{Q}} \max\!\bigl(q(y_n - \hat{y}_{n,q}),\; (q-1)(y_n - \hat{y}_{n,q})\bigr), \quad \mathcal{Q}=\{0.10, 0.50, 0.90\}.
+\end{align}
+หัวทำนายควอนไทล์แบบผลรวมสะสม softplus รับประกันลำดับไม่ตัดกัน $0 < \hat{y}_{0.10} \le \hat{y}_{0.50} \le \hat{y}_{0.90}$ โดยค่ามัธยฐาน $\hat{y}_{0.50}$ ลดค่า MAE โดยตรง ขณะที่ $[\hat{y}_{0.10}, \hat{y}_{0.90}]$ ให้ช่วงความไม่แน่นอน 80\%
+
+\subsection{การแบ่งโหมดกลางวัน/กลางคืน การรวมผลบน OOF และกรอบการประเมิน}
+ทุกสถาปัตยกรรมถูกทดสอบทั้งแบบ \textbf{Single 24h} และ \textbf{Day/Night Split} (แยกฝึกแบบจำลองกลางวัน 06:00--17:59 ICT และกลางคืน 18:00--05:59 ICT แล้วเชื่อมผลตามเวลาท้องถิ่นตอนทำนาย) พร้อมรวมผลข้ามตระกูลด้วย \textbf{NNLS} ($w_m \ge 0, \sum w_m = 1$) และ \textbf{RegBlend} ที่ฟิต strictly บน OOF เท่านั้น ตัวชี้วัดประเมินบน OOT 2026 ประกอบด้วย MAE, RMSE, $\Rsq$, Pearson $r$, Day/Night MAE, ความแม่นยำ AQI 5 ระดับของไทย (เกณฑ์ 15.0, 25.0, 37.5, 75.0\,$\mu\mathrm{g/m}^3$) และ High-Risk Recall ($\ge 37.5\,\mu\mathrm{g/m}^3$) ควบคู่การวิเคราะห์ความอธิบายได้ครบทั้ง 27 รอบของ \texttt{full\_ecmwf} ด้วย GradientSHAP, Group/Feature PFI, Intrinsic VSN/Attention และ Temporal/Spatial Ablation
+
+% ==============================================================================
+% SECTION 5: ผลการทดลอง
+% ==============================================================================
+\section{ผลการทดลอง}
+\label{sec:results}
+
+\subsection{ตารางเปรียบเทียบผลหลักระดับประเทศบนชุด OOT ปี 2026}
+ตารางที่~\ref{tab:main_leaderboard_th} แสดงผลการประเมิน OOT ปี 2026 ($n_{\mathrm{OOT}} = 157{,}462$, 202 สถานี) ของทุกสถาปัตยกรรมและชุดฟีเจอร์ 3 ระดับบนชุดฝึกสอน $n_{\mathrm{train}} = 767{,}581$ เดียวกัน โดยพบข้อค้นพบหลัก 4 ประการ:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+    \item \textbf{ก้าวกระโดดจาก \texttt{full\_ecmwf}}: แบบจำลองที่ดีที่สุดคือ \textbf{Hybrid DL + Lag-GBDT NNLS (Day/Night Split, \texttt{full\_ecmwf})} ทำ OOT MAE ต่ำสุดที่ \textbf{5.733\,$\mu\mathrm{g/m}^3$}, RMSE \textbf{9.959\,$\mu\mathrm{g/m}^3$}, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$ และความแม่นยำ AQI \textbf{62.59\%} ลด MAE ลงถึง \textbf{$-0.607\,\mu\mathrm{g/m}^3$ ($-9.6\%$)} เมื่อเทียบกับ \texttt{full} ($6.340$) และลดลง \textbf{$-0.454\,\mu\mathrm{g/m}^3$ ($-7.3\%$)} เทียบกับ \texttt{pure\_satellite} ($6.187$)
+    \item \textbf{ทุกสถาปัตยกรรมดีขึ้นถ้วนหน้า}: การยกระดับจาก \texttt{full} (45 ฟีเจอร์) เป็น \texttt{full\_ecmwf} (55 ฟีเจอร์) ลด MAE ลง $-0.413$ ถึง $-0.883\,\mu\mathrm{g/m}^3$ และเพิ่ม $\Rsq$ ขึ้น $+0.024$ ถึง $+0.050$ ในทุกโมเดลลำดับเวลาและต้นไม้ โดยโมเดลเดี่ยวที่ดีที่สุดคือ \textbf{\texttt{ST-SatGNN}} (MAE \textbf{5.918}, $\Rsq = 0.7070$ ใน Single 24h และ \textbf{5.953} ใน Day/Night) ตามด้วย \texttt{VSN-TCN-Patch} ($5.943$), \texttt{IR-Pinball} ($5.951$), \texttt{SSM-GRU-VSN} ($5.957$) และ \texttt{48h Lag-GBDT} ($5.958$)
+    \item \textbf{พลังเสริมข้ามตระกูล (DL + GBDT Synergy)}: Hybrid NNLS ($5.733$) ชนะทั้งกลุ่ม DL ล้วน ($5.818$) และ Lag-GBDT เดี่ยว ($5.958$) โดยค่าน้ำหนัก NNLS ที่ฟิตบน OOF กระจายตัวไปยังสถาปัตยกรรมที่ต่างโครงสร้างกันอย่างชัดเจน ได้แก่ \texttt{ST-SatGNN} (\textbf{0.3831}), \texttt{Lag-GBDT} (\textbf{0.2357}), \texttt{SSM-GRU-VSN} (\textbf{0.1589}), \texttt{IR-Pinball} (\textbf{0.0915}), \texttt{iTransformer} (\textbf{0.0878}) และ \texttt{TFT-Lite} (\textbf{0.0429})
+    \item \textbf{ความสมดุล 24 ชั่วโมง (Day/Night Parity)}: ใน \texttt{full\_ecmwf} โหมด Day/Night Split ชนะ Single 24h ทุก Meta-Stack ($5.733$ vs.\ $5.787$ บน NNLS) และให้ค่าความคลาดเคลื่อนกลางวัน ($5.672$) กับกลางคืน ($5.799$) ต่างกันเพียง $0.127\,\mu\mathrm{g/m}^3$ สะท้อนเสถียรภาพในการประมาณค่าตลอด 24 ชั่วโมงโดยไม่ต้องอาศัย AOD แสงธรรมชาติ
+\end{enumerate}
+
+\begin{table}[!htbp]
+\centering
+\caption{ตารางเปรียบเทียบผลหลักระดับประเทศบน OOT 2026 ($n_{\mathrm{train}}=767{,}581$, 236 สถานี; $n_{\mathrm{OOT}}=157{,}462$, 202 สถานี Air4Thai $\pmtwofive$) ตัวหนาคือค่าดีที่สุดในแต่ละตัวชี้วัด}
+\label{tab:main_leaderboard_th}
+\scriptsize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{l l c c r r r r r r r r}
+\toprule
+\textbf{ชุดฟีเจอร์} & \textbf{แบบจำลอง / Meta-Stack} & \textbf{โหมด} & \textbf{Loss} & \textbf{OOF} & \textbf{OOT} & \textbf{RMSE} & \textbf{OOT} & \textbf{กลางวัน} & \textbf{กลางคืน} & \textbf{AQI} & \textbf{HR} \\
+ & & & & \textbf{MAE} & \textbf{MAE} & & \textbf{$\Rsq$} & \textbf{MAE} & \textbf{MAE} & \textbf{(\%)} & \textbf{Rec (\%)} \\
+\midrule
+\multirow{16}{*}{\rotatebox[origin=c]{90}{\textbf{\texttt{full\_ecmwf} (55)}}}
+ & \textbf{Hybrid DL + Lag-GBDT NNLS} & \textbf{Day/Night} & \texttt{nnls} & \textbf{5.091} & \textbf{5.733} & \textbf{9.959} & \textbf{0.7141} & \textbf{5.672} & \textbf{5.799} & \textbf{62.59} & 73.70 \\
+ & Hybrid DL + Lag-GBDT RegBlend & Day/Night & \texttt{reg\_mae} & 5.112 & 5.756 & 9.972 & 0.7134 & 5.681 & 5.835 & 62.29 & 73.70 \\
+ & Hybrid DL + Lag-GBDT NNLS & Single 24h & \texttt{nnls} & 5.092 & 5.787 & 10.060 & 0.7083 & 5.749 & 5.828 & 62.22 & 73.64 \\
+ & v1+v2 All-DL RegBlend (8 DL) & Day/Night & \texttt{reg\_mae} & 5.157 & 5.818 & 9.976 & 0.7131 & 5.749 & 5.893 & 61.76 & 73.20 \\
+ & v1 DL-Seq RegBlend (3 archs) & Day/Night & \texttt{reg\_mae} & 5.386 & 5.917 & 10.049 & 0.7089 & 5.877 & 5.960 & 60.87 & 74.58 \\
+\cmidrule(lr){2-12}
+ & \textbf{08. ST-SatGNN (เดี่ยวดีสุด)} & Single 24h & \texttt{pinball} & 5.453 & \textbf{5.918} & 10.082 & 0.7070 & 5.862 & 5.979 & 61.71 & 73.94 \\
+ & 05. VSN-TCN-Patch Hybrid & Single 24h & \texttt{pinball} & 5.922 & 5.943 & 10.224 & 0.6987 & 5.925 & 5.963 & 60.33 & 67.18 \\
+ & 01b. Temporal IR-Net (Pinball) & Day/Night & \texttt{pinball} & 5.549 & 5.951 & 10.232 & 0.6982 & 5.886 & 6.022 & 60.66 & 71.20 \\
+ & 08. ST-SatGNN & Day/Night & \texttt{pinball} & 5.415 & 5.953 & 10.087 & 0.7067 & 5.891 & 6.018 & 60.99 & 72.29 \\
+ & 06. Cloud-Gated SSM/GRU + VSN & Day/Night & \texttt{pinball} & 5.689 & 5.957 & 10.306 & 0.6938 & 5.981 & 5.931 & 61.52 & 70.93 \\
+ & 07. 48h Lag-Enriched GBDT (479f) & Day/Night & \texttt{tw+l1} & 5.510 & 5.958 & 10.653 & 0.6729 & 5.857 & 6.066 & 61.64 & 72.44 \\
+ & 01c. Temporal IR-Net (Hybrid) & Day/Night & \texttt{hybrid} & 5.597 & 5.994 & 10.255 & 0.6968 & 5.874 & 6.123 & 60.61 & 73.49 \\
+ & 01. Temporal IR-Net (v1 Tweedie) & Day/Night & \texttt{tweedie} & 5.657 & 6.042 & 10.166 & 0.7021 & 5.975 & 6.113 & 60.09 & 74.61 \\
+ & 04. TFT-Lite (v1) & Single 24h & \texttt{pinball} & 5.980 & 6.072 & 10.278 & 0.6955 & 6.040 & 6.106 & 59.70 & 69.09 \\
+ & 03. iTransformer (v1) & Day/Night & \texttt{tweedie} & 6.137 & 6.236 & 10.768 & 0.6658 & 6.149 & 6.330 & 59.60 & 73.66 \\
+ & 02. TabM (v1, ตารางจุดเดียว $t{=}0$h) & Single 24h & \texttt{tweedie} & 6.789 & 7.460 & 12.960 & 0.5158 & 7.377 & 7.549 & 53.29 & 61.00 \\
+\midrule
+\multirow{6}{*}{\rotatebox[origin=c]{90}{\texttt{full} (45)}}
+ & Hybrid DL + Lag-GBDT NNLS & Day/Night & \texttt{nnls} & 5.290 & 6.340 & 10.526 & 0.6801 & 6.207 & 6.482 & 58.81 & 77.55 \\
+ & Hybrid DL + Lag-GBDT RegBlend & Single 24h & \texttt{reg\_mae} & 5.188 & 6.340 & 10.571 & 0.6779 & 6.289 & 6.394 & 59.26 & 77.64 \\
+ & 01b. Temporal IR-Net (Pinball) & Day/Night & \texttt{pinball} & 5.879 & 6.488 & 10.865 & 0.6597 & 6.354 & 6.633 & 58.60 & 74.80 \\
+ & 08. ST-SatGNN & Single 24h & \texttt{pinball} & 5.430 & 6.505 & 10.806 & 0.6633 & 6.422 & 6.594 & 58.61 & 77.32 \\
+ & 07. 48h Lag-Enriched GBDT & Single 24h & \texttt{tw+l1} & 5.981 & 6.544 & 11.158 & 0.6410 & 6.501 & 6.589 & 57.96 & 74.29 \\
+ & 02. TabM (v1, ตารางจุดเดียว $t{=}0$h) & Single 24h & \texttt{tweedie} & 7.215 & 7.721 & 12.758 & 0.5308 & 7.490 & 7.969 & 51.91 & 66.93 \\
+\midrule
+\multirow{5}{*}{\rotatebox[origin=c]{90}{\texttt{pure\_sat} (34)}}
+ & Hybrid DL + Lag-GBDT NNLS & Day/Night & \texttt{nnls} & 5.585 & 6.187 & 10.629 & 0.6743 & 6.154 & 6.223 & 61.19 & 70.25 \\
+ & 05. VSN-TCN-Patch Hybrid & Day/Night & \texttt{pinball} & 6.423 & 6.337 & 10.738 & 0.6676 & 6.293 & 6.384 & 60.85 & 69.63 \\
+ & 08. ST-SatGNN & Day/Night & \texttt{pinball} & 5.818 & 6.355 & 10.812 & 0.6630 & 6.326 & 6.386 & 60.23 & 70.59 \\
+ & 07. 48h Lag-Enriched GBDT & Day/Night & \texttt{tw+l1} & 6.493 & 6.603 & 11.169 & 0.6403 & 6.530 & 6.681 & 57.51 & 63.49 \\
+ & 02. TabM (v1, ตารางจุดเดียว $t{=}0$h) & Single 24h & \texttt{tweedie} & 8.358 & 7.753 & 13.060 & 0.5083 & 7.536 & 7.986 & 51.24 & 55.54 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{ผลของการขยายข้อมูลหลายปีและฐานเปรียบเทียบอ้างอิง}
+ตารางที่~\ref{tab:scaling_th} แสดงพัฒนาการบนชุดทดสอบ OOT 2026 เดียวกัน ($n_{\mathrm{OOT}} = 157{,}462$) จากฐานภูมิประเทศอย่างเดียว (\texttt{Topo-Only}, 8 ฟีเจอร์) ที่ได้ MAE $= 12.374\,\mu\mathrm{g/m}^3$ ($\Rsq = 0.0381$) ซึ่งยืนยันว่าภูมิประเทศคงที่อธิบายความแปรปรวนของฝุ่นได้น้อยกว่า $4\%$ การขยายช่วงข้อมูลฝึกสอนจาก $311{,}372$ แถว (183 สถานี) เป็น $767{,}581$ แถว (236 สถานี) ช่วยลด MAE ของ DL v1 NNLS ลงจาก $6.491$ เหลือ $6.308$ ใน \texttt{pure\_satellite} และจาก $6.498$ เหลือ $6.382$ ใน \texttt{full} ก่อนที่สถาปัตยกรรม v2 และ \texttt{full\_ecmwf} จะกดความคลาดเคลื่อนลงไปถึง $5.733\,\mu\mathrm{g/m}^3$
+
+\begin{table}[!htbp]
+\centering
+\caption{พัฒนาการข้ามฐานอ้างอิง การขยายชุดฝึกสอน ($311\text{k} \to 767\text{k}$) ระดับฟีเจอร์ และแบบจำลอง v2 บนชุด OOT 2026 เดียวกัน ($n_{\mathrm{OOT}} = 157{,}462$)}
+\label{tab:scaling_th}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l l r r r r r}
+\toprule
+\textbf{ระยะการพัฒนา / แบบจำลองอ้างอิง} & \textbf{ชุดฟีเจอร์} & \textbf{$n_{\mathrm{train}}$} & \textbf{OOT MAE} & \textbf{OOT $\Rsq$} & \textbf{AQI (\%)} & \textbf{HR Rec (\%)} \\
+\midrule
+ด่านตรวจสอบ: Topo-Only Trees (ภูมิประเทศ 8 ตัว) & Static DEM & 311,372 & 12.374 & 0.0381 & --- & --- \\
+ฐานอ้างอิง Core-4 Trees (XGB+LGB+ET+RF, D/N) & \texttt{full} (45) & 311,372$^\dagger$ & 7.618 & 0.5146 & 51.52 & 54.51 \\
+DL v1 NNLS Blend (4 สถาปัตยกรรม, ชุดเดิม) & \texttt{pure\_sat} (34) & 311,372 & 6.491 & 0.6324 & 59.31 & 68.58 \\
+DL v1 NNLS Blend (4 สถาปัตยกรรม, ชุดเดิม) & \texttt{full} (45) & 311,372 & 6.498 & 0.6337 & 59.28 & 68.37 \\
+\midrule
+DL v1 NNLS Blend (ชุดขยายหลายปี) & \texttt{pure\_sat} (34) & 767,581 & 6.308 & 0.6630 & 60.37 & 68.05 \\
+DL v1 NNLS Blend (ชุดขยายหลายปี) & \texttt{full} (45) & 767,581 & 6.382 & 0.6806 & 58.66 & 77.85 \\
+DL v2 Hybrid DL + Lag-GBDT NNLS (D/N) & \texttt{pure\_sat} (34) & 767,581 & 6.187 & 0.6743 & 61.19 & 70.25 \\
+DL v2 Hybrid DL + Lag-GBDT NNLS (D/N) & \texttt{full} (45) & 767,581 & 6.340 & 0.6801 & 58.81 & 77.55 \\
+\textbf{DL v2 Hybrid DL + Lag-GBDT NNLS (D/N)} & \textbf{\texttt{full\_ecmwf} (55)} & \textbf{767,581} & \textbf{5.733} & \textbf{0.7141} & \textbf{62.59} & \textbf{73.70} \\
+\bottomrule
+\multicolumn{7}{l}{\scriptsize $^\dagger$ผล Core-4 ในรายงาน \texttt{2026-12-1}; สามารถแทนที่ด้วยผล Core-4 ชุด 767k จากคลังข้อมูลหลักได้โดยตรงเมื่อซิงก์รายงานเข้า repo}
+\end{tabular}
+\end{table}
+
+\subsection{การเปรียบเทียบชุดฟีเจอร์ 3 ระดับและความสมดุลกลางวัน-กลางคืน}
+รูปที่~\ref{fig:progression_th} ชี้ให้เห็นข้อค้นพบเชิงประจักษ์ที่น่าสนใจคือ การเติมเฉพาะความกดอากาศและความชื้น (\texttt{full}, 45 ฟีเจอร์) กลับให้ OOT MAE สูงกว่า \texttt{pure\_satellite} เล็กน้อย ($6.340$ vs.\ $6.187$) แม้จะได้ $\Rsq$ และ High-Risk Recall สูงขึ้น เนื่องจากเกิดความเอนเอียงบวกในภาคกลางและตะวันออก แต่เมื่อปลดล็อกฟิสิกส์บรรยากาศ ECMWF ครบชุด (\texttt{full\_ecmwf}, 55 ฟีเจอร์) ความเอนเอียงบวกลดลงทันทีและ MAE ดิ่งลงเหลือ $5.733\,\mu\mathrm{g/m}^3$ เหนือกว่า \texttt{pure\_satellite} ในทุกมิติทั้ง MAE ($-0.454$), $\Rsq$ ($+0.0398$), AQI Acc ($+1.40\%$) และ High-Risk Recall ($+3.45\%$)
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=0.79, transform shape, font=\sffamily\footnotesize]
+% Panel A
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (3.6, 5.25) {(ก) พัฒนาการ MAE ตามชุดฟีเจอร์และสถาปัตยกรรม (OOT 2026)};
+\draw[thick, color=black!75] (0, 0) -- (7.4, 0);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.85);
+\foreach \x/\lbl in {0/5.0, 1.4/5.5, 2.8/6.0, 4.2/6.5, 5.6/7.0, 7.0/7.5} {
+    \draw[color=RuleGray, dashed] (\x, 0) -- (\x, 4.8);
+    \draw (\x, 0) -- (\x, -0.08) node[below] {\scriptsize \lbl};
+}
+\node[below=10pt] at (3.5, 0) {\scriptsize OOT 2026 MAE ($\mu\mathrm{g/m}^3$, ยิ่งต่ำยิ่งดี)};
+
+\def\bh{0.34}
+\fill[SoftGray!65] (0, 4.35) rectangle (6.888, 4.35+\bh);
+\node[left] at (-0.08, 4.52) {\scriptsize TabM ($t{=}0$h, \texttt{ecmwf})};
+\node[right] at (6.92, 4.52) {\scriptsize 7.460};
+
+\fill[CoralAccent!75] (0, 3.80) rectangle (3.752, 3.80+\bh);
+\node[left] at (-0.08, 3.97) {\scriptsize Hybrid NNLS (\texttt{full})};
+\node[right] at (3.79, 3.97) {\scriptsize 6.340};
+
+\fill[AmberAccent!80] (0, 3.25) rectangle (3.324, 3.25+\bh);
+\node[left] at (-0.08, 3.42) {\scriptsize Hybrid NNLS (\texttt{pure\_sat})};
+\node[right] at (3.36, 3.42) {\scriptsize 6.187};
+
+\fill[SlateBlue!70] (0, 2.60) rectangle (2.682, 2.60+\bh);
+\node[left] at (-0.08, 2.77) {\scriptsize 48h Lag-GBDT (\texttt{ecmwf})};
+\node[right] at (2.72, 2.77) {\scriptsize 5.958};
+
+\fill[SlateBlue!80] (0, 2.05) rectangle (2.680, 2.05+\bh);
+\node[left] at (-0.08, 2.22) {\scriptsize SSM/GRU+VSN (\texttt{ecmwf})};
+\node[right] at (2.72, 2.22) {\scriptsize 5.957};
+
+\fill[SlateBlue!90] (0, 1.50) rectangle (2.640, 1.50+\bh);
+\node[left] at (-0.08, 1.67) {\scriptsize VSN-TCN-Patch (\texttt{ecmwf})};
+\node[right] at (2.68, 1.67) {\scriptsize 5.943};
+
+\fill[TealAccent!85] (0, 0.95) rectangle (2.570, 0.95+\bh);
+\node[left] at (-0.08, 1.12) {\scriptsize \textbf{ST-SatGNN} (\texttt{ecmwf})};
+\node[right] at (2.61, 1.12) {\scriptsize \textbf{5.918}};
+
+\fill[NavyBlue!75] (0, 0.45) rectangle (2.290, 0.45+0.26);
+\node[left] at (-0.08, 0.58) {\scriptsize All-DL Blend (\texttt{ecmwf})};
+\node[right] at (2.33, 0.58) {\scriptsize 5.818};
+
+\fill[NavyBlue] (0, 0.08) rectangle (2.052, 0.08+0.28);
+\node[left] at (-0.08, 0.22) {\scriptsize \textbf{Hybrid NNLS (\texttt{ecmwf})}};
+\node[right] at (2.09, 0.22) {\scriptsize \textbf{5.733}};
+
+% Panel B
+\begin{scope}[xshift=9.6cm]
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (3.1, 5.25) {(ข) ความสมดุลกลางวัน--กลางคืน (\texttt{full\_ecmwf})};
+\draw[thick, color=black!75] (0, 0) -- (6.2, 0);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.8);
+\foreach \y/\lbl in {0/5.4, 1.2/5.6, 2.4/5.8, 3.6/6.0, 4.8/6.2} {
+    \draw[color=RuleGray, dashed] (0, \y) -- (6.1, \y);
+    \draw (0, \y) -- (-0.08, \y) node[left] {\scriptsize \lbl};
+}
+\node[rotate=90, above=14pt] at (-0.52, 2.4) {\scriptsize OOT MAE ($\mu\mathrm{g/m}^3$)};
+
+\fill[AmberAccent!85] (0.40, 0) rectangle (0.90, 1.632);
+\fill[NavyBlue!85] (0.94, 0) rectangle (1.44, 2.394);
+\node[above] at (0.65, 1.63) {\tiny 5.67};
+\node[above] at (1.19, 2.39) {\tiny 5.80};
+\node[below, align=center] at (0.92, -0.05) {\scriptsize Hybrid\\[-2pt]\scriptsize NNLS};
+
+\fill[AmberAccent!85] (1.85, 0) rectangle (2.35, 2.094);
+\fill[NavyBlue!85] (2.39, 0) rectangle (2.89, 2.958);
+\node[above] at (2.10, 2.09) {\tiny 5.75};
+\node[above] at (2.64, 2.96) {\tiny 5.89};
+\node[below, align=center] at (2.37, -0.05) {\scriptsize All-DL\\[-2pt]\scriptsize Blend};
+
+\fill[AmberAccent!85] (3.30, 0) rectangle (3.80, 2.772);
+\fill[NavyBlue!85] (3.84, 0) rectangle (4.34, 3.474);
+\node[above] at (3.55, 2.77) {\tiny 5.86};
+\node[above] at (4.09, 3.47) {\tiny 5.98};
+\node[below, align=center] at (3.82, -0.05) {\scriptsize ST-Sat\\[-2pt]\scriptsize GNN};
+
+\fill[AmberAccent!85] (4.75, 0) rectangle (5.25, 2.742);
+\fill[NavyBlue!85] (5.29, 0) rectangle (5.79, 3.996);
+\node[above] at (5.00, 2.74) {\tiny 5.86};
+\node[above] at (5.54, 4.00) {\tiny 6.07};
+\node[below, align=center] at (5.27, -0.05) {\scriptsize Lag-\\[-2pt]\scriptsize GBDT};
+
+\fill[AmberAccent!85] (0.35, 4.35) rectangle (0.70, 4.58);
+\node[right] at (0.73, 4.46) {\scriptsize กลางวัน (06--18 ICT)};
+\fill[NavyBlue!85] (3.25, 4.35) rectangle (3.60, 4.58);
+\node[right] at (3.63, 4.46) {\scriptsize กลางคืน (18--06 ICT)};
+\end{scope}
+\end{tikzpicture}
+\caption{(ก) พัฒนาการ OOT 2026 MAE ข้าม 3 ระดับฟีเจอร์และสถาปัตยกรรม (ข) ความใกล้เคียงกันระหว่างกลางวันและกลางคืนในชุด \texttt{full\_ecmwf} โดย Hybrid NNLS มีส่วนต่างเพียง $0.127\,\mu\mathrm{g/m}^3$}
+\label{fig:progression_th}
+\end{figure}
+
+\subsection{การกระจายผลลัพธ์เชิงพื้นที่ข้าม 5 ภูมิภาคของประเทศไทย}
+\label{sec:regional_th}
+ตารางที่~\ref{tab:regional_th} และรูปที่~\ref{fig:regional_th} เปรียบเทียบผลบน OOT 2026 แยกตาม 5 ภูมิภาคของ 3 สถาปัตยกรรมหลัก (\texttt{ST-SatGNN}, \texttt{VSN-TCN-Patch}, \texttt{Lag-GBDT}) ในโหมด Day/Night stitched ระหว่าง \texttt{full} และ \texttt{full\_ecmwf}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+    \item \textbf{ภาคกลางและตะวันตก} (62.5\% ของข้อมูล OOT): \texttt{Lag-GBDT} ทำ MAE ต่ำกว่า 5 ได้สำเร็จ (\textbf{4.987\,$\mu\mathrm{g/m}^3$}, $\Rsq = 0.7075$) ขณะที่ \texttt{ST-SatGNN} ลดค่า bias ลงถึง 61\% ($+2.69 \to +1.06$) และดัน $\Rsq$ ขึ้น $+0.106$ ($0.570 \to 0.676$)
+    \item \textbf{ภาคเหนือ} (ค่าเฉลี่ยสูงที่สุด $34.06\,\mu\mathrm{g/m}^3$): \texttt{ST-SatGNN} โดดเด่นที่สุดด้วย $\Rsq = \mathbf{0.7344}$ (Single 24h) และ $0.7308$ (Day/Night) ค่า bias แทบเป็นศูนย์ ($+0.14$) และ High-Risk Recall $87.6\%$ เหนือกว่า \texttt{Lag-GBDT} ($\Rsq = 0.6588$, bias $-2.62$) สะท้อนประโยชน์ของการส่งผ่านข้อมูลกลุ่มควันข้ามหุบเขาในกราฟเหนือลม
+    \item \textbf{ภาคอีสานและภาคตะวันออก}: MAE ลดลงชัดเจนทุกโมเดล (เช่น \texttt{Lag-GBDT} ภาคอีสานลดลงถึง $-1.008\,\mu\mathrm{g/m}^3$ จาก $7.662 \to 6.654$, \texttt{ST-SatGNN} ลดจาก $7.090 \to 6.343$ พร้อมเพิ่ม High-Risk Recall จาก $71.8\% \to 77.0\%$)
+    \item \textbf{ภาคใต้}: แม้ \texttt{VSN-TCN-Patch} ลด MAE ลงได้มากถึง $-1.834\,\mu\mathrm{g/m}^3$ ($8.693 \to 6.859$) และ \texttt{ST-SatGNN} คุม MAE ไว้ที่ $5.379$ แต่เนื่องจากค่าฝุ่นจริงต่ำและแปรปรวนแคบ (เฉลี่ย $12.50$) ค่า bias บวกที่เหลืออยู่ ($+3.94$ ถึง $+5.65$) จึงยังส่งผลให้ $\Rsq$ ติดลบ
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\caption{ผลการประเมินแยกตาม 5 ภูมิภาคบน OOT 2026 (Day/Night stitched) เปรียบเทียบ \texttt{full} (45 ฟีเจอร์) กับ \texttt{full\_ecmwf} (55 ฟีเจอร์)}
+\label{tab:regional_th}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{l l r r r r r r r r}
+\toprule
+\textbf{แบบจำลอง} & \textbf{ภูมิภาค} & \textbf{เฉลี่ยจริง} & \multicolumn{2}{c}{\textbf{MAE ($\mu\mathrm{g/m}^3$)}} & \multicolumn{2}{c}{\textbf{$\Rsq$}} & \multicolumn{2}{c}{\textbf{Mean Bias}} & \textbf{HR Rec (\%)} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & (สถานี, $N$) & ($\mu\mathrm{g/m}^3$) & \texttt{full} & \texttt{ecmwf} & \texttt{full} & \texttt{ecmwf} & \texttt{full} & \texttt{ecmwf} & \texttt{full} $\to$ \texttt{ecmwf} \\
+\midrule
+\multirow{5}{*}{\textbf{ST-SatGNN}}
+ & ภาคกลางฯ (119, 98,442) & 21.94 & 5.996 & \textbf{5.263} & 0.570 & \textbf{0.676} & +2.69 & \textbf{+1.06} & 75.7 $\to$ 66.2 \\
+ & ภาคตะวันออก (18, 13,298) & 19.59 & 6.080 & \textbf{5.362} & 0.189 & \textbf{0.293} & +1.67 & \textbf{+0.53} & 60.0 $\to$ 49.4 \\
+ & ภาคอีสาน (20, 18,644) & 23.08 & 7.090 & \textbf{6.343} & 0.656 & \textbf{0.724} & +1.95 & +1.97 & 71.8 $\to$ \textbf{77.0} \\
+ & ภาคเหนือ (30, 18,987) & 34.06 & 10.301 & \textbf{9.802} & 0.716 & \textbf{0.731} & +0.32 & \textbf{+0.14} & 89.2 $\to$ 87.6 \\
+ & ภาคใต้ (15, 8,091) & 12.50 & \textbf{5.363} & 5.379 & $-$0.318 & $-$0.329 & +3.89 & +3.94 & 0.0 $\to$ 0.0 \\
+\midrule
+\multirow{5}{*}{\textbf{VSN-TCN-Patch}}
+ & ภาคกลางฯ (119, 98,442) & 21.94 & 5.753 & \textbf{5.209} & 0.608 & \textbf{0.685} & +2.48 & \textbf{+0.62} & 76.9 $\to$ 59.9 \\
+ & ภาคตะวันออก (18, 13,298) & 19.59 & 6.115 & \textbf{5.467} & 0.203 & \textbf{0.286} & +1.48 & \textbf{+0.76} & 53.9 $\to$ 47.8 \\
+ & ภาคอีสาน (20, 18,644) & 23.08 & 7.139 & \textbf{6.705} & 0.643 & \textbf{0.687} & +1.94 & +2.21 & 70.8 $\to$ \textbf{75.3} \\
+ & ภาคเหนือ (30, 18,987) & 34.06 & 10.004 & \textbf{9.798} & 0.719 & \textbf{0.725} & $-$0.94 & \textbf{$-$0.37} & 86.7 $\to$ \textbf{88.2} \\
+ & ภาคใต้ (15, 8,091) & 12.50 & 8.693 & \textbf{6.859} & $-$2.235 & \textbf{$-$1.078} & +7.80 & \textbf{+5.63} & 3.9 $\to$ 0.0 \\
+\midrule
+\multirow{5}{*}{\textbf{48h Lag-GBDT}}
+ & ภาคกลางฯ (119, 98,442) & 21.94 & 5.677 & \textbf{4.987} & 0.629 & \textbf{0.708} & +2.72 & \textbf{+1.38} & 74.1 $\to$ 68.9 \\
+ & ภาคตะวันออก (18, 13,298) & 19.59 & 5.627 & \textbf{5.208} & 0.251 & \textbf{0.296} & +1.46 & \textbf{+0.66} & 47.7 $\to$ 45.3 \\
+ & ภาคอีสาน (20, 18,644) & 23.08 & 7.662 & \textbf{6.654} & 0.608 & \textbf{0.680} & +2.39 & \textbf{+1.55} & 66.9 $\to$ \textbf{69.0} \\
+ & ภาคเหนือ (30, 18,987) & 34.06 & 10.694 & \textbf{10.517} & 0.659 & 0.659 & $-$1.92 & $-$2.62 & 89.1 $\to$ 88.2 \\
+ & ภาคใต้ (15, 8,091) & 12.50 & 6.885 & \textbf{6.701} & $-$0.941 & \textbf{$-$0.796} & +5.86 & \textbf{+5.65} & 0.0 $\to$ 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=0.79, transform shape, font=\sffamily\footnotesize]
+% Panel A
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (3.7, 4.75) {(ก) OOT MAE รายภูมิภาค: \texttt{full} vs.\ \texttt{full\_ecmwf} (\texttt{ST-SatGNN})};
+\draw[thick, color=black!75] (0, 0) -- (7.5, 0);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.4);
+\foreach \y/\lbl in {0/0, 0.733/2, 1.467/4, 2.2/6, 2.933/8, 3.667/10, 4.4/12} {
+    \draw[color=RuleGray, dashed] (0, \y) -- (7.4, \y);
+    \draw (0, \y) -- (-0.08, \y) node[left] {\scriptsize \lbl};
+}
+\node[rotate=90, above=14pt] at (-0.48, 2.2) {\scriptsize OOT MAE ($\mu\mathrm{g/m}^3$)};
+
+\fill[CoralAccent!75] (0.35, 0) rectangle (0.85, 2.199);
+\fill[TealAccent!85] (0.89, 0) rectangle (1.39, 1.930);
+\node[above] at (0.60, 2.20) {\tiny 6.00};
+\node[above] at (1.14, 1.93) {\tiny \textbf{5.26}};
+\node[below] at (0.87, -0.06) {\scriptsize กลาง};
+
+\fill[CoralAccent!75] (1.75, 0) rectangle (2.25, 2.229);
+\fill[TealAccent!85] (2.29, 0) rectangle (2.79, 1.966);
+\node[above] at (2.00, 2.23) {\tiny 6.08};
+\node[above] at (2.54, 1.97) {\tiny \textbf{5.36}};
+\node[below] at (2.27, -0.06) {\scriptsize ตะวันออก};
+
+\fill[CoralAccent!75] (3.15, 0) rectangle (3.65, 2.600);
+\fill[TealAccent!85] (3.69, 0) rectangle (4.19, 2.326);
+\node[above] at (3.40, 2.60) {\tiny 7.09};
+\node[above] at (3.94, 2.33) {\tiny \textbf{6.34}};
+\node[below] at (3.67, -0.06) {\scriptsize อีสาน};
+
+\fill[CoralAccent!75] (4.55, 0) rectangle (5.05, 3.777);
+\fill[TealAccent!85] (5.09, 0) rectangle (5.59, 3.594);
+\node[above] at (4.80, 3.78) {\tiny 10.30};
+\node[above] at (5.34, 3.59) {\tiny \textbf{9.80}};
+\node[below] at (5.07, -0.06) {\scriptsize เหนือ};
+
+\fill[CoralAccent!75] (5.95, 0) rectangle (6.45, 1.966);
+\fill[TealAccent!85] (6.49, 0) rectangle (6.99, 1.972);
+\node[above] at (6.20, 1.97) {\tiny 5.36};
+\node[above] at (6.74, 1.97) {\tiny 5.38};
+\node[below] at (6.47, -0.06) {\scriptsize ใต้};
+
+\fill[CoralAccent!75] (0.4, 3.95) rectangle (0.75, 4.18);
+\node[right] at (0.8, 4.06) {\scriptsize \texttt{full} (45 ฟีเจอร์)};
+\fill[TealAccent!85] (3.1, 3.95) rectangle (3.45, 4.18);
+\node[right] at (3.5, 4.06) {\scriptsize \texttt{full\_ecmwf} (55 ฟีเจอร์)};
+
+% Panel B
+\begin{scope}[xshift=9.0cm]
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (3.4, 4.75) {(ข) การลดค่าความเอนเอียงบวก (\texttt{full} $\to$ \texttt{full\_ecmwf})};
+\draw[thick, color=black!75] (0, 0.8) -- (6.8, 0.8);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.4);
+\foreach \b/\y in {0/0.8, 2/1.7, 4/2.6, 6/3.5, 8/4.4} {
+    \draw[color=RuleGray, dashed] (0, \y) -- (6.7, \y);
+    \draw (0, \y) -- (-0.08, \y) node[left] {\scriptsize +\b};
+}
+\draw (0, 0.35) -- (-0.08, 0.35) node[left] {\scriptsize $-$1};
+\node[rotate=90, above=14pt] at (-0.54, 2.2) {\scriptsize Mean Bias ($\mu\mathrm{g/m}^3$)};
+
+\fill[CoralAccent!70] (0.40, 0.8) rectangle (0.88, 2.01);
+\fill[NavyBlue!85] (0.92, 0.8) rectangle (1.40, 1.28);
+\node[above] at (0.64, 2.01) {\tiny +2.69};
+\node[above] at (1.16, 1.28) {\tiny \textbf{+1.06}};
+\node[below, align=center] at (0.90, -0.02) {\scriptsize กลาง\\[-2pt]\scriptsize (GNN)};
+
+\fill[CoralAccent!70] (1.85, 0.8) rectangle (2.33, 1.55);
+\fill[NavyBlue!85] (2.37, 0.8) rectangle (2.85, 1.04);
+\node[above] at (2.09, 1.55) {\tiny +1.67};
+\node[above] at (2.61, 1.04) {\tiny \textbf{+0.53}};
+\node[below, align=center] at (2.35, -0.02) {\scriptsize ตะวันออก\\[-2pt]\scriptsize (GNN)};
+
+\fill[CoralAccent!70] (3.40, 0.8) rectangle (3.88, 1.92);
+\fill[NavyBlue!85] (3.92, 0.8) rectangle (4.40, 1.08);
+\node[above] at (3.64, 1.92) {\tiny +2.48};
+\node[above] at (4.16, 1.08) {\tiny \textbf{+0.62}};
+\node[below, align=center] at (3.90, -0.02) {\scriptsize กลาง\\[-2pt]\scriptsize (Patch)};
+
+\fill[CoralAccent!70] (4.95, 0.8) rectangle (5.43, 4.31);
+\fill[NavyBlue!85] (5.47, 0.8) rectangle (5.95, 3.33);
+\node[above] at (5.19, 4.31) {\tiny +7.80};
+\node[above] at (5.71, 3.33) {\tiny \textbf{+5.63}};
+\node[below, align=center] at (5.45, -0.02) {\scriptsize ใต้\\[-2pt]\scriptsize (Patch)};
+
+\fill[CoralAccent!70] (0.4, 3.95) rectangle (0.75, 4.18);
+\node[right] at (0.8, 4.06) {\scriptsize \texttt{full}};
+\fill[NavyBlue!85] (2.1, 3.95) rectangle (2.45, 4.18);
+\node[right] at (2.5, 4.06) {\scriptsize \texttt{full\_ecmwf}};
+\end{scope}
+\end{tikzpicture}
+\caption{(ก) การลดลงของ OOT MAE รายภูมิภาคใน \texttt{ST-SatGNN} จาก \texttt{full} สู่ \texttt{full\_ecmwf} (ข) การลดความเอนเอียงบวกในภาคกลาง ตะวันออก และใต้เมื่อเติมตัวแปรอุณหภูมิ ลม และ BLH ของ ECMWF}
+\label{fig:regional_th}
+\end{figure}
+
+% ==============================================================================
+% SECTION 6: การอธิบายเชิงกลไกและ Ablation ทางฟิสิกส์
+% ==============================================================================
+\section{การอธิบายเชิงกลไกและการทดสอบ Ablation ทางฟิสิกส์}
+\label{sec:explainability_th}
+
+\subsection{ปรากฏการณ์แทนที่ฟีเจอร์ข้ามแบบจำลอง (\texttt{full} $\to$ \texttt{full\_ecmwf})}
+ตารางที่~\ref{tab:pfi_shift_th} และรูปที่~\ref{fig:explainability_th} เผยให้เห็นหลักฐานเชิงประจักษ์ที่สอดคล้องกับ \textbf{ปรากฏการณ์แทนที่ฟีเจอร์เชิงกายภาพ (Physical Feature Substitution)} ทั่วทั้ง 27 รอบของแบบจำลองการเรียนรู้เชิงลึก:
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+    \item \textbf{ฟีเจอร์ใหม่ของ ECMWF ก้าวขึ้นแถวหน้าทันที}: กลุ่ม \textbf{Temp \& Thermal (ECMWF)} ขึ้นสู่อันดับ 2 ของ Group PFI ทันที ($\Delta\mathrm{MAE} = +1.36$, GradientSHAP $7.6\%$) ตามด้วย \textbf{Wind 10m (ECMWF)} ($+1.00$, $6.3\%$), \textbf{Boundary Layer Height} ($+0.30$, $4.8\%$ โดย \texttt{blh\_m} ติด Top-5 SHAP แทบทุกโมเดล) และ \textbf{Rain \& Cloud} ($+0.19$)
+    \item \textbf{การลดพึ่งพาสัญญาณทางอ้อมจากเนื้อภาพและ IR BT กว่าครึ่ง}: เดิมในชุด \texttt{full} แบบจำลองต้องรีดข้อมูลสภาพอากาศทางอ้อมจาก Spatial Texture ($+1.93$) และ IR BT ($+1.81$) แต่พอมีตัวแปรอุณหภูมิและลมโดยตรงจาก ECMWF ความพึ่งพา Spatial Texture ลดลงถึง \textbf{$-66\%$} ($+0.66$) และ IR BT ลดลง \textbf{$-65\%$} ($+0.64$) ขณะที่ดัชนีฝุ่น \textbf{Satellite BTD} (\texttt{btd\_13\_11}) ยังคงบทบาทหลักของฝั่งดาวเทียม ($+0.91$, อันดับ 2 รายตัวใน \texttt{ST-SatGNN}, \texttt{IR-Pinball}, \texttt{TFT-Lite} และ \texttt{SSM-GRU-VSN})
+    \item \textbf{ความเฉพาะทางของแต่ละสถาปัตยกรรม}: \texttt{iTransformer} เป็นรุ่นเดียวที่ Temp \& Thermal ($+1.76$) ชนะ Humidity ($+0.89$) บน PFI พร้อมเท GradientSHAP $55.2\%$ ให้ภูมิประเทศ DEM ขณะที่ \texttt{VSN-TCN-Patch} และ \texttt{TFT-Lite} ใช้ \texttt{blh\_m} สูงสุด (PFI $+0.53$ และ $+0.61$) โดยน้ำหนัก VSN ภายในของ \texttt{VSN-TCN-Patch} เลือก \texttt{p\_south} ($0.056$), \texttt{humidity\_mean\_surround} ($0.047$), \texttt{wind\_v10} ($0.036$) และ \texttt{btd\_13\_11} ($0.035$) เป็นหลัก ส่วนฝั่งคงที่เลือก \texttt{dist\_coast\_km} ($0.153$) และ \texttt{tpi\_index} ($0.146$)
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering
+\caption{ค่าเฉลี่ย Group PFI ($\Delta\mathrm{MAE}$, $\mu\mathrm{g/m}^3$) และสัดส่วน GradientSHAP (\%) รวมทุก 9 ไปป์ไลน์ DL (7 สถาปัตยกรรม + 2 ตัวแปรสูญเสีย รวม 27 รอบ): เปรียบเทียบ \texttt{full} (\texttt{2026-12-5}) กับ \texttt{full\_ecmwf} (\texttt{2026-12-9})}
+\label{tab:pfi_shift_th}
+\footnotesize
+\begin{tabular}{l r r r r l}
+\toprule
+\textbf{กลุ่มฟีเจอร์ทางกายภาพ} & \multicolumn{2}{c}{\textbf{Group PFI ($\Delta$MAE)}} & \multicolumn{2}{c}{\textbf{GradientSHAP (\%)}} & \textbf{บทบาทเชิงกลไกทางฟิสิกส์} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & \texttt{full} & \texttt{full\_ecmwf} & \texttt{full} & \texttt{full\_ecmwf} & \\
+\midrule
+Weather: Humidity & +3.30 & \textbf{+2.09} & 14.1 & 11.4 & การดูดความชื้นของอนุภาคและภาวะแล้ง \\
+Weather: Temp \& Thermal (ECMWF) & --- & \textbf{+1.36} & --- & 7.6 & \texttt{temp\_2m\_c}, \texttt{dewpoint\_2m\_c}, ดัชนีผกผัน \\
+Weather: Pressure (4 ทิศทาง) & +1.75 & \textbf{+1.29} & 13.5 & 10.8 & ความกดอากาศสูงและภาวะอากาศนิ่ง \\
+Weather: Wind 10\,m (ECMWF) & --- & \textbf{+1.00} & --- & 6.3 & \texttt{wind\_u10}, \texttt{wind\_v10} การระบายและพัดพา \\
+Static DEM / Topography & +0.95 & \textbf{+0.98} & 25.1 & \textbf{24.5} & แอ่งกักฝุ่น (\texttt{tpi\_index}) และระยะชายฝั่ง \\
+Satellite BTD / Dust & +1.17 & \textbf{+0.91} & 13.7 & 10.7 & ซัลเฟต/หมอกควัน (\texttt{btd\_13\_11}) และจุดความร้อน \\
+Spatial Texture (3$\times$3 / Rad3) & +1.93 & \textbf{+0.66} & 17.0 & 11.8 & ลดลง $-66\%$ เมื่อได้ข้อมูล ECMWF โดยตรง \\
+Satellite IR Bands (BT) & +1.81 & \textbf{+0.64} & 13.5 & 7.9 & ลดลง $-65\%$ โดย \texttt{bt\_b10} ยังติดอันดับต้น \\
+Weather: Boundary Layer (ECMWF) & --- & \textbf{+0.30} & --- & 4.8 & ปริมาตรชั้นผสมแนวดิ่ง \texttt{blh\_m} (Top-5 SHAP) \\
+Weather: Rain \& Cloud (ECMWF) & --- & \textbf{+0.19} & --- & 2.1 & การชะล้างด้วยฝน (\texttt{precip\_mm}) และเมฆ \\
+Temporal IR Tendency & +0.13 & +0.06 & 1.8 & 1.4 & ถูกรวมเข้าไว้ในลำดับ 48 ชม.\ แล้ว \\
+Cloud \& Quality Flags & +0.05 & +0.01 & 1.4 & 0.7 & หน้ากากคัดกรองเมฆหนาทึบและข้อมูลขาดหาย \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=0.78, transform shape, font=\sffamily\footnotesize]
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (5.0, 4.85) {(ก) การแทนที่ฟีเจอร์เชิงกลไก: ค่าเฉลี่ย Group PFI $\Delta\mathrm{MAE}$ (\texttt{full} vs.\ \texttt{full\_ecmwf})};
+\draw[thick, color=black!75] (0, 0) -- (10.2, 0);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.45);
+\foreach \x/\lbl in {0/0.0, 1.5/0.5, 3.0/1.0, 4.5/1.5, 6.0/2.0, 7.5/2.5, 9.0/3.0, 10.2/3.4} {
+    \draw[color=RuleGray, dashed] (\x, 0) -- (\x, 4.4);
+    \draw (\x, 0) -- (\x, -0.07) node[below] {\scriptsize +\lbl};
+}
+\node[below=10pt] at (5.1, 0) {\scriptsize ค่าเฉลี่ย Group PFI $\Delta\mathrm{MAE}$ ($\mu\mathrm{g/m}^3$)};
+
+\fill[CoralAccent!65] (0, 4.02) rectangle (9.90, 4.22);
+\fill[NavyBlue!85] (0, 3.80) rectangle (6.27, 4.00);
+\node[left] at (-0.08, 4.01) {\scriptsize ความชื้น (Humidity)};
+\node[right] at (9.93, 4.12) {\tiny +3.30};
+\node[right] at (6.30, 3.90) {\tiny \textbf{+2.09}};
+
+\fill[TealAccent!90] (0, 3.32) rectangle (4.08, 3.56);
+\node[left] at (-0.08, 3.44) {\scriptsize \textbf{อุณหภูมิ/ความร้อน (ECMWF)}};
+\node[right] at (4.12, 3.44) {\tiny \textbf{+1.36 (ใหม่)}};
+
+\fill[CoralAccent!65] (0, 2.94) rectangle (5.25, 3.12);
+\fill[NavyBlue!85] (0, 2.74) rectangle (3.87, 2.92);
+\node[left] at (-0.08, 2.93) {\scriptsize ความกดอากาศ 4 ทิศ};
+\node[right] at (5.28, 3.03) {\tiny +1.75};
+\node[right] at (3.90, 2.83) {\tiny \textbf{+1.29}};
+
+\fill[TealAccent!90] (0, 2.28) rectangle (3.00, 2.52);
+\node[left] at (-0.08, 2.40) {\scriptsize \textbf{ลม 10 ม.\ (ECMWF)}};
+\node[right] at (3.04, 2.40) {\tiny \textbf{+1.00 (ใหม่)}};
+
+\fill[CoralAccent!65] (0, 1.92) rectangle (2.85, 2.09);
+\fill[NavyBlue!85] (0, 1.73) rectangle (2.94, 1.90);
+\node[left] at (-0.08, 1.91) {\scriptsize ภูมิประเทศ DEM};
+\node[right] at (2.98, 1.82) {\tiny +0.98};
+
+\fill[CoralAccent!65] (0, 1.38) rectangle (3.51, 1.55);
+\fill[NavyBlue!85] (0, 1.19) rectangle (2.73, 1.36);
+\node[left] at (-0.08, 1.37) {\scriptsize ดัชนีฝุ่น BTD};
+\node[right] at (3.55, 1.46) {\tiny +1.17};
+\node[right] at (2.77, 1.28) {\tiny \textbf{+0.91}};
+
+\fill[CoralAccent!65] (0, 0.84) rectangle (5.79, 1.01);
+\fill[NavyBlue!85] (0, 0.65) rectangle (1.98, 0.82);
+\node[left] at (-0.08, 0.83) {\scriptsize เนื้อภาพเชิงพื้นที่};
+\node[right] at (5.83, 0.92) {\tiny +1.93};
+\node[right] at (2.02, 0.74) {\tiny \textbf{+0.66 ($-$66\%)}};
+
+\fill[CoralAccent!65] (0, 0.30) rectangle (5.43, 0.47);
+\fill[NavyBlue!85] (0, 0.11) rectangle (1.92, 0.28);
+\node[left] at (-0.08, 0.29) {\scriptsize แบนด์อินฟราเรด BT};
+\node[right] at (5.47, 0.38) {\tiny +1.81};
+\node[right] at (1.96, 0.20) {\tiny \textbf{+0.64 ($-$65\%)}};
+
+\fill[CoralAccent!65] (6.3, 2.35) rectangle (6.65, 2.55);
+\node[right] at (6.7, 2.45) {\scriptsize \texttt{full} (45 ฟีเจอร์)};
+\fill[NavyBlue!85] (6.3, 2.00) rectangle (6.65, 2.20);
+\node[right] at (6.7, 2.10) {\scriptsize \texttt{full\_ecmwf} (กลุ่มเดิม)};
+\fill[TealAccent!90] (6.3, 1.65) rectangle (6.65, 1.85);
+\node[right] at (6.7, 1.75) {\scriptsize \texttt{full\_ecmwf} (ECMWF ใหม่)};
+\end{tikzpicture}
+
+\vspace{3pt}
+\includegraphics[width=0.73\textwidth]{figures/cross_model_group_heatmap_pm25.png}
+\caption{(ก) การเปลี่ยนสัดส่วนความสำคัญ Group PFI เมื่อเติมฟิสิกส์บรรยากาศ ECMWF (ข) แผนภาพความร้อนเปรียบเทียบความสำคัญรายกลุ่มข้ามทั้ง 27 รอบของ \texttt{full\_ecmwf}}
+\label{fig:explainability_th}
+\end{figure}
+
+\subsection{ความจำเป็นของประวัติ 48 ชั่วโมง พลวัต Attention กลางวัน-กลางคืน และกราฟเหนือลม}
+รูปที่~\ref{fig:ablation_th} และตารางที่~\ref{tab:gnn_share_th} ให้หลักฐานเชิงประจักษ์ที่สนับสนุนบทบาทของมิติเวลาและมิติพื้นที่:
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+    \item \textbf{การตัดประวัติ 48 ชั่วโมง (\texttt{drop\_all\_history\_t0\_only})}: แบบจำลองสถานีเดี่ยวทุกตัวเสียหายหนัก MAE แย่ลง \textbf{$+1.15$ ถึง $+2.17\,\mu\mathrm{g/m}^3$ ($+18.7\%$ ถึง $+36.1\%$)} โดยเฉพาะโหมดกลางคืนของ \texttt{Temporal IR-Net} ($+2.167$, $+36.07\%$) และ \texttt{SSM-GRU-VSN} ($+1.991$, $+33.69\%$) ซึ่งสอดคล้องกับการตีความว่าการประมาณค่ากลางคืนต้องอาศัยบริบทการสะสมตัวของฝุ่นตั้งแต่ช่วงบ่ายก่อนพระอาทิตย์ตก
+    \item \textbf{ความต่างเฟสของ Temporal Attention}: โมเดลกลางวันโฟกัสที่ \textbf{$0\text{h}, -18\text{h}, -24\text{h}$} (เช่น \texttt{IR-Pinball} กลางวัน: $-24\text{h} = 0.163$, $-18\text{h} = 0.148$) เพื่อจับรอบวัฏจักรรายวันของไฟป่าและ BLH ขณะที่โมเดลกลางคืนเลื่อนจุดโฟกัสไปที่ \textbf{$-6\text{h}, -12\text{h}, -30\text{h}, -36\text{h}$} (\texttt{IR-Pinball} กลางคืน: $-6\text{h} = 0.148$, $-12\text{h} = 0.145$) ซึ่งเป็นช่วงเย็นก่อนชั้นบรรยากาศปิดตัว
+    \item \textbf{แรงกันชนจากโหนดเพื่อนบ้านใน \texttt{ST-SatGNN}}: \texttt{ST-SatGNN} ได้รับผลกระทบจากการตัดประวัติ 48 ชม.\ น้อยกว่าโมเดลเดี่ยวกว่าเท่าตัว ($+0.551$ ถึง $+1.061$) โดยดึงสัดส่วนความสำคัญจาก \textbf{โหนดดาวเทียมข้างเคียงถึง $22.7\%$--$31.7\%$} (สูงสุด $31.7\%$ ในเวลากลางคืน) และหากตัดโหนดเพื่อนบ้านออก MAE จะแย่ลง $+0.168$ ถึง $+0.236\,\mu\mathrm{g/m}^3$
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[scale=0.79, transform shape, font=\sffamily\footnotesize]
+% Panel A
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (3.6, 4.95) {(ก) ผลกระทบเมื่อตัดประวัติ 48 ชม.\ เหลือเฉพาะ $t{=}0$h ($\Delta\mathrm{MAE}$)};
+\draw[thick, color=black!75] (0, 0) -- (7.4, 0);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.55);
+\foreach \y/\lbl in {0/0.0, 0.9/0.5, 1.8/1.0, 2.7/1.5, 3.6/2.0, 4.5/2.5} {
+    \draw[color=RuleGray, dashed] (0, \y) -- (7.3, \y);
+    \draw (0, \y) -- (-0.08, \y) node[left] {\scriptsize +\lbl};
+}
+\node[rotate=90, above=14pt] at (-0.56, 2.25) {\scriptsize $\Delta\mathrm{MAE}$ ($\mu\mathrm{g/m}^3$)};
+
+\fill[AmberAccent!85] (0.25, 0) rectangle (0.63, 2.723);
+\fill[NavyBlue!85] (0.66, 0) rectangle (1.04, 3.901);
+\node[above] at (0.85, 3.90) {\tiny +2.17};
+\node[below, align=center] at (0.65, -0.04) {\tiny IR-Net\\[-2pt]\tiny (v1)};
+
+\fill[AmberAccent!85] (1.30, 0) rectangle (1.68, 2.898);
+\fill[NavyBlue!85] (1.71, 0) rectangle (2.09, 3.584);
+\node[above] at (1.90, 3.58) {\tiny +1.99};
+\node[below, align=center] at (1.70, -0.04) {\tiny SSM-\\[-2pt]\tiny GRU};
+
+\fill[AmberAccent!85] (2.35, 0) rectangle (2.73, 3.694);
+\fill[NavyBlue!85] (2.76, 0) rectangle (3.14, 3.227);
+\node[above] at (2.54, 3.69) {\tiny +2.05};
+\node[below, align=center] at (2.75, -0.04) {\tiny iTrans-\\[-2pt]\tiny former};
+
+\fill[AmberAccent!85] (3.40, 0) rectangle (3.78, 2.531);
+\fill[NavyBlue!85] (3.81, 0) rectangle (4.19, 3.411);
+\node[above] at (4.00, 3.41) {\tiny +1.90};
+\node[below, align=center] at (3.80, -0.04) {\tiny IR-\\[-2pt]\tiny Hybrid};
+
+\fill[AmberAccent!85] (4.45, 0) rectangle (4.83, 2.306);
+\fill[NavyBlue!85] (4.86, 0) rectangle (5.24, 3.409);
+\node[above] at (5.05, 3.41) {\tiny +1.89};
+\node[below, align=center] at (4.85, -0.04) {\tiny VSN-\\[-2pt]\tiny Patch};
+
+\fill[AmberAccent!85] (5.50, 0) rectangle (5.88, 2.218);
+\fill[NavyBlue!85] (5.91, 0) rectangle (6.29, 3.098);
+\node[above] at (6.10, 3.10) {\tiny +1.72};
+\node[below, align=center] at (5.90, -0.04) {\tiny TFT-\\[-2pt]\tiny Lite};
+
+\fill[TealAccent!65] (6.45, 0) rectangle (6.83, 1.910);
+\fill[TealAccent] (6.86, 0) rectangle (7.24, 1.552);
+\node[above] at (6.85, 1.91) {\tiny \textbf{+1.06/0.86}};
+\node[below, align=center] at (6.85, -0.04) {\tiny \textbf{ST-Sat}\\[-2pt]\tiny \textbf{GNN}};
+
+\fill[AmberAccent!85] (3.9, 4.12) rectangle (4.2, 4.32);
+\node[right] at (4.23, 4.22) {\scriptsize กลางวัน};
+\fill[NavyBlue!85] (5.3, 4.12) rectangle (5.6, 4.32);
+\node[right] at (5.63, 4.22) {\scriptsize กลางคืน};
+
+% Panel B
+\begin{scope}[xshift=9.0cm]
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (3.4, 4.95) {(ข) เส้นกราฟ Temporal Attention (\texttt{ST-SatGNN})};
+\draw[thick, color=black!75] (0, 0) -- (6.8, 0);
+\draw[thick, color=black!75] (0, 0) -- (0, 4.55);
+\foreach \y/\lbl in {0/0.00, 1.125/0.05, 2.25/0.10, 3.375/0.15, 4.5/0.20} {
+    \draw[color=RuleGray, dashed] (0, \y) -- (6.7, \y);
+    \draw (0, \y) -- (-0.08, \y) node[left] {\scriptsize \lbl};
+}
+\node[rotate=90, above=14pt] at (-0.60, 2.25) {\scriptsize ค่าน้ำหนัก Attention เฉลี่ย};
+
+\foreach \lag/\x in {-48/0.2, -42/1.0, -36/1.8, -30/2.6, -24/3.4, -18/4.2, -12/5.0, -6/5.8, 0/6.6} {
+    \draw (\x, 0) -- (\x, -0.07) node[below] {\tiny \lag h};
+}
+\node[below=10pt] at (3.4, 0) {\scriptsize เวลาย้อนหลังเทียบเวลาพยากรณ์ $t=0$ ชม.};
+
+\draw[AmberAccent, very thick]
+    (0.2, 2.855) -- (1.0, 3.089) -- (1.8, 1.719) -- (2.6, 1.811) -- (3.4, 3.503) -- (4.2, 3.566) -- (5.0, 1.348) -- (5.8, 1.544) -- (6.6, 3.062);
+\foreach \x/\y in {0.2/2.855, 1.0/3.089, 1.8/1.719, 2.6/1.811, 3.4/3.503, 4.2/3.566, 5.0/1.348, 5.8/1.544, 6.6/3.062} {
+    \fill[AmberAccent] (\x, \y) circle (2.1pt);
+}
+
+\draw[NavyBlue, very thick, densely dashed]
+    (0.2, 2.174) -- (1.0, 2.255) -- (1.8, 2.804) -- (2.6, 2.759) -- (3.4, 2.360) -- (4.2, 2.495) -- (5.0, 2.869) -- (5.8, 2.693) -- (6.6, 2.093);
+\foreach \x/\y in {0.2/2.174, 1.0/2.255, 1.8/2.804, 2.6/2.759, 3.4/2.360, 4.2/2.495, 5.0/2.869, 5.8/2.693, 6.6/2.093} {
+    \fill[NavyBlue] (\x, \y) rectangle ++(3.4pt,3.4pt);
+}
+
+\node[above, color=AmberAccent!90!black] at (3.8, 3.62) {\tiny พีคกลางวัน: $-18\text{h}, -24\text{h}$};
+\node[above, color=NavyBlue] at (5.2, 2.95) {\tiny พีคกลางคืน: $-12\text{h}, -6\text{h}$};
+
+\draw[AmberAccent, very thick] (0.4, 4.22) -- (1.0, 4.22);
+\node[right] at (1.05, 4.22) {\scriptsize โมเดลกลางวัน};
+\draw[NavyBlue, very thick, densely dashed] (3.5, 4.22) -- (4.1, 4.22);
+\node[right] at (4.15, 4.22) {\scriptsize โมเดลกลางคืน};
+\end{scope}
+\end{tikzpicture}
+\caption{(ก) ผลการตัดประวัติ 48 ชั่วโมงบนชุด OOT 2026 แสดงให้เห็นความจำเป็นของบริบทย้อนหลังและการกันชนจากกราฟเพื่อนบ้านใน \texttt{ST-SatGNN} (ข) การเลื่อนเฟสของ Temporal Attention ระหว่างกลางวันกับกลางคืน}
+\label{fig:ablation_th}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{สัดส่วนความสำคัญขององค์ประกอบใน \texttt{ST-SatGNN} (GradientSHAP) และผลการทดสอบ Ablation เชิงพื้นที่และเวลา (\texttt{full\_ecmwf})}
+\label{tab:gnn_share_th}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{โหมด} & \textbf{Self 48\,h IR} & \textbf{ภูมิประเทศตัวเอง} & \textbf{เพื่อนบ้านเหนือลม IR} & \textbf{เรขาคณิตขอบ} & \textbf{ตัดเพื่อนบ้าน} & \textbf{ตัดประวัติ 48 ชม.} \\
+ & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{($\Delta$MAE)} & \textbf{($\Delta$MAE)} \\
+\midrule
+กลางวัน & 53.9 & 16.3 & \textbf{27.9} & 1.8 & +0.168 (+2.84\%) & +1.061 (+17.92\%) \\
+กลางคืน & 52.6 & 14.0 & \textbf{31.7} & 1.7 & +0.171 (+2.87\%) & +0.862 (+14.46\%) \\
+Single 24h & 61.2 & 14.7 & \textbf{22.7} & 1.4 & \textbf{+0.236 (+3.91\%)} & +0.551 (+9.12\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+% SECTION 7: อภิปรายผล ข้อจำกัด และแนวทางการใช้งานจริง
+% ==============================================================================
+\section{อภิปรายผล การประยุกต์ใช้เชิงปฏิบัติการ และข้อจำกัด}
+\label{sec:discussion_th}
+
+\subsection{เหตุใดฟิสิกส์บรรยากาศแบบกริดจึงปลดล็อกศักยภาพของคลื่นอินฟราเรดความร้อน}
+ข้อค้นพบหลักประการหนึ่งคือเหตุใด \texttt{pure\_satellite} (MAE $6.187$) จึงชนะ \texttt{full} (MAE $6.340$) แต่ \texttt{full\_ecmwf} ($5.733$) กลับชนะทั้งคู่ขาดลอย ความกดอากาศและความชื้นเพียงอย่างเดียวไม่สามารถแยกแยะได้ชัดเจนว่าอุณหภูมิอินฟราเรดที่เย็นลงเกิดจากชั้นผกผันตื้นที่กักฝุ่นหรือเกิดจากมวลอากาศชื้นที่มีลมพัดผ่าน ทำให้ชุด \texttt{full} ทายสูงเกินจริงในภาคกลาง ($+2.4$ ถึง $+2.7\,\mu\mathrm{g/m}^3$) เมื่อเติมอุณหภูมิ 2 ม., ค่าความแห้งจุดน้ำค้าง, $\mathrm{bt13\_minus\_t2m}$, เวกเตอร์ลม 10 ม., ปริมาณฝน และความสูงชั้นผสม BLH จาก ECMWF แบบจำลองจึงแยกสภาวะการระบายอากาศออกจากสัญญาณรังสีฝุ่น (\texttt{btd\_13\_11}, \texttt{bt\_b10}) ได้อย่างมีประสิทธิภาพ
+
+\subsection{ข้อแลกเปลี่ยนระหว่างความแม่นยำรวมกับ High-Risk Recall และการสอบเทียบควอนไทล์}
+แม้ \texttt{full\_ecmwf} ลด MAE ลง $-0.607\,\mu\mathrm{g/m}^3$ และดัน AQI Acc ขึ้น $+3.78\%$ แต่ High-Risk Recall ของ NNLS ลดลงเล็กน้อยจาก $77.55\%$ เหลือ $73.70\%$ (ซึ่งยังสูงกว่า \texttt{pure\_satellite} $70.25\%$) หลักฐานจากตารางรายภูมิภาคชี้ว่าไม่ได้เกิดจากการพลาดฝุ่นวิกฤตในพื้นที่เผาไหม้ (ภาคอีสาน Recall เพิ่มขึ้นเป็น $77.0\%$ และภาคเหนืออยู่ที่ $87.6\%$--$88.2\%$) แต่เกิดจากการลดการทายสูงเกินจริงในภาคกลางและตะวันออก เนื่องจากสถาปัตยกรรม v2 หลัก 5 ตัวให้ผลควอนไทล์ไม่ตัดกัน $[P_{10}, P_{50}, P_{90}]$ หน่วยงานเฝ้าระวังจึงสามารถแยกการรายงานค่าพยากรณ์จุด ($P_{50}$) ออกจากการแจ้งเตือนภัยสาธารณสุขโดยใช้เกณฑ์ควอนไทล์บน (เช่น $P_{70}$--$P_{80}$) ได้โดยไม่เสียความแม่นยำ MAE
+
+\subsection{ข้อจำกัด ความโปร่งใสของข้อมูล และแนวทางต่อยอด}
+\begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
+    \item \textbf{ECMWF Archive เทียบกับพยากรณ์ปฏิบัติการจริงและโหมดสำรอง}: ชุดฝึกและทดสอบปัจจุบันใช้ \texttt{archive-api.open-meteo.com/v1/archive} (\texttt{models=ecmwf\_ifs}) ซึ่งเป็นชุดวิเคราะห์/พยากรณ์ระยะสั้นย้อนหลังและอาจมีความแม่นยำต่างจาก Operational HRES Forecast ที่เวลา $t=0$ ในการปฏิบัติการจริง ระบบจึงออกแบบให้ทำงานแบบสองโหมดโดยใช้ \texttt{full\_ecmwf} บนแผ่นดินและสลับเป็น \texttt{pure\_satellite} (MAE $6.187$) อัตโนมัติเมื่อขาดฟีดอุตุนิยมวิทยาหรืออยู่นอกชายฝั่ง
+    \item \textbf{กรอบการประมาณค่าแบบไม่ใช้ AOD และงานเปรียบเทียบ AOD ในอนาคต}: งานนี้มุ่งสร้างระบบประมาณค่าตลอด 24 ชั่วโมงที่ไม่ต้องพึ่งพา AOD แสงธรรมชาติ (AOD-Free All-Hour Estimation) แทนการกล่าวอ้างความเหนือกว่า AOD ในช่วงกลางวันฟ้าใส การเปรียบเทียบตรงกับผลิตภัณฑ์ Himawari L2 หรือ MODIS MAIAC AOD บนสถานีและช่วงเวลาเดียวกันจะดำเนินการในงานต่อยอด
+    \item \textbf{ข้อจำกัดเชิงภูมิภาค (ภาคใต้ความแปรปรวนต่ำและพีคสุดขั้วภาคเหนือ)}: ภาคใต้มีค่าเฉลี่ยฝุ่นต่ำ ($12.50\,\mu\mathrm{g/m}^3$) ทำให้ bias บวกเพียง $+3.9\,\mu\mathrm{g/m}^3$ ส่งผลให้ $\Rsq$ ติดลบ ขณะที่ภาคเหนือยังมี RMSE $19.45\,\mu\mathrm{g/m}^3$ ในเหตุการณ์ $>150\,\mu\mathrm{g/m}^3$ การปรับเทียบค่าเอนเอียงตามภูมิภาคและการผสานกำลังรังสีไฟป่า (FRP) หรือโปรไฟล์ CAMS จะช่วยลดความคลาดเคลื่อนปลายหางได้
+    \item \textbf{การตรวจสอบเชิงลึกและเอกสารประกอบการส่งตีพิมพ์}: ได้จัดเตรียมสคริปต์ \texttt{scripts/paper\_revision\_diagnostics.py} สำหรับรันบนเช็กพอยต์ที่ฝึกเสร็จแล้วเพื่อสร้างรายงาน Strict Spatio-Temporal Holdout (แยกทั้งสถานีและปี 2026), External Validation บนเครือข่าย AirGradient, การทดสอบกราฟ Counterfactual ของ \texttt{ST-SatGNN} (เพื่อนบ้านสุ่ม/กลับทิศอาซิมุท/ความสัมพันธ์ทิศลม), เมทริกซ์สับสน AQI 5 ระดับ, การสอบเทียบควอนไทล์ $[P_{10},P_{50},P_{90}]$ รวมถึงการเติมบันทึก Phase-5 Audit, Tree-SHAP ของ \texttt{Lag-GBDT} และผล Core-4 ชุด 767k ให้ครบถ้วนก่อนยื่นตีพิมพ์
+\end{enumerate}
+
+% ==============================================================================
+% SECTION 8: สรุปผล
+% ==============================================================================
+\section{สรุปผล}
+\label{sec:conclusion_th}
+
+งานวิจัยนี้แสดงให้เห็นว่าการประมาณค่า $\pmtwofive$ ภาคพื้นดิน ณ เวลาปัจจุบัน ($t=0\text{h}$) ระดับประเทศตลอด 24 ชั่วโมงที่แม่นยำและปลอดการรั่วไหลของข้อมูลเป้าหมายสามารถทำได้จริงโดยไม่ต้องพึ่ง AOD แสงธรรมชาติ ผ่านการผสานลำดับเวลาเชิงเหตุผล 48 ชั่วโมงของ 5 ช่องสัญญาณอินฟราเรดความร้อนจาก Himawari-8/9, ภูมิประเทศ Copernicus DEM 30 เมตร, โครงข่ายกราฟดาวเทียมเชิงทิศทาง (\texttt{ST-SatGNN}) และฟิสิกส์บรรยากาศ ECMWF IFS ความละเอียด 9 กม.\ บนชุดทดสอบ Strict OOT ปี 2026 ($157{,}462$ ตัวอย่าง จาก 202 สถานี Air4Thai ทั่วประเทศไทย) แบบจำลอง \texttt{full\_ecmwf} Hybrid DL + Lag-GBDT NNLS (Day/Night Split) ทำสถิติ OOT MAE $= \mathbf{5.733\,\mu\mathrm{g/m}^3}$, RMSE $= \mathbf{9.959\,\mu\mathrm{g/m}^3}$, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$ และความแม่นยำ AQI 62.59\% โดยกลางวัน ($5.672$) และกลางคืน ($5.799$) แม่นยำแทบเท่ากัน หลักฐานจาก Explainability และ Ablation ครบ 27 รอบสอดคล้องกับกลไกทางฟิสิกส์ทั้งการแทนที่ฟีเจอร์ด้วยอุณหภูมิ/ลม/BLH ความจำการสะสม 48 ชั่วโมง และสัดส่วนสัญญาณจากโหนดดาวเทียมข้างเคียง 22.7\%--31.7\% นับเป็นต้นแบบระบบเฝ้าระวังมลพิษทางอากาศจากดาวเทียมตลอด 24 ชั่วโมงที่โปร่งใสและพร้อมประยุกต์ใช้ในภูมิภาคเขตร้อน
+
+% ==============================================================================
+% เอกสารอ้างอิง
+% ==============================================================================
+\begin{thebibliography}{99}
+\scriptsize
+\setlength{\itemsep}{1pt}
+
+\bibitem{ackerman1997remote}
+Ackerman, S.~A. (1997). Remote sensing aerosols using satellite infrared observations. \textit{Journal of Geophysical Research: Atmospheres}, 102(D14), 17069--17079.
+
+\bibitem{bai2018empirical}
+Bai, S., Kolter, J.~Z., \& Koltun, V. (2018). An empirical evaluation of generic convolutional and recurrent networks for sequence modeling. \textit{arXiv preprint arXiv:1803.01271}.
+
+\bibitem{bessho2016himawari}
+Bessho, K., Date, K., Hayashi, M., Ikeda, A., Imai, T., Inoue, H., Kumagai, Y., Miyakawa, T., Murata, H., Ohno, T., et al. (2016). An introduction to Himawari-8/9---Japan's new-generation geostationary meteorological satellites. \textit{Journal of the Meteorological Society of Japan}, 94(2), 151--183.
+
+\bibitem{breiman2001random}
+Breiman, L. (2001). Random forests. \textit{Machine Learning}, 45(1), 5--32.
+
+\bibitem{brody2022attentive}
+Brody, S., Alon, U., \& Yahav, E. (2022). How attentive are graph attention networks? In \textit{International Conference on Learning Representations (ICLR)}.
+
+\bibitem{chen2016xgboost}
+Chen, T., \& Guestrin, C. (2016). XGBoost: A scalable tree boosting system. In \textit{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, 785--794.
+
+\bibitem{erion2021improving}
+Erion, G., Janizek, J.~D., Sturmfels, P., Lundberg, S.~M., \& Lee, S.-I. (2021). Improving performance of deep learning models with axiomatic attribution priors and expected gradients. \textit{Nature Machine Intelligence}, 3(7), 620--631.
+
+\bibitem{gorishniy2022embeddings}
+Gorishniy, Y., Rubachev, I., \& Babenko, A. (2022). On embeddings for numerical features in tabular deep learning. In \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 35, 24991--25004.
+
+\bibitem{gorishniy2024tabm}
+Gorishniy, Y., Kotelnikov, A., \& Babenko, A. (2024). TabM: Advancing tabular deep learning with parameter-efficient ensembling. \textit{arXiv preprint arXiv:2410.24210}.
+
+\bibitem{gu2024mamba}
+Gu, A., \& Dao, T. (2024). Mamba: Linear-time sequence modeling with selective state spaces. In \textit{First Conference on Language Modeling (COLM)}.
+
+\bibitem{ke2017lightgbm}
+Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., \& Liu, T.-Y. (2017). LightGBM: A highly efficient gradient boosting decision tree. In \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 30, 3146--3154.
+
+\bibitem{lensky2008clouds}
+Lensky, I.~M., \& Rosenfeld, D. (2008). Clouds-Aerosols-Precipitation Satellite Analysis Tool (CAPSAT). \textit{Atmospheric Chemistry and Physics}, 8(22), 6739--6753.
+
+\bibitem{lim2021temporal}
+Lim, B., Ar{\i}k, S.~{\"O}., Loeff, N., \& Pfister, T. (2021). Temporal Fusion Transformers for interpretable multi-horizon time series forecasting. \textit{International Journal of Forecasting}, 37(4), 1748--1764.
+
+\bibitem{liu2024itransformer}
+Liu, Y., Hu, T., Zhang, H., Wu, H., Wang, S., Ma, L., \& Long, M. (2024). iTransformer: Inverted transformers are effective for time series forecasting. In \textit{International Conference on Learning Representations (ICLR)}.
+
+\bibitem{prata1989infrared}
+Prata, A.~J. (1989). Infrared radiative transfer calculations for volcanic ash clouds. \textit{Geophysical Research Letters}, 16(11), 1293--1296.
+
+\bibitem{strabala1994cloud}
+Strabala, K.~I., Ackerman, S.~A., \& Menzel, W.~P. (1994). Cloud properties inferred from 8--12-$\mu$m data. \textit{Journal of Applied Meteorology}, 33(2), 212--229.
+
+\bibitem{van2016global}
+van Donkelaar, A., Martin, R.~V., Brauer, M., Hsu, N.~C., Kahn, R.~A., Levy, R.~C., Lyapustin, A., Sayer, A.~M., \& Winker, D.~M. (2016). Global estimates of fine particulate matter using a combined geophysical-statistical method with information from satellites, models, and monitors. \textit{Environmental Science \& Technology}, 50(7), 3762--3772.
+
+\bibitem{wei2021reconstructing}
+Wei, J., Li, Z., Lyapustin, A., Sun, L., Peng, Y., Xue, W., Su, T., \& Cribb, M. (2021). Reconstructing 1-km-resolution high-quality $\mathrm{PM}_{2.5}$ data records from 2000 to 2018 in China: Spatiotemporal variations and policy implications. \textit{Remote Sensing of Environment}, 252, 112136.
+
+\bibitem{wooster2005retrieval}
+Wooster, M.~J., Roberts, G., Perry, G.~L.~W., \& Kaufman, Y.~J. (2005). Retrieval of biomass combustion rates and totals from fire radiative power observations: FRP derivation and calibration relationships between biomass consumption and fire radiative energy release. \textit{Journal of Geophysical Research: Atmospheres}, 110(D24), D24311.
+
+\end{thebibliography}
+
+\end{document}
