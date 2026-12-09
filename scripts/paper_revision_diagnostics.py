@@ -57,14 +57,16 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-# Early --dir-data intercept before importing src.config.paths
+# Early --dir-data / --dir-output intercept before importing src.config.paths
 for _idx, _arg in enumerate(sys.argv):
     if _arg == "--dir-data" and _idx + 1 < len(sys.argv):
         os.environ["DUST_DATA_DIR"] = str(Path(sys.argv[_idx + 1]).resolve())
-        break
     elif _arg.startswith("--dir-data="):
         os.environ["DUST_DATA_DIR"] = str(Path(_arg.split("=", 1)[1]).resolve())
-        break
+    elif _arg in ("--dir-output", "--output-dir") and _idx + 1 < len(sys.argv):
+        os.environ["DUST_OUTPUTS_DIR"] = str(Path(sys.argv[_idx + 1]).resolve())
+    elif _arg.startswith("--dir-output=") or _arg.startswith("--output-dir="):
+        os.environ["DUST_OUTPUTS_DIR"] = str(Path(_arg.split("=", 1)[1]).resolve())
 
 import numpy as np
 import pandas as pd
@@ -1265,11 +1267,12 @@ def _write_markdown_report(payload: Dict[str, Any], md_path: Path) -> None:
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Zero-retraining peer-review diagnostics for dust-nowcast-thailand paper.")
     p.add_argument("--dir-data", default=None, help="Root data directory (sets DUST_DATA_DIR).")
+    p.add_argument("--dir-output", "--output-dir", dest="dir_output", default=None, help="Root outputs directory (sets DUST_OUTPUTS_DIR; auto-resolves pm25/models and pm25/reports).")
     p.add_argument("--matrix", default=None, help="Explicit path to unified_pm25_matrix.parquet.")
-    p.add_argument("--models-dir", default=None, help="Root models directory containing day_night_dl/ and dl_v2/.")
-    p.add_argument("--out-dir", default=None, help="Output directory for JSON + Markdown report.")
+    p.add_argument("--models-dir", default=None, help="Explicit models directory containing day_night_dl/ and dl_v2/.")
+    p.add_argument("--out-dir", default=None, help="Explicit output directory for JSON + Markdown report.")
     p.add_argument("--feature-set", default="full_ecmwf", choices=["pure_satellite", "full", "full_ecmwf"])
-    p.add_argument("--pollutant", default="pm25", choices=["pm25", "pm10"])
+    p.add_argument("--pollutant", "--target", dest="pollutant", default="pm25", choices=["pm25", "pm10"])
     p.add_argument("--split-date", default="2026-01-01")
     p.add_argument("--cv", type=int, default=3)
     p.add_argument("--device", default="auto")
@@ -1283,12 +1286,12 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     t0 = time.time()
     args = parse_args()
-    if args.dir_data:
-        configure_paths(args.dir_data)
+    if args.dir_data or args.dir_output:
+        configure_paths(data_dir=args.dir_data, outputs_dir=args.dir_output)
 
     matrix_path = Path(args.matrix) if args.matrix else resolve_matrix_path(args.pollutant)
-    models_root = Path(args.models_dir) if args.models_dir else get_models_dir()
-    out_dir = Path(args.out_dir) if args.out_dir else (get_reports_dir() / "paper_revision_diagnostics")
+    models_root = Path(args.models_dir) if args.models_dir else get_models_dir(args.pollutant)
+    out_dir = Path(args.out_dir) if args.out_dir else (get_reports_dir(args.pollutant) / "paper_revision_diagnostics")
     out_dir.mkdir(parents=True, exist_ok=True)
     target_col = f"observed_{args.pollutant}"
 
