@@ -669,7 +669,7 @@ def run_part3_aqi_extremes_quantiles(
                     "aqi_and_extremes": _aqi_confusion_and_extremes(y_true, y_pred),
                 }
 
-                # Quantile calibration if pred_p10 / pred_p50 / pred_p90 exist
+                # Quantile calibration + Split-Conformalized Quantile Regression (CQR, fit strictly on OOF!)
                 if all(c in d_oot.columns and c in n_oot.columns for c in ("pred_p10", "pred_p50", "pred_p90")):
                     p10 = np.empty(len(te_a4t), dtype=np.float32)
                     p50 = np.empty(len(te_a4t), dtype=np.float32)
@@ -677,7 +677,29 @@ def run_part3_aqi_extremes_quantiles(
                     p10[te_day_mask], p10[~te_day_mask] = d_oot["pred_p10"].to_numpy(), n_oot["pred_p10"].to_numpy()
                     p50[te_day_mask], p50[~te_day_mask] = d_oot["pred_p50"].to_numpy(), n_oot["pred_p50"].to_numpy()
                     p90[te_day_mask], p90[~te_day_mask] = d_oot["pred_p90"].to_numpy(), n_oot["pred_p90"].to_numpy()
-                    rec["quantile_calibration"] = _quantile_calibration_and_alerting(y_true, p10, p50, p90)
+                    qc_rec = _quantile_calibration_and_alerting(y_true, p10, p50, p90)
+                    if (day_dir / "oof_preds.parquet").exists() and (night_dir / "oof_preds.parquet").exists():
+                        d_oof_q = pd.read_parquet(day_dir / "oof_preds.parquet")
+                        n_oof_q = pd.read_parquet(night_dir / "oof_preds.parquet")
+                        if all(c in d_oof_q.columns and c in n_oof_q.columns for c in ("pred_p10", "pred_p90")) and len(d_oof_q) == int(tr_day_mask.sum()) and len(n_oof_q) == int((~tr_day_mask).sum()):
+                            oof_yt = tr_a4t[target_col].to_numpy(dtype=np.float64)
+                            oof_p10 = np.empty(len(tr_a4t), dtype=np.float64)
+                            oof_p90 = np.empty(len(tr_a4t), dtype=np.float64)
+                            oof_p10[tr_day_mask], oof_p10[~tr_day_mask] = d_oof_q["pred_p10"].to_numpy(), n_oof_q["pred_p10"].to_numpy()
+                            oof_p90[tr_day_mask], oof_p90[~tr_day_mask] = d_oof_q["pred_p90"].to_numpy(), n_oof_q["pred_p90"].to_numpy()
+                            scores = np.maximum(oof_p10 - oof_yt, oof_yt - oof_p90)
+                            q_hat = float(np.quantile(scores, min(1.0, 0.80 * (1.0 + 1.0 / len(scores)))))
+                            lo_c = np.clip(p10.astype(np.float64) - q_hat, 0.0, None)
+                            hi_c = p90.astype(np.float64) + q_hat
+                            yt_f = y_true.astype(np.float64)
+                            qc_rec["split_conformal_cqr_80"] = {
+                                "oof_q_hat": round(q_hat, 3),
+                                "oot_coverage_before_pct": qc_rec["pi80_empirical_coverage_pct"],
+                                "oot_coverage_after_pct": round(float(np.mean((yt_f >= lo_c) & (yt_f <= hi_c)) * 100.0), 2),
+                                "oot_mean_width_before": qc_rec["pi80_mean_width"],
+                                "oot_mean_width_after": round(float(np.mean(hi_c - lo_c)), 3),
+                            }
+                    rec["quantile_calibration"] = qc_rec
 
                 # Post-hoc Southern Regional Bias Calibration (fit strictly on OOF South!)
                 if (day_dir / "oof_preds.parquet").exists() and (night_dir / "oof_preds.parquet").exists():
@@ -717,9 +739,27 @@ def run_part3_aqi_extremes_quantiles(
                 "aqi_and_extremes": _aqi_confusion_and_extremes(yt, yp),
             }
             if all(c in s_oot.columns for c in ("pred_p10", "pred_p50", "pred_p90")):
-                s_rec["quantile_calibration"] = _quantile_calibration_and_alerting(
-                    yt, s_oot["pred_p10"].to_numpy(), s_oot["pred_p50"].to_numpy(), s_oot["pred_p90"].to_numpy()
-                )
+                p10_s, p50_s, p90_s = s_oot["pred_p10"].to_numpy(), s_oot["pred_p50"].to_numpy(), s_oot["pred_p90"].to_numpy()
+                qc_s = _quantile_calibration_and_alerting(yt, p10_s, p50_s, p90_s)
+                if (s24_dir / "oof_preds.parquet").exists():
+                    s_oof = pd.read_parquet(s24_dir / "oof_preds.parquet")
+                    if all(c in s_oof.columns for c in ("y_true", "pred_p10", "pred_p90")):
+                        oyt = s_oof["y_true"].to_numpy(dtype=np.float64)
+                        op10 = s_oof["pred_p10"].to_numpy(dtype=np.float64)
+                        op90 = s_oof["pred_p90"].to_numpy(dtype=np.float64)
+                        sc = np.maximum(op10 - oyt, oyt - op90)
+                        qh = float(np.quantile(sc, min(1.0, 0.80 * (1.0 + 1.0 / len(sc)))))
+                        lo_c = np.clip(p10_s.astype(np.float64) - qh, 0.0, None)
+                        hi_c = p90_s.astype(np.float64) + qh
+                        yt_f = yt.astype(np.float64)
+                        qc_s["split_conformal_cqr_80"] = {
+                            "oof_q_hat": round(qh, 3),
+                            "oot_coverage_before_pct": qc_s["pi80_empirical_coverage_pct"],
+                            "oot_coverage_after_pct": round(float(np.mean((yt_f >= lo_c) & (yt_f <= hi_c)) * 100.0), 2),
+                            "oot_mean_width_before": qc_s["pi80_mean_width"],
+                            "oot_mean_width_after": round(float(np.mean(hi_c - lo_c)), 3),
+                        }
+                s_rec["quantile_calibration"] = qc_s
             out_models[f"{pipe_key}__single24h"] = s_rec
 
     # Reconstruct Hybrid DL + Lag-GBDT NNLS (Day/Night) directly from available base parquets
@@ -1141,6 +1181,147 @@ def run_part5_external_airgradient(
 
 
 # ==============================================================================
+# PART 6: ECMWF FORECAST-ERROR SENSITIVITY STRESS TEST (OPERATIONAL NWP ROBUSTNESS)
+# ==============================================================================
+
+def run_part6_ecmwf_forecast_noise_stress_test(
+    tr_a4t: pd.DataFrame,
+    te_a4t: pd.DataFrame,
+    models_root: Path,
+    feature_set: str,
+    pollutant: str,
+    target_col: str,
+    device_str: str = "auto",
+    batch_size: int = 512,
+    seed: int = 42,
+) -> Dict[str, Any]:
+    """
+    Zero-retraining operational NWP sensitivity test: injects realistic 6h / 12h / 24h
+    ECMWF HRES forecast-error Gaussian perturbations into OOT meteorological fields
+    (Temp, Dewpoint, Wind u/v, BLH relative %, Pressure, Humidity) and recomputes
+    derived thermodynamic indices before running inference on saved ST-SatGNN checkpoints.
+    """
+    import torch
+    from torch.utils.data import DataLoader
+
+    if feature_set != "full_ecmwf":
+        return {"status": "skipped_not_full_ecmwf"}
+
+    logger.info("=== [Part 6/6] Running ECMWF Operational Forecast-Noise Sensitivity Stress Test ===")
+    exp_dir = _find_exp_dir(models_root, "dl_v2/st_sat_gnn", feature_set, "air4thai", "single24h", pollutant)
+    if exp_dir is None:
+        return {"status": "st_sat_gnn_single24h_not_found"}
+    fold_ckpts = sorted(
+        exp_dir.glob("fold_*.pt"),
+        key=lambda p: int(p.stem.split("_")[1]) if p.stem.split("_")[1].isdigit() else 999,
+    )
+    if not fold_ckpts:
+        return {"status": "no_fold_checkpoints"}
+
+    device = resolve_device(device_str)
+    amp_dtype = resolve_amp_dtype(device, use_amp=True)
+    use_amp = amp_dtype is not None and device.type == "cuda"
+
+    fs_schema = FEATURE_SET_MAP[feature_set]
+    active_cols = resolve_active_feature_columns(tr_a4t, fs_schema)
+    roles = split_feature_roles(active_cols)
+    dyn_cols, stat_cols = roles["dynamic_cols"], roles["static_cols"]
+
+    # Realistic ECMWF HRES short-range forecast-error standard deviations
+    noise_tiers = {
+        "clean_archive": {},
+        "hres_6h_noise": {"temp_c": 0.5, "dew_c": 0.7, "wind_ms": 0.6, "blh_rel": 0.12, "pres_hpa": 0.4, "rh_pct": 3.0},
+        "hres_12h_noise": {"temp_c": 1.0, "dew_c": 1.3, "wind_ms": 1.1, "blh_rel": 0.20, "pres_hpa": 0.8, "rh_pct": 5.5},
+        "hres_24h_severe": {"temp_c": 1.6, "dew_c": 2.0, "wind_ms": 1.7, "blh_rel": 0.30, "pres_hpa": 1.3, "rh_pct": 8.5},
+    }
+
+    y_te = te_a4t[target_col].to_numpy(dtype=np.float32)
+    out: Dict[str, Any] = {}
+    base_mae: Optional[float] = None
+
+    for tier_name, spec in noise_tiers.items():
+        te_pert = te_a4t.copy()
+        if spec:
+            rng = np.random.default_rng(seed + abs(hash(tier_name)) % 10000)
+            n = len(te_pert)
+            if "temp_2m_c" in te_pert.columns:
+                te_pert["temp_2m_c"] = pd.to_numeric(te_pert["temp_2m_c"], errors="coerce") + rng.normal(0.0, spec["temp_c"], n)
+            if "dewpoint_2m_c" in te_pert.columns:
+                te_pert["dewpoint_2m_c"] = pd.to_numeric(te_pert["dewpoint_2m_c"], errors="coerce") + rng.normal(0.0, spec["dew_c"], n)
+            if "wind_u10" in te_pert.columns and "wind_v10" in te_pert.columns:
+                u = pd.to_numeric(te_pert["wind_u10"], errors="coerce").to_numpy(dtype=np.float64) + rng.normal(0.0, spec["wind_ms"], n)
+                v = pd.to_numeric(te_pert["wind_v10"], errors="coerce").to_numpy(dtype=np.float64) + rng.normal(0.0, spec["wind_ms"], n)
+                te_pert["wind_u10"] = u.astype(np.float32)
+                te_pert["wind_v10"] = v.astype(np.float32)
+                if "wind_speed_10m" in te_pert.columns:
+                    te_pert["wind_speed_10m"] = np.sqrt(u ** 2 + v ** 2).astype(np.float32)
+            if "blh_m" in te_pert.columns:
+                blh = pd.to_numeric(te_pert["blh_m"], errors="coerce").to_numpy(dtype=np.float64)
+                te_pert["blh_m"] = np.clip(blh * (1.0 + rng.normal(0.0, spec["blh_rel"], n)), 20.0, None).astype(np.float32)
+            for pc in ("p_north", "p_south", "p_east", "p_west", "pressure_mean_surround"):
+                if pc in te_pert.columns:
+                    te_pert[pc] = pd.to_numeric(te_pert[pc], errors="coerce") + rng.normal(0.0, spec["pres_hpa"], n)
+            if "humidity_mean_surround" in te_pert.columns:
+                te_pert["humidity_mean_surround"] = np.clip(
+                    pd.to_numeric(te_pert["humidity_mean_surround"], errors="coerce") + rng.normal(0.0, spec["rh_pct"], n),
+                    0.0, 100.0,
+                )
+            te_pert = attach_ecmwf_derived_features(te_pert)
+
+        oot_tl, oot_graph, oot_orig_pos = _build_st_oot_pack(
+            train_df_24h=tr_a4t, test_df_24h=te_pert,
+            dynamic_cols=dyn_cols, static_cols=stat_cols, target_col=target_col,
+            seq_len=17, cadence_hours=3.0, k_neighbors=6, max_dist_km=250.0,
+            nbr_lag_hours=DEFAULT_NBR_LAG_HOURS,
+        )
+        tl_idx = oot_tl.map_orig_positions_to_timeline(oot_orig_pos)
+        pred_sum = np.zeros(len(te_a4t), dtype=np.float64)
+
+        for ck_p in fold_ckpts:
+            ck = _safe_torch_load(ck_p)
+            loss_name = ck.get("loss_name", "pinball")
+            quantiles = tuple(ck.get("quantiles", DEFAULT_QUANTILES))
+            dyn_scaler = FoldFeatureScaler.from_state_dict(ck["scalers"]["dyn_scaler"])
+            st_sc = ck["scalers"].get("stat_scaler")
+            stat_scaler = FoldFeatureScaler.from_state_dict(st_sc) if st_sc else None
+            oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_tl, dyn_scaler, stat_scaler)
+            ds = SpatioTemporalSatDataset(
+                dyn_scaled=oot_dyn_s, stat_scaled=oot_stat_s,
+                lookback_indices=oot_tl.lookback_indices, lookback_mask=oot_tl.lookback_mask,
+                targets=oot_tl.targets, graph_index=oot_graph,
+                sample_timeline_indices=tl_idx, training=False,
+            )
+            loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=0)
+            model = SpatioTemporalSatGNN(**ck["model_kwargs"]).to(device)
+            model.load_state_dict(ck["model_state_dict"])
+            model.eval()
+            preds_f = []
+            with torch.no_grad():
+                for batch in loader:
+                    xd, xs, xm, xn, nm, ef, _ = batch
+                    with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
+                        raw = model(xd.to(device), xs.to(device), xm.to(device), xn.to(device), nm.to(device), ef.to(device))
+                    pt, _ = extract_point_and_aux_predictions(raw.float(), loss_name=loss_name, quantiles=quantiles)
+                    preds_f.append(pt.cpu().numpy())
+            pred_sum += np.concatenate(preds_f, axis=0)
+            del model, ck, oot_dyn_s, oot_stat_s, ds, loader
+            gc.collect()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+
+        m = _basic_metrics(y_te, (pred_sum / len(fold_ckpts)).astype(np.float32))
+        if base_mae is None:
+            base_mae = m["mae"]
+        m["delta_mae_vs_clean"] = round(m["mae"] - base_mae, 4)
+        m["rel_mae_increase_pct"] = round((m["mae"] - base_mae) / max(base_mae, 1e-6) * 100.0, 2)
+        m["noise_spec"] = spec
+        out[tier_name] = m
+        logger.info("  [ECMWF Noise|%s] MAE=%.4f (%+.4f, %+.2f%%) | R2=%.4f", tier_name, m["mae"], m["delta_mae_vs_clean"], m["rel_mae_increase_pct"], m["r2"])
+
+    return out
+
+
+# ==============================================================================
 # MARKDOWN REPORT GENERATOR
 # ==============================================================================
 
@@ -1221,6 +1402,9 @@ def _write_markdown_report(payload: Dict[str, Any], md_path: Path) -> None:
             if "quantile_calibration" in d:
                 qc = d["quantile_calibration"]
                 lines.append(f"- **Quantile Calibration (80% PI)**: Coverage=`{qc.get('pi80_empirical_coverage_pct')}%`, Mean Width=`{qc.get('pi80_mean_width')}`, Pinball=`{qc.get('mean_pinball_loss')}`")
+                if "split_conformal_cqr_80" in qc:
+                    cqr = qc["split_conformal_cqr_80"]
+                    lines.append(f"- **Split-Conformal CQR (OOF q_hat={cqr['oof_q_hat']})**: Coverage `{cqr['oot_coverage_before_pct']}%` -> **`{cqr['oot_coverage_after_pct']}%`** | Width `{cqr['oot_mean_width_before']}` -> `{cqr['oot_mean_width_after']}`")
                 lines.append(f"- **Upper-Quantile Alert Sweep (>=37.5)**: `{qc.get('upper_quantile_alert_sweep_ge_37_5')}`")
             if "south_posthoc_calibration" in d:
                 sc = d["south_posthoc_calibration"]
@@ -1257,6 +1441,19 @@ def _write_markdown_report(payload: Dict[str, Any], md_path: Path) -> None:
             lines.append(f"- `{mk}`: All={mv['all']} | Day={mv['day']} | Night={mv['night']}")
         lines.append("")
 
+    # Part 6
+    p6 = payload.get("part6_ecmwf_forecast_noise", {})
+    if p6 and "clean_archive" in p6:
+        lines += [
+            "## 6. ECMWF Operational Forecast-Noise Sensitivity Stress Test (`ST-SatGNN` Single 24h)",
+            "",
+            "| Perturbation Tier | OOT MAE | ΔMAE vs Archive | Rel. Δ (%) | OOT R² | AQI (%) |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: |",
+        ]
+        for tk, tv in p6.items():
+            lines.append(f"| `{tk}` | {tv['mae']} | {tv['delta_mae_vs_clean']:+.4f} | {tv['rel_mae_increase_pct']:+.2f}% | {tv['r2']} | {tv['aqi_acc_pct']}% |")
+        lines.append("")
+
     md_path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -1280,6 +1477,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--max-gnn-samples", type=int, default=0, help="0 = all OOT rows; >0 subsamples for fast CPU test.")
     p.add_argument("--skip-gnn-counterfactual", action="store_true")
     p.add_argument("--skip-external", action="store_true")
+    p.add_argument("--skip-ecmwf-noise", action="store_true")
+    p.add_argument("--only-quick-wins", action="store_true", help="Run only Part 3 (with CQR) + Part 6 (ECMWF forecast-noise stress test) in ~20s.")
     return p.parse_args()
 
 
@@ -1323,27 +1522,34 @@ def main() -> None:
         },
     }
 
-    payload["part1_dataset_audit"] = run_part1_dataset_audit(df_all, target_col, args.split_date, args.feature_set)
-    payload["part2_spatiotemporal_holdout"] = run_part2_spatiotemporal_holdout(
-        tr_a4t, te_a4t, models_root, args.feature_set, args.pollutant, target_col, cv=args.cv
-    )
+    if not args.only_quick_wins:
+        payload["part1_dataset_audit"] = run_part1_dataset_audit(df_all, target_col, args.split_date, args.feature_set)
+        payload["part2_spatiotemporal_holdout"] = run_part2_spatiotemporal_holdout(
+            tr_a4t, te_a4t, models_root, args.feature_set, args.pollutant, target_col, cv=args.cv
+        )
     payload["part3_aqi_extremes_quantiles"] = run_part3_aqi_extremes_quantiles(
         tr_a4t, te_a4t, models_root, args.feature_set, args.pollutant, target_col
     )
-    if not args.skip_gnn_counterfactual:
+    if not args.only_quick_wins and not args.skip_gnn_counterfactual:
         payload["part4_st_sat_gnn_upwind_audit"] = run_part4_st_sat_gnn_upwind_audit(
             tr_a4t, te_a4t, models_root, args.feature_set, args.pollutant, target_col,
             device_str=args.device, batch_size=args.batch_size, max_samples=args.max_gnn_samples,
         )
-    if not args.skip_external:
+    if not args.only_quick_wins and not args.skip_external:
         payload["part5_external_airgradient"] = run_part5_external_airgradient(
             df_all, tr_a4t, models_root, args.feature_set, args.pollutant, target_col,
             split_date=args.split_date, device_str=args.device, batch_size=args.batch_size,
         )
+    if not args.skip_ecmwf_noise:
+        payload["part6_ecmwf_forecast_noise"] = run_part6_ecmwf_forecast_noise_stress_test(
+            tr_a4t, te_a4t, models_root, args.feature_set, args.pollutant, target_col,
+            device_str=args.device, batch_size=args.batch_size,
+        )
 
     payload["elapsed_seconds"] = round(time.time() - t0, 1)
-    json_path = out_dir / f"paper_revision_diagnostics_{args.feature_set}_{args.pollutant}.json"
-    md_path = out_dir / f"paper_revision_diagnostics_{args.feature_set}_{args.pollutant}.md"
+    suffix = "_quickwins" if args.only_quick_wins else ""
+    json_path = out_dir / f"paper_revision_diagnostics_{args.feature_set}_{args.pollutant}{suffix}.json"
+    md_path = out_dir / f"paper_revision_diagnostics_{args.feature_set}_{args.pollutant}{suffix}.md"
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     _write_markdown_report(payload, md_path)
     logger.info("Done in %.1fs -> %s & %s", payload["elapsed_seconds"], json_path, md_path)

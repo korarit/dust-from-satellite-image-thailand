@@ -64,7 +64,7 @@
 % Header & Footer
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{SoftGray}All-Hour $\mathrm{PM}_{2.5}$ Estimation Without Visible AOD: 48-Hour Causal Thermal-IR DL \& Upwind Graph Modeling}
+\fancyhead[L]{\footnotesize\sffamily\color{SoftGray}All-Hour $\mathrm{PM}_{2.5}$ Estimation Without Visible AOD: Thermal-IR DL \& Spatial Satellite Graph Modeling}
 \fancyhead[R]{\footnotesize\sffamily\color{SoftGray}Preprint Manuscript}
 \fancyfoot[C]{\footnotesize\sffamily\color{SoftGray}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -86,7 +86,7 @@
 
 \begin{center}
 {\LARGE\bfseries\sffamily\color{NavyBlue}
-All-Hour Surface $\mathbf{PM_{2.5}}$ Estimation Without Visible AOD: 48-Hour Causal Thermal-IR Deep Learning and Upwind Graph Modeling with ECMWF Atmospheric Physics}\\[10pt]
+All-Hour Surface $\mathbf{PM_{2.5}}$ Estimation Without Visible AOD: 48-Hour Causal Thermal-IR Deep Learning and Spatial Satellite Graph Modeling with ECMWF Atmospheric Physics}\\[10pt]
 {\normalsize\sffamily Korarit Saengthong\footnote{Independent Researcher. Email: \href{mailto:korarit.sthg@gmail.com}{\texttt{korarit.sthg@gmail.com}}. Repository and reproducible benchmark artifacts: \texttt{dust-nowcast-thailand}.}}\\[4pt]
 {\small\color{SoftGray} Independent Researcher, Thailand}\\
 {\small\color{SoftGray} Preprint Draft --- December 2026}
@@ -98,7 +98,7 @@ All-Hour Surface $\mathbf{PM_{2.5}}$ Estimation Without Visible AOD: 48-Hour Cau
 \vspace{3pt}
 {\small\bfseries\sffamily\color{NavyBlue}Abstract}\\[3pt]
 {\small
-Satellite-based estimation of surface fine particulate matter ($\pmtwofive$) across Southeast Asia has long relied on visible and near-infrared Aerosol Optical Depth (AOD) retrievals, which suffer from fundamental nighttime blindness and severe degradation under cloud cover and dense biomass-burning smoke. To enable continuous 24/7 instantaneous ($t=0\text{h}$) surface $\pmtwofive$ estimation (nowcasting) without ground-station target autoregression, this study presents a strictly causal, multi-modal spatio-temporal framework coupling five core thermal infrared (IR) channels from geostationary Himawari-8/9 AHI (Bands B07, B10, B11, B13, and B15 at 3-hour cadence), multi-scale Copernicus DEM 30\,m topography, and unified 9\,km ECMWF IFS archived atmospheric fields. We systematically benchmark ten modeling pipelines---comprising nine deep-learning pipelines across seven distinct neural architectures (TabM, iTransformer, TFT-Lite, Physics-Gated Temporal IR-Net under Tweedie, Pinball, and Hybrid losses, VSN-TCN-Patch, Cloud-Gated Selective-SSM/GRU+VSN, and an edge-conditioned spatial satellite graph neural network, ST-SatGNN) alongside a 48-hour causal lag-enriched gradient boosted tree pipeline (Lag-GBDT, 479 features)---combined via out-of-fold non-negative meta-stacking and diurnal day/night routing. Evaluated under a strict zero-target-leakage protocol (3-fold station-grouped cross-validation for unseen-station spatial generalization on $n_{\mathrm{train}} = 767{,}581$ rows across 236 Air4Thai stations, and a held-out 2026 out-of-time test set of $n_{\mathrm{OOT}} = 157{,}462$ observations across 202 nationwide stations, with zero target lags and solar/time variables restricted to metadata), our extended \texttt{full\_ecmwf} Hybrid DL + Lag-GBDT NNLS meta-stack achieves an OOT MAE of \textbf{5.733\,$\mu\mathrm{g/m}^3$}, RMSE of \textbf{9.959\,$\mu\mathrm{g/m}^3$}, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$, and 5-tier Thailand AQI accuracy of \textbf{62.59\%}, with near-parity between daytime (MAE $5.672$) and nighttime (MAE $5.799$) performance. Compared against the 34-feature \texttt{pure\_satellite} suite (MAE $6.187$, $\Rsq = 0.6743$, zero NWP dependency) and the 45-feature pressure/humidity \texttt{full} suite (MAE $6.340$, $\Rsq = 0.6801$), unlocking full ECMWF thermodynamics, 10\,m winds, precipitation, and boundary layer height reduces error by $-0.454$ to $-0.607\,\mu\mathrm{g/m}^3$ across every architecture. Mechanistic attribution across all 27 deep-learning runs (9 DL pipelines $\times$ 3 regimes: GradientSHAP, group/feature PFI, intrinsic attention, and causal ablations) provides empirical evidence consistent with three physical patterns: (i) supplying explicit ECMWF thermal, wind, and boundary-layer fields reduces reliance on indirect IR spatial texture and brightness temperatures by $>50\%$; (ii) removing 48-hour causal history degrades isolated-station MAE by $+18.7\%$ to $+36.1\%$, whereas ST-SatGNN buffers this loss by drawing $22.7\%$--$31.7\%$ attribution from surrounding satellite neighbors; and (iii) diurnal attention separates cleanly into daytime $0\text{h}/{-}18\text{h}/{-}24\text{h}$ cycles versus nighttime ${-}6\text{h}/{-}12\text{h}/{-}30\text{h}$ pre-inversion buildup.}
+Satellite-based estimation of surface fine particulate matter ($\pmtwofive$) across Southeast Asia has long relied on visible and near-infrared Aerosol Optical Depth (AOD) retrievals, which suffer from fundamental nighttime blindness and severe degradation under cloud cover and dense biomass-burning smoke. To enable continuous 24/7 instantaneous ($t=0\text{h}$) surface $\pmtwofive$ estimation (nowcasting) without ground-station target autoregression, this study presents a strictly causal, multi-modal spatio-temporal framework coupling five core thermal infrared (IR) channels from geostationary Himawari-8/9 AHI (Bands B07, B10, B11, B13, and B15 at 3-hour cadence), multi-scale Copernicus DEM 30\,m topography, and unified 9\,km ECMWF IFS archived atmospheric fields. We systematically benchmark ten modeling pipelines---comprising nine deep-learning pipelines across seven distinct neural architectures (TabM, iTransformer, TFT-Lite, Physics-Gated Temporal IR-Net under Tweedie, Pinball, and Hybrid losses, VSN-TCN-Patch, Cloud-Gated Selective-SSM/GRU+VSN, and an edge-conditioned spatial satellite graph neural network, ST-SatGNN) alongside a 48-hour causal lag-enriched gradient boosted tree pipeline (Lag-GBDT, 479 features)---combined via out-of-fold non-negative meta-stacking and diurnal day/night routing. Evaluated under a strict zero-target-leakage protocol across May 2021--December 2025 ($n_{\mathrm{train}} = 767{,}581$ rows across 236 Air4Thai stations, 3-fold station-grouped CV) and a held-out January--September 2026 out-of-time test set ($n_{\mathrm{OOT}} = 157{,}462$ observations across 202 stations, zero target lags, metadata-only solar/clock isolation), our \texttt{full\_ecmwf} Hybrid DL + Lag-GBDT NNLS meta-stack achieves an OOT MAE of \textbf{5.733\,$\mu\mathrm{g/m}^3$}, RMSE of \textbf{9.959\,$\mu\mathrm{g/m}^3$}, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$, and 5-tier Thailand AQI accuracy of \textbf{62.59\%}, with near-parity between daytime (MAE $5.672$) and nighttime (MAE $5.799$). Compared against 34-feature \texttt{pure\_satellite} (MAE $6.187$, $\Rsq = 0.6743$, zero NWP dependency) and 45-feature \texttt{full} (MAE $6.340$, $\Rsq = 0.6801$), unlocking full ECMWF thermodynamics, 10\,m winds, precipitation, and boundary layer height reduces MAE by $-0.454$ to $-0.607\,\mu\mathrm{g/m}^3$ across every architecture. Under fold-matched \emph{strict spatio-temporal holdout} (simultaneously unseen station $\times$ unseen year 2026) and zero-shot external validation on 227 independent AirGradient stations ($N = 178{,}044$), \texttt{ST-SatGNN} leads all individual models (strict spatio-temporal MAE \textbf{6.793}, $\Rsq = \mathbf{0.6349}$, $r = \mathbf{0.7988}$; external AirGradient $r = \mathbf{0.7720}$, $\Rsq = \mathbf{0.5480}$). Mechanistic attribution, counterfactual graph perturbations, and causal ablations across all 27 DL runs provide empirical evidence consistent with (i) ECMWF thermal/wind/BLH physics reducing indirect IR texture reliance by $>50\%$; (ii) 48-hour causal history preventing $+18.7\%$--$36.1\%$ error spikes; and (iii) \texttt{ST-SatGNN} capturing directionally sensitive mesoscale spatial coherence ($+0.72$--$1.91\,\mu\mathrm{g/m}^3$ degradation under random neighbors and $+0.026$--$0.033\,\mu\mathrm{g/m}^3$ under azimuth flip, with broadly distributed upwind/downwind attention).}
 \vspace{4pt}\\
 {\footnotesize\bfseries\sffamily\color{NavyBlue}Keywords:} {\footnotesize $\pmtwofive$ nowcasting; Himawari-8/9 thermal infrared; spatio-temporal graph neural networks; ECMWF IFS; explainable AI; diurnal boundary layer; Thailand.}
 \vspace{3pt}
@@ -126,7 +126,7 @@ Thermal infrared (TIR) radiances measured continuously by geostationary satellit
 In this study, we design, benchmark, and mechanistically audit an all-hour ($t=0\text{h}$ instantaneous) surface $\pmtwofive$ estimation (nowcasting) framework for Thailand that operates without visible AOD and strictly prohibits observed $\pmtwofive$ target lags. Rather than multi-hour ahead forecasting, our objective is real-time spatial-temporal surface estimation at timestamp $t$ conditioned strictly on causal 48-hour historical satellite and meteorological trajectories. Building on a station-centric zero-disk streaming architecture across five core Himawari-8/9 IR bands, Copernicus 30\,m DEM topography, and unified 9\,km ECMWF IFS archived meteorological fields, we make four primary contributions:
 \begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
     \item \textbf{Zero-Target-Leakage 24/7 Multi-Modal Framework}: We formulate a three-tier feature progression---\texttt{pure\_satellite} (34 features, strictly NWP-free and maritime/offshore capable), \texttt{full} (45 features adding 4-directional pressure and surrounding humidity), and \texttt{full\_ecmwf} (55 features unlocking ECMWF 2\,m temperature/dewpoint, 10\,m wind vectors, precipitation, cloud cover, boundary layer height, and deterministic inversion indices)---enforcing 3-fold station-grouped cross-validation ($n_{\mathrm{train}} = 767{,}581$, 236 stations) for unseen-station spatial generalization, strict Out-of-Time (OOT) 2026 evaluation ($n_{\mathrm{OOT}} = 157{,}462$, 202 stations), zero target history, and metadata-only solar/time isolation.
-    \item \textbf{Upwind-Aware Spatial Satellite GNN and Multi-Family Benchmark}: We place particular emphasis on our edge-conditioned spatial satellite graph network (\texttt{ST-SatGNN}), which aggregates multi-lag neighbor IR and meteorological dynamics without neighbor $\pmtwofive$ targets, benchmarked systematically across ten pipelines (nine DL pipelines spanning seven neural architectures plus two loss variants of \texttt{Temporal IR-Net}, and 48-hour causal \texttt{Lag-GBDT} with 479 features). An OOF-fitted Hybrid DL + Lag-GBDT NNLS stack with Day/Night routing lowers nationwide OOT MAE to \textbf{5.733\,$\mu\mathrm{g/m}^3$} ($\Rsq = 0.7141$, $r = 0.8507$) with near-identical daytime ($5.672$) and nighttime ($5.799$) accuracy.
+    \item \textbf{Edge-Conditioned Spatial Satellite GNN and Multi-Family Benchmark}: We place particular emphasis on our edge-conditioned spatial satellite graph network (\texttt{ST-SatGNN}), which aggregates multi-lag neighbor IR and meteorological dynamics without neighbor $\pmtwofive$ targets, benchmarked systematically across ten pipelines (nine DL pipelines spanning seven neural architectures plus two loss variants of \texttt{Temporal IR-Net}, and 48-hour causal \texttt{Lag-GBDT} with 479 features). An OOF-fitted Hybrid DL + Lag-GBDT NNLS stack with Day/Night routing lowers nationwide OOT MAE to \textbf{5.733\,$\mu\mathrm{g/m}^3$} ($\Rsq = 0.7141$, $r = 0.8507$) with near-identical daytime ($5.672$) and nighttime ($5.799$) accuracy, while \texttt{ST-SatGNN} ranks first across strict spatio-temporal holdout (MAE $6.793$, $\Rsq = 0.6349$) and zero-shot external validation on 227 independent AirGradient stations ($r = 0.7720$).
     \item \textbf{Quantified Regional Generalization and Honest Trade-off Diagnosis}: Across Thailand's five climatic regions, \texttt{full\_ecmwf} substantially reduces error and positive bias across Central, East, Northeast, and North Thailand (e.g., Central MAE dropping from $5.996$ to $5.263$ on \texttt{ST-SatGNN} and to $4.987$ on \texttt{Lag-GBDT}), while exposing two critical operational trade-offs: a modest reduction in high-risk recall when positive bias is corrected, and structural negative $\Rsq$ in low-variance Southern Thailand.
     \item \textbf{Mechanistic Attribution and Causal Ablation}: Across all 27 evaluated deep-learning runs (9 DL pipelines $\times$ 3 regimes), we combine Expected Gradients (GradientSHAP), exact group/feature Permutation Feature Importance (PFI), intrinsic Variable Selection Network (VSN) and temporal attention weights, 48-hour horizon ablation, and spatial neighbor ablation. These audits provide empirical evidence consistent with physical feature substitution (ECMWF physics halves indirect IR texture dependence), quantify the $+18.7\%$--$36.1\%$ penalty of dropping 48-hour history, reveal distinct diurnal attention signatures, and measure $22.7\%$--$31.7\%$ spatial neighbor attribution in \texttt{ST-SatGNN}.
 \end{enumerate}
@@ -155,7 +155,7 @@ Polar VIS/NIR AOD (MODIS/VIIRS) & None & Low (masked) & Often & Rare (random CV)
 Geostationary AOD (Himawari L2) & None & Low--Moderate & Often & Occasional & Hourly daytime dynamics, still blind after sunset and under thick smoke. \\
 AOD + Imputation / Reanalysis & Synthetic & Moderate & Variable & Occasional & Gap-filled AOD introduces imputation drift during persistent overcast spells. \\
 Spatio-Temporal Target-Lag GNN & 24/7 & High & \textbf{No} & Mixed & High accuracy near monitors, but cannot generalize to unmonitored grids. \\
-\textbf{Ours (5-Band TIR + 48h + ECMWF)} & \textbf{Native 24/7} & \textbf{Cloud-gated} & \textbf{Strict Yes} & \textbf{Strict 2026 OOT} & True 24/7 physical radiances + upwind IR graph + gridded meteorology; works at unmonitored sites (and offshore via \texttt{pure\_satellite}). \\
+\textbf{Ours (5-Band TIR + 48h + ECMWF)} & \textbf{Native 24/7} & \textbf{Cloud-gated} & \textbf{Strict Yes} & \textbf{Strict 2026 OOT} & True 24/7 physical radiances + spatial IR graph + gridded meteorology; works at unmonitored sites (and offshore via \texttt{pure\_satellite}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -176,30 +176,33 @@ Post-hoc attribution methods such as Expected Gradients (GradientSHAP) \cite{eri
 \label{sec:data}
 
 \subsection{Study Domain and Ground-Truth Monitoring Network}
-Our study spans the entire terrestrial domain of Thailand ($5.6^\circ$N--$20.5^\circ$N, $97.3^\circ$E--$105.7^\circ$E), projected onto UTM Zone 47N (EPSG:32647) with a 2\,km operational master grid ($276{,}317$ grid cells). Ground-truth hourly $\pmtwofive$ observations are compiled from Thailand's Pollution Control Department (Air4Thai) via OpenAQ, strictly isolated by provider (\texttt{Air4Thai}) to avoid cross-network sensor calibration artifacts (e.g., low-cost optical counters vs.\ regulatory beta-attenuation monitors).
+Our study spans the entire terrestrial domain of Thailand ($5.6^\circ$N--$20.5^\circ$N, $97.3^\circ$E--$105.7^\circ$E), projected onto UTM Zone 47N (EPSG:32647) with a 2\,km operational master grid ($276{,}317$ grid cells). Ground-truth hourly $\pmtwofive$ observations are compiled from Thailand's Pollution Control Department (Air4Thai) via OpenAQ, strictly isolated by provider (\texttt{Air4Thai}) to avoid cross-network sensor calibration artifacts (e.g., low-cost optical counters vs.\ regulatory beta-attenuation monitors). Crucially, both hourly Air4Thai targets and hourly ECMWF IFS meteorological fields are synchronized strictly onto the native 3-hour UTC Himawari-8/9 scan grid (\texttt{00, 03, 06, 09, 12, 15, 18, 21 UTC}, 8 timestamps/day) with zero temporal interpolation of satellite radiances; accordingly, all $767{,}581$ training rows and $157{,}462$ OOT rows represent exact 3-hour satellite-aligned observations.
 
-To evaluate true operational generalization to an unseen future pollution season, we enforce a strict chronological split at \texttt{2026-01-01 00:00 UTC}. All model training, hyperparameter validation, feature scaling, and meta-stack weight estimation occur exclusively on the historical multi-year expansion period ($n_{\mathrm{train}} = 767{,}581$ rows across \textbf{236 unique stations}, comprising $410{,}327$ daytime and $357{,}254$ nighttime observations; compared against an earlier 2024--2025 baseline subset of $n_{\mathrm{train}} = 311{,}372$ rows across 183 stations). All reported primary metrics are evaluated strictly Out-of-Time (OOT) on 2026 ($n_{\mathrm{OOT}} = 157{,}462$ rows across \textbf{202 unique stations}: $81{,}494$ daytime and $75{,}968$ nighttime observations, nationwide weighted mean $\pmtwofive = 22.86\,\mu\mathrm{g/m}^3$). Stations are stratified into five established geographic-climatic regions: \textit{Central \& West} (119 stations, $N=98{,}442$, obs.\ mean $21.94\,\mu\mathrm{g/m}^3$), \textit{North} (30 stations, $N=18{,}987$, obs.\ mean $34.06\,\mu\mathrm{g/m}^3$), \textit{Northeast} (20 stations, $N=18{,}644$, obs.\ mean $23.08\,\mu\mathrm{g/m}^3$), \textit{East} (18 stations, $N=13{,}298$, obs.\ mean $19.59\,\mu\mathrm{g/m}^3$), and \textit{South} (15 stations, $N=8{,}091$, obs.\ mean $12.50\,\mu\mathrm{g/m}^3$). Exact calendar end-dates, per-year row totals (2020--2026), and empirical cloud-occlusion/imputation rates can be populated directly into Table~\ref{tab:dataset_summary} from the Phase-5 dataset audit log stored with the unified Parquet archive.
+To evaluate true operational generalization to an unseen future pollution season, we enforce a strict chronological split at \texttt{2026-01-01 00:00 UTC}. All model training, hyperparameter validation, feature scaling, and meta-stack weight estimation occur exclusively on the audited multi-year training period spanning \texttt{2021-04-29 18:00 UTC} to \texttt{2025-12-31 18:00 UTC} ($n_{\mathrm{train}} = 767{,}581$ rows across \textbf{236 unique stations}: $410{,}327$ daytime and $357{,}254$ nighttime observations; mean $\pmtwofive = 24.89 \pm 17.35\,\mu\mathrm{g/m}^3$, median $20.8$, IQR $18.6$, P95 $54.6$; compared against an earlier 2024--2025 baseline subset of $311{,}372$ rows across 183 stations). All primary Air4Thai metrics are evaluated strictly Out-of-Time (OOT) across the nine-month 2026 period from \texttt{2026-01-01 00:00 UTC} to \texttt{2026-09-30 12:00 UTC}---covering the full dry burning season and southwest monsoon ($n_{\mathrm{OOT}} = 157{,}462$ rows across \textbf{202 unique stations}: $81{,}494$ daytime and $75{,}968$ nighttime, mean $22.86 \pm 18.63\,\mu\mathrm{g/m}^3$, median $18.3$, IQR $17.0$, P95 $50.9$). Of the 202 OOT stations, 182 overlap with the historical training network, \textbf{20 are brand-new OOT-only stations} never observed prior to 2026 ($4{,}636$ rows), and 54 historical stations retired prior to 2026. Across all $925{,}043$ Air4Thai rows, 100\% derive meteorological fields from unified \texttt{openmeteo\_ecmwf\_ifs}, empirical deep-cloud occlusion (\texttt{cloud\_occluded\_flag}, $T_{b,13} < 220$\,K) averages $4.53\%$ in training and $4.47\%$ in OOT 2026, and fallback imputation (\texttt{imputed\_flag}) is $0.0\%$. Per-year Air4Thai totals are 2021 ($119{,}775$, 152 stns, mean $19.63$), 2022 ($153{,}413$, 188 stns, $27.07$), 2023 ($183{,}021$, 200 stns, $25.26$), 2024 ($161{,}561$, 172 stns, $26.05$), 2025 ($149{,}811$, 179 stns, $25.15$), and 2026 ($157{,}462$, 202 stns, $22.86$). For independent cross-network validation (Section~\ref{sec:st_ext}), we additionally retain the 2026 OOT \texttt{AirGradient} low-cost sensor cohort ($N = 178{,}044$ rows across \textbf{227 independent stations}, mean $26.68\,\mu\mathrm{g/m}^3$, median $18.0$), strictly excluded from Air4Thai training. Table~\ref{tab:dataset_summary} summarizes the complete audited splits and five-region stratification.
 
 \begin{table}[!htbp]
 \centering
-\caption{Dataset partitioning and regional distribution of the Air4Thai $\pmtwofive$ evaluation benchmark (split cutoff: \texttt{2026-01-01 00:00 UTC}).}
+\caption{Complete audited dataset partitioning, distributional statistics, cloud rates, and regional stratification (\texttt{2026-01-01 00:00 UTC} chronological cutoff; 100\% unified \texttt{openmeteo\_ecmwf\_ifs}, $0.0\%$ fallback imputation).}
 \label{tab:dataset_summary}
 \scriptsize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{l r r r r r X}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\textwidth}{l r r r r r r X}
 \toprule
-\textbf{Partition / Region} & \textbf{Stations} & \textbf{Total $N$} & \textbf{Day $N$} & \textbf{Night $N$} & \textbf{Obs.\ Mean ($\mu\mathrm{g/m}^3$)} & \textbf{Role / Regime Notes} \\
+\textbf{Partition / Region} & \textbf{Stns} & \textbf{Total $N$} & \textbf{Day / Night} & \textbf{Mean $\pm$ SD} & \textbf{Med (P95)} & \textbf{$\ge$37.5 / Cld} & \textbf{Date Range (UTC) / Regime Notes} \\
 \midrule
-Train (2024--2025 Subset, Ref.) & 183 & 311,372 & 170,863 & 140,509 & [Audit Log] & Early baseline (\texttt{2026-12-1} benchmark) \\
-\textbf{Train (Expanded Multi-Year)} & \textbf{236} & \textbf{767,581} & \textbf{410,327} & \textbf{357,254} & [Audit Log] & \textbf{Primary training set (3-fold GroupKFold)} \\
+Train (2024--2025 Ref.) & 183 & 311,372 & 170,863 / 140,509 & 25.62$^\ast$ & --- & --- & Earlier 2-year baseline subset \\
+\textbf{Train (Air4Thai Multi-Yr)} & \textbf{236} & \textbf{767,581} & \textbf{410,327 / 357,254} & \textbf{24.89 $\pm$ 17.35} & \textbf{20.8 (54.6)} & \textbf{17.1\% / 4.5\%} & \textbf{2021-04-29 to 2025-12-31 (3-fold GroupKFold)} \\
 \midrule
-\textbf{Strict OOT 2026 (All Thailand)} & \textbf{202} & \textbf{157,462} & \textbf{81,494} & \textbf{75,968} & \textbf{22.86} & \textbf{Unseen future test set ($\ge$ 2026-01-01)} \\
-\quad Central \& West (\texttt{central}) & 119 & 98,442 & 50,190 & 48,252 & 21.94 & Urban-industrial basin + agricultural plains \\
-\quad North (\texttt{north}) & 30 & 18,987 & 10,170 & 8,817 & 34.06 & Mountain valleys; severe dry-season biomass peaks \\
-\quad Northeast (\texttt{northeast}) & 20 & 18,644 & 9,411 & 9,233 & 23.08 & Khorat Plateau; transboundary \& crop burning \\
-\quad East (\texttt{east}) & 18 & 13,298 & 6,756 & 6,542 & 19.59 & Industrial-coastal corridor; sea-breeze mixing \\
-\quad South (\texttt{south}) & 15 & 8,091 & 4,967 & 3,124 & 12.50 & Maritime peninsula; low mean \& narrow variance \\
+\textbf{Strict OOT 2026 (Air4Thai)} & \textbf{202} & \textbf{157,462} & \textbf{81,494 / 75,968} & \textbf{22.86 $\pm$ 18.63} & \textbf{18.3 (50.9)} & \textbf{12.3\% / 4.5\%} & \textbf{2026-01-01 to 2026-09-30 (182 shared + 20 new)} \\
+\quad Central \& West (\texttt{central}) & 119 & 98,442 & 50,190 / 48,252 & 21.94 & --- & --- & Urban-industrial basin + agricultural plains \\
+\quad North (\texttt{north}) & 30 & 18,987 & 10,170 / 8,817 & 34.06 & --- & --- & Mountain valleys; severe biomass peaks ($>150$: 0.27\%) \\
+\quad Northeast (\texttt{northeast}) & 20 & 18,644 & 9,411 / 9,233 & 23.08 & --- & --- & Khorat Plateau; transboundary \& crop burning \\
+\quad East (\texttt{east}) & 18 & 13,298 & 6,756 / 6,542 & 19.59 & --- & --- & Industrial-coastal corridor; sea-breeze mixing \\
+\quad South (\texttt{south}) & 15 & 8,091 & 4,967 / 3,124 & 12.50 & --- & --- & Maritime peninsula; low mean \& narrow variance \\
+\midrule
+\textbf{External OOT (AirGradient)} & \textbf{227} & \textbf{178,044} & \textbf{89,066 / 88,978} & \textbf{26.68} & \textbf{18.0} & --- & \textbf{Independent low-cost network (zero-shot 2026)} \\
 \bottomrule
+\multicolumn{8}{l}{\scriptsize $^\ast$Weighted mean of audited 2024 ($26.05$, $N=161{,}561$) and 2025 ($25.15$, $N=149{,}811$) Air4Thai rows; extreme-event shares in OOT 2026: $>75$: $1.63\%$, $>150$: $0.27\%$.}
 \end{tabularx}
 \end{table}
 
@@ -216,7 +219,7 @@ which compensates for daytime solar reflectance in the $3.9\,\mu\mathrm{m}$ band
 \subsection{Topography and Unified ECMWF IFS Atmospheric Physics}
 Eight static terrain features are derived from Copernicus GLO-30 DEM (30\,m resolution): elevation (\texttt{elevation\_m}), Topographic Position Index (\texttt{tpi\_index}, capturing valley-floor trapping vs.\ ridge exposure), slope (\texttt{slope\_deg}), aspect components (\texttt{aspect\_sin}, \texttt{aspect\_cos}), local elevation roughness (\texttt{elevation\_std}), local relief (\texttt{relief\_m}), and Euclidean distance to the coastline (\texttt{dist\_coast\_km}).
 
-Early project iterations ingested ground-station atmospheric pressure and relative humidity from Thailand's Hydro-Informatics Institute (HII), which lacked consistent 2020--2023 historical records and suffered from sparse nationwide coverage. To eliminate cross-year meteorological distribution shifts and sparse interpolation artifacts, our unified historical pipeline replaces HII telemetry with gap-free hourly \textbf{ECMWF IFS (9\,km)} fields via Open-Meteo across all years. Using a 4-quadrant inverse-distance weighting (IDW, $p=1.0$, max search radius 150\,km, strict 2\,km self-exclusion radius) directional weather engine, we compute 8 directional pressure features ($p_{\mathrm{north}}, p_{\mathrm{south}}, p_{\mathrm{east}}, p_{\mathrm{west}}$, mean surrounding pressure, $\Delta P_{\mathrm{NS}}$, $\Delta P_{\mathrm{EW}}$, and pressure gradient magnitude $\|\nabla P\|$) and 3 surrounding humidity features (mean, std, and gradient magnitude). Crucially, the extended \texttt{full\_ecmwf} suite unlocks 8 additional station-local ECMWF dynamical variables---\texttt{temp\_2m\_c}, \texttt{dewpoint\_2m\_c}, \texttt{wind\_speed\_10m}, \texttt{wind\_u10}, \texttt{wind\_v10}, \texttt{precip\_mm}, \texttt{cloud\_cover\_pct}, and boundary layer height (\texttt{blh\_m})---plus two deterministic zero-leakage thermodynamic indices:
+Early project iterations ingested ground-station atmospheric pressure and relative humidity from Thailand's Hydro-Informatics Institute (HII), which lacked consistent 2021--2023 historical records and suffered from sparse nationwide coverage. To eliminate cross-year meteorological distribution shifts and sparse interpolation artifacts, our unified historical pipeline replaces HII telemetry with gap-free hourly \textbf{ECMWF IFS (9\,km)} fields via Open-Meteo across all years. Using a 4-quadrant inverse-distance weighting (IDW, $p=1.0$, max search radius 150\,km, strict 2\,km self-exclusion radius) directional weather engine, we compute 8 directional pressure features ($p_{\mathrm{north}}, p_{\mathrm{south}}, p_{\mathrm{east}}, p_{\mathrm{west}}$, mean surrounding pressure, $\Delta P_{\mathrm{NS}}$, $\Delta P_{\mathrm{EW}}$, and pressure gradient magnitude $\|\nabla P\|$) and 3 surrounding humidity features (mean, std, and gradient magnitude). Crucially, the extended \texttt{full\_ecmwf} suite unlocks 8 additional station-local ECMWF dynamical variables---\texttt{temp\_2m\_c}, \texttt{dewpoint\_2m\_c}, \texttt{wind\_speed\_10m}, \texttt{wind\_u10}, \texttt{wind\_v10}, \texttt{precip\_mm}, \texttt{cloud\_cover\_pct}, and boundary layer height (\texttt{blh\_m})---plus two deterministic zero-leakage thermodynamic indices:
 \begin{align}
 \label{eq:ecmwf_derived}
 \mathrm{dewpoint\_depression} &= \mathrm{clip}\!\left(T_{2\mathrm{m}} - T_{d,2\mathrm{m}},\; -5.0,\; 50.0\right), \\
@@ -258,7 +261,7 @@ Weather: Rain \& Cloud & 2 & Dyn & --- & --- & \checkmark\quad \texttt{precip\_m
 To guard against target leakage and clarify operational data availability, five methodological controls are enforced alongside transparent vintage documentation (Table~\ref{tab:vintage}):
 \begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
     \item \textbf{Zero Target Autoregression}: Observed $\pmtwofive$ never enters either self-station lookback sequences or spatial graph neighbor nodes.
-    \item \textbf{Spatial vs.\ Temporal Generalization}: Within the training split ($<\text{2026-01-01}$), 3-fold \texttt{GroupKFold} partitions strictly by \texttt{station\_code}, so Out-of-Fold (OOF) metrics quantify \emph{unseen-station spatial generalization} (e.g., Hybrid NNLS OOF MAE $= 5.091$, $\Rsq = 0.7744$; \texttt{ST-SatGNN} fold validation MAEs $= 5.356, 5.599, 5.404$). The held-out 2026 OOT ensemble quantifies \emph{temporal generalization} to an unseen future season; fold-matched strict \emph{spatio-temporal generalization} (evaluating each Fold-$k$ checkpoint solely on its held-out unseen stations in 2026) and external zero-shot validation on independent AirGradient stations are implemented in our companion diagnostic suite (\texttt{scripts/\allowbreak paper\_\allowbreak revision\_\allowbreak diagnostics.py}).
+    \item \textbf{Spatial, Temporal, and Strict Spatio-Temporal Generalization}: Within the training split ($<\text{2026-01-01}$), 3-fold \texttt{GroupKFold} partitions strictly by \texttt{station\_code}, so Out-of-Fold (OOF) metrics quantify \emph{unseen-station spatial generalization} (e.g., Hybrid NNLS OOF MAE $= 5.091$, $\Rsq = 0.7744$; \texttt{ST-SatGNN} fold validation MAEs $= 5.356, 5.599, 5.404$). The 3-fold 2026 OOT ensemble quantifies \emph{temporal generalization} across 182 shared plus 20 brand-new stations. To isolate \emph{strict spatio-temporal generalization} (simultaneously unseen station $\times$ unseen year 2026) with zero retraining, we match each OOT 2026 station $s$ solely to the Fold-$k$ checkpoint that held $s$ out during training (using the 3-fold mean for the 20 brand-new 2026 stations), complemented by zero-shot external validation on 227 independent AirGradient stations (Section~\ref{sec:st_ext}).
     \item \textbf{Strict Out-of-Time (OOT) Test Holdout}: All timestamps $\ge \text{2026-01-01 00:00 UTC}$ are strictly sequestered; only causal pre-2026 physical inputs (satellite/weather) up to 48\,h prior to boundary timestamps are bridged to avoid artificial edge-truncation at midnight on January 1.
     \item \textbf{Train-Only Imputation and Scaling}: \texttt{PhysicsFallbackImputer} is fit strictly on pre-2026 rows, while per-fold scaling (\texttt{FoldFeatureScaler}) applies robust median/IQR standardization (clipped to $[-10, 10]$; binary flags untouched) fit strictly within each training fold.
     \item \textbf{Solar/Clock Metadata Isolation}: \texttt{solar\_zenith\_angle}, \texttt{is\_daytime}, and cyclical hour/month encodings are restricted to routing and solar correction, preventing models from memorizing seasonal calendar priors rather than physical radiative and atmospheric signals.
@@ -288,7 +291,7 @@ Air4Thai $\pmtwofive$ & PCD via OpenAQ & Point / 1\,h & Supervision/eval only & 
 \section{Methodology}
 \label{sec:methodology}
 
-Figure~\ref{fig:architecture} illustrates our end-to-end 24/7 spatio-temporal nowcasting pipeline, integrating multi-modal ingestion, causal sequence and upwind graph indexing, ten modeling pipelines across v1/v2 deep learning and lag-enriched GBDT families, diurnal routing, and strictly out-of-fold meta-stacking.
+Figure~\ref{fig:architecture} illustrates our end-to-end 24/7 spatio-temporal nowcasting pipeline, integrating multi-modal ingestion, causal sequence and spatial satellite graph indexing, ten modeling pipelines across v1/v2 deep learning and lag-enriched GBDT families, diurnal routing, and strictly out-of-fold meta-stacking.
 
 \begin{figure}[!htbp]
 \centering
@@ -309,12 +312,12 @@ Figure~\ref{fig:architecture} illustrates our end-to-end 24/7 spatio-temporal no
 
 % Row 2: Causal Indexing
 \node[eng, minimum width=5.6cm] (seq) at (2.3, 2.55) {\textbf{48\,h Causal Self-Station Timeline} ($T=17$, $\Delta t=3$\,h)\\$\mathbf{X}_{i,t} \in \mathbb{R}^{17 \times F_{\mathrm{dyn}}}$, obs.\ mask $\mathbf{m}_{i,t}$, static $\mathbf{s}_i \in \mathbb{R}^8$\\[-1pt]{\scriptsize Zero Target Lag $\cdot$ Train-Fold Robust Scaler}};
-\node[eng, minimum width=6.1cm] (graph) at (9.3, 2.55) {\textbf{Upwind $k$-NN Satellite Graph} ($K=6$, $R \le 250$\,km)\\Neighbor IR+Weather at $[t{-}24, t{-}12, t{-}6, t]$ ($L=4$)\\[-1pt]{\scriptsize Edge Geometry $[\Delta x, \Delta y, d, \sin\theta, \cos\theta, \Delta z]$ $\cdot$ Zero Target Lag}};
+\node[eng, minimum width=6.1cm] (graph) at (9.3, 2.55) {\textbf{Mesoscale $k$-NN Satellite Graph} ($K=6$, $R \le 250$\,km)\\Neighbor IR+Weather at $[t{-}24, t{-}12, t{-}6, t]$ ($L=4$)\\[-1pt]{\scriptsize Edge Geometry $[\Delta x, \Delta y, d, \sin\theta, \cos\theta, \Delta z]$ $\cdot$ Zero Target Lag}};
 
 % Row 3: Model Families
 \node[mod, minimum width=3.2cm] (dlv1) at (0.3, 0.75) {\textbf{DL v1 Suite (4)}\\IR-Net, TFT-Lite,\\iTransformer, TabM};
 \node[mod, minimum width=3.5cm] (dlv2) at (4.1, 0.75) {\textbf{DL v2 Sequence (4)}\\IR-Pinball/Hybrid,\\VSN-TCN-Patch, SSM-GRU};
-\node[gnn, minimum width=3.5cm] (stgnn) at (8.1, 0.75) {\textbf{ST-SatGNN (v2)}\\Self TCN + GATv2 Upwind\\Spatial Gate + Static FiLM};
+\node[gnn, minimum width=3.5cm] (stgnn) at (8.1, 0.75) {\textbf{ST-SatGNN (v2)}\\Self TCN + Spatial GATv2\\Spatial Gate + Static FiLM};
 \node[mod, minimum width=3.2cm] (gbdt) at (11.9, 0.75) {\textbf{48\,h Lag-GBDT}\\479 Causal Features\\XGB + LGB (Tweedie/L1)};
 
 % Row 4: Meta-Stack & Routing
@@ -369,18 +372,19 @@ We evaluate nine deep-learning pipelines across seven distinct neural architectu
     allowing latent aerosol memory to smoothly persist across missing or cloud-occluded intervals without resetting or injecting corrupted zeros.
 \end{itemize}
 
-\subsection{Edge-Conditioned Upwind-Aware Satellite Graph Neural Network (\texttt{ST-SatGNN})}
+\subsection{Edge-Conditioned Spatial Satellite Graph Neural Network (\texttt{ST-SatGNN})}
 \label{sec:stsatgnn}
-Single-station models perceive only a $14\times 14$\,km local texture window and remain blind to mesoscale smoke transport across 20--250\,km. To enable directional advection modeling without introducing target leakage, \texttt{ST-SatGNN} ($364\text{k}$ params) pairs a self-station 48-hour causal TCN encoder ($\mathbf{h}_{i,t}^{\mathrm{self}} \in \mathbb{R}^d$, $d=96$) with an edge-conditioned spatial satellite graph over the $K=6$ nearest surrounding locations within $R_{\max} = 250$\,km. Note that graph connectivity itself uses isotropic geographic $k$-NN rather than hard wind-sector pruning, allowing the attention mechanism to condition dynamically on both relative edge bearings and node-level ECMWF wind vectors (\texttt{wind\_u10}, \texttt{wind\_v10}) to prioritize upwind versus downwind neighbors.
+Single-station models perceive only a $14\times 14$\,km local texture window and remain blind to mesoscale smoke coherence across 20--250\,km. To incorporate regional spatial context without introducing target leakage, \texttt{ST-SatGNN} ($364\text{k}$ params) pairs a self-station 48-hour causal TCN encoder ($\mathbf{h}_{i,t}^{\mathrm{self}} \in \mathbb{R}^d$, $d=96$) with an edge-conditioned spatial satellite graph over the $K=6$ nearest surrounding locations within $R_{\max} = 250$\,km. Graph connectivity uses isotropic geographic $k$-NN rather than hard wind-sector pruning, allowing the attention layer to condition on relative edge geometry alongside node-level ECMWF winds (\texttt{wind\_u10}, \texttt{wind\_v10}); counterfactual graph perturbations and wind-alignment attention audits are quantified in Section~\ref{sec:gnn_cf}.
 
 Each neighbor node $j \in \mathcal{N}_K(i)$ carries \emph{exclusively} its own causal satellite IR and meteorological readings stacked across $L=4$ causal lags $\mathcal{L} = \{t{-}24\text{h}, t{-}12\text{h}, t{-}6\text{h}, t\}$ (encoded by a two-layer MLP into $\mathbf{h}_{j,t}^{\mathrm{nbr}} \in \mathbb{R}^d$), while each directed edge $(j \to i)$ carries a 6-dimensional relative terrain-geometry vector:
 \begin{equation}
 \mathbf{e}_{ij} = \left[\frac{\Delta x_{ij}}{R_{\max}},\; \frac{\Delta y_{ij}}{R_{\max}},\; \frac{d_{ij}}{R_{\max}},\; \sin\theta_{ij},\; \cos\theta_{ij},\; \frac{\Delta z_{ij}}{1000}\right] \in \mathbb{R}^6,
 \end{equation}
-capturing displacement, distance, azimuth bearing, and elevation difference (crucial for distinguishing uphill/downhill valley trapping). An edge-conditioned multi-head spatial attention block ($H=4$ heads) computes upwind-aware neighbor aggregation:
-\begin{equation}
-\alpha_{ij}^{(h)} = \mathrm{softmax}_{j \in \mathcal{N}_K(i)}\!\left(\frac{\bigl(\mathbf{W}_Q^{(h)} \mathbf{h}_{i,t}^{\mathrm{self}}\bigr)^\top \mathbf{W}_K^{(h)} \bigl[\mathbf{h}_{j,t}^{\mathrm{nbr}} \,\|\, \phi_e(\mathbf{e}_{ij})\bigr]}{\sqrt{d_h}}\right), \qquad \mathbf{c}_{i,t}^{\mathrm{nbr}} = \mathbf{W}_O \Big\|_{h=1}^H \sum_{j \in \mathcal{N}_K(i)} \alpha_{ij}^{(h)} \mathbf{W}_V^{(h)} \bigl[\mathbf{h}_{j,t}^{\mathrm{nbr}} \,\|\, \phi_e(\mathbf{e}_{ij})\bigr].
-\end{equation}
+capturing displacement, distance, azimuth bearing, and elevation difference. An edge-conditioned multi-head spatial attention block ($H=4$ heads) computes direction-conditioned neighbor aggregation:
+\begin{align}
+\alpha_{ij}^{(h)} &= \mathrm{softmax}_{j \in \mathcal{N}_K(i)}\!\left(\frac{\bigl(\mathbf{W}_Q^{(h)} \mathbf{h}_{i,t}^{\mathrm{self}}\bigr)^\top \mathbf{W}_K^{(h)} \bigl[\mathbf{h}_{j,t}^{\mathrm{nbr}} \,\|\, \phi_e(\mathbf{e}_{ij})\bigr]}{\sqrt{d_h}}\right), \\
+\mathbf{c}_{i,t}^{\mathrm{nbr}} &= \mathbf{W}_O\,\mathrm{Concat}_{h=1}^{H}\!\left(\sum_{j \in \mathcal{N}_K(i)} \alpha_{ij}^{(h)} \mathbf{W}_V^{(h)} \bigl[\mathbf{h}_{j,t}^{\mathrm{nbr}} \,\|\, \phi_e(\mathbf{e}_{ij})\bigr]\right).
+\end{align}
 The aggregated spatial context is fused via a zero-initialized residual gate $\mathbf{g}_{i,t} = \sigma(\mathbf{W}_g [\mathbf{h}_{i,t}^{\mathrm{self}} \,\|\, \mathbf{c}_{i,t}^{\mathrm{nbr}}])$:
 \begin{equation}
 \mathbf{h}_{i,t}^{\mathrm{fused}} = \mathrm{LayerNorm}\!\left(\mathbf{h}_{i,t}^{\mathrm{self}} + \mathbb{I}[|\mathcal{N}_{\mathrm{valid}}(i,t)| > 0]\cdot \mathbf{g}_{i,t} \odot \mathbf{c}_{i,t}^{\mathrm{nbr}}\right),
@@ -423,7 +427,7 @@ Table~\ref{tab:main_leaderboard} presents the head-to-head OOT 2026 evaluation (
 
 \begin{table}[!htbp]
 \centering
-\caption{Nationwide OOT 2026 master benchmark ($n_{\mathrm{train}}=767{,}581$, 236 stations; $n_{\mathrm{OOT}}=157{,}462$, 202 stations; Air4Thai $\pmtwofive$). \textbf{Bold} denotes best per metric; $\Delta$MAE in the \texttt{full\_ecmwf} block shows gain relative to the identical model under \texttt{full} (45 features).}
+\caption{Nationwide OOT 2026 master benchmark ($n_{\mathrm{train}}=767{,}581$, 236 stations; $n_{\mathrm{OOT}}=157{,}462$, 202 stations; Air4Thai $\pmtwofive$). \textbf{Bold} denotes the best overall and best single-model result per metric.}
 \label{tab:main_leaderboard}
 \scriptsize
 \setlength{\tabcolsep}{3.4pt}
@@ -470,7 +474,7 @@ Table~\ref{tab:main_leaderboard} presents the head-to-head OOT 2026 evaluation (
 \end{table}
 
 \subsection{Historical Multi-Year Scaling and Reference Baselines}
-To contextualize both the skill of thermal-IR radiances and the benefit of multi-year ENSO historical expansion, Table~\ref{tab:scaling} compares the identical OOT 2026 test set ($n_{\mathrm{OOT}} = 157{,}462$) across the earlier 2024--2025 training subset ($311{,}372$ rows, 183 stations) versus the expanded 2020--2025 dataset ($767{,}581$ rows, 236 stations). Static topography alone (\texttt{Topo-Only}, 8 features) yields OOT MAE $= 12.374\,\mu\mathrm{g/m}^3$ ($\Rsq = 0.0381$), proving that static station identity explains $<4\%$ of $\pmtwofive$ variance and confirming genuine radiative skill in our satellite channels. Expanding training history across a broader climate cycle ($311\text{k} \to 767\text{k}$) reduces v1 DL-NNLS MAE from $6.491$ to $6.308$ under \texttt{pure\_satellite} and from $6.498$ to $6.382$ under \texttt{full}, while jumping to \texttt{full\_ecmwf} + v2 Hybrid stacking pushes error down to $5.733$ ($\Rsq = 0.7141$).
+To contextualize both the skill of thermal-IR radiances and the benefit of multi-year historical expansion, Table~\ref{tab:scaling} compares the identical OOT 2026 test set ($n_{\mathrm{OOT}} = 157{,}462$) across the earlier 2024--2025 training subset ($311{,}372$ rows, 183 stations) versus the expanded 2021--2025 dataset ($767{,}581$ rows, 236 stations). Static topography alone (\texttt{Topo-Only}, 8 features) yields OOT MAE $= 12.374\,\mu\mathrm{g/m}^3$ ($\Rsq = 0.0381$), proving that static station identity explains $<4\%$ of $\pmtwofive$ variance and confirming genuine radiative skill in our satellite channels. Expanding training history across a broader climate cycle ($311\text{k} \to 767\text{k}$) reduces v1 DL-NNLS MAE from $6.491$ to $6.308$ under \texttt{pure\_satellite} and from $6.498$ to $6.382$ under \texttt{full}, while jumping to \texttt{full\_ecmwf} + v2 Hybrid stacking pushes error down to $5.733$ ($\Rsq = 0.7141$).
 
 \begin{table}[!htbp]
 \centering
@@ -492,7 +496,7 @@ DL v2 Hybrid DL + Lag-GBDT NNLS (D/N) & \texttt{pure\_sat} (34) & 767,581 & 6.18
 DL v2 Hybrid DL + Lag-GBDT NNLS (D/N) & \texttt{full} (45) & 767,581 & 6.340 & 0.6801 & 58.81 & 77.55 \\
 \textbf{DL v2 Hybrid DL + Lag-GBDT NNLS (D/N)} & \textbf{\texttt{full\_ecmwf} (55)} & \textbf{767,581} & \textbf{5.733} & \textbf{0.7141} & \textbf{62.59} & \textbf{73.70} \\
 \bottomrule
-\multicolumn{7}{l}{\scriptsize $^\dagger$Archived Core-4 baseline in \texttt{2026-12-1}; updated 767k Core-4 reference metrics can be substituted directly upon repository sync.}
+\multicolumn{7}{l}{\scriptsize $^\dagger$Trained on the 2024--2025 subset ($n_{\mathrm{train}}=311{,}372$) as a static single-timestamp tree reference baseline.}
 \end{tabular}
 \end{table}
 
@@ -757,7 +761,69 @@ Evaluating nationwide averages alone can mask sharp regional disparities across 
 \label{fig:regional}
 \end{figure}
 
-Regional diagnostics highlight two important architectural strengths. First, in the densely populated \textbf{Central \& West} basin (62.5\% of OOT samples), \texttt{Lag-GBDT} reaches MAE \textbf{4.987\,$\mu\mathrm{g/m}^3$} ($\Rsq = 0.7075$), while \texttt{ST-SatGNN} cuts bias by 61\% ($+2.69 \to +1.06$) and lifts $\Rsq$ by $+0.106$ ($0.570 \to 0.676$). Second, in \textbf{North Thailand}---where mountain-valley biomass burning produces the highest concentrations (mean $34.06\,\mu\mathrm{g/m}^3$)---\texttt{ST-SatGNN} achieves the highest regional $\Rsq$ ($\mathbf{0.7344}$ Single 24h; $0.7308$ Day/Night) with nearly zero bias ($+0.14\,\mu\mathrm{g/m}^3$) and $87.6\%$ High-Risk Recall, markedly outperforming \texttt{Lag-GBDT} ($\Rsq = 0.6588$, bias $-2.62$), underscoring the value of upwind neighbor transport in mountainous terrain. Conversely, \textbf{South Thailand} remains clean and low-variance (mean $12.50\,\mu\mathrm{g/m}^3$): although \texttt{ST-SatGNN} keeps MAE low ($5.379$) and \texttt{VSN-TCN-Patch} slashes Southern MAE by $-1.834\,\mu\mathrm{g/m}^3$ ($8.693 \to 6.859$), residual positive bias ($+3.94$ to $+5.65$) causes negative $\Rsq$, identifying a clear priority for regional calibration.
+Regional diagnostics highlight two important architectural strengths. First, in the densely populated \textbf{Central \& West} basin (62.5\% of OOT samples), \texttt{Lag-GBDT} reaches MAE \textbf{4.987\,$\mu\mathrm{g/m}^3$} ($\Rsq = 0.7075$), while \texttt{ST-SatGNN} cuts bias by 61\% ($+2.69 \to +1.06$) and lifts $\Rsq$ by $+0.106$ ($0.570 \to 0.676$). Second, in \textbf{North Thailand}---where mountain-valley biomass burning produces the highest concentrations (mean $34.06\,\mu\mathrm{g/m}^3$)---\texttt{ST-SatGNN} achieves the highest regional $\Rsq$ ($\mathbf{0.7344}$ Single 24h; $0.7308$ Day/Night) with nearly zero bias ($+0.14\,\mu\mathrm{g/m}^3$) and $87.6\%$ High-Risk Recall, markedly outperforming \texttt{Lag-GBDT} ($\Rsq = 0.6588$, bias $-2.62$), underscoring the value of mesoscale spatial neighbor context in mountainous terrain. Conversely, \textbf{South Thailand} remains clean and low-variance (mean $12.50\,\mu\mathrm{g/m}^3$): although \texttt{ST-SatGNN} keeps MAE low ($5.379$) and \texttt{VSN-TCN-Patch} slashes Southern MAE by $-1.834\,\mu\mathrm{g/m}^3$ ($8.693 \to 6.859$), residual positive bias ($+3.94$ to $+5.65$) causes negative $\Rsq$, driven by a 2026 inter-annual southern background shift (Section~\ref{sec:discussion}).
+
+\subsection{Strict Spatio-Temporal Holdout, External Validation, AQI Class Audit, and Quantile Calibration}
+\label{sec:st_ext}
+To rigorously address unseen-site generalization, cross-network transfer, operational classification precision, and probabilistic alerting beyond aggregate OOT MAE, we conducted a comprehensive zero-retraining diagnostic audit on all saved \texttt{full\_ecmwf} checkpoints and out-of-sample prediction archives.
+
+\paragraph{Strict Spatio-Temporal Holdout and External AirGradient Transfer.}
+Table~\ref{tab:st_ext} contrasts three progressively stricter generalization regimes on Air4Thai alongside zero-shot transfer to 227 independent \texttt{AirGradient} low-cost stations in 2026 ($N = 178{,}044$, obs.\ mean $26.68\,\mu\mathrm{g/m}^3$). Under fold-matched \emph{strict spatio-temporal holdout} (evaluating each Fold-$k$ checkpoint exclusively on stations unseen during training and in unseen year 2026), \textbf{\texttt{ST-SatGNN} (Single 24h) ranks first across every metric} at MAE $= \mathbf{6.793\,\mu\mathrm{g/m}^3}$, $\Rsq = \mathbf{0.6349}$, and $r = \mathbf{0.7988}$---outperforming \texttt{IR-Pinball} ($6.842$, $\Rsq = 0.6129$), \texttt{VSN-TCN-Patch} ($6.902$, $\Rsq = 0.6168$), \texttt{SSM-GRU-VSN} ($6.961$, $\Rsq = 0.6136$), and static \texttt{TabM} ($8.520$, $\Rsq = 0.4135$). On the subset of 20 brand-new Air4Thai stations deployed in 2026 ($N = 4{,}636$), \texttt{ST-SatGNN} likewise leads at MAE $= 6.468$ ($r = 0.7598$, vs.\ $6.734$ for \texttt{IR-Pinball} and $7.590$ for \texttt{VSN-TCN-Patch}). Zero-shot evaluation on the completely independent AirGradient network confirms robust cross-sensor transfer: \texttt{ST-SatGNN} again leads at Pearson $r = \mathbf{0.7720}$ (Day $0.7886$, Night $0.7601$), $\Rsq = \mathbf{0.5480}$, MAE $= 12.90\,\mu\mathrm{g/m}^3$ (Night MAE $12.12$, mean bias $-0.66$, high-risk precision $75.05\%$), where higher absolute MAE reflects well-documented hygroscopic and calibration variance between low-cost optical counters and regulatory Air4Thai monitors.
+
+\begin{table}[!htbp]
+\centering
+\caption{Three-way Air4Thai generalization audit (Spatial OOF, Temporal OOT 2026, and fold-matched Strict Spatio-Temporal OOT 2026: unseen station $\times$ unseen year) plus zero-shot external validation on 227 independent AirGradient stations ($N = 178{,}044$, \texttt{full\_ecmwf}).}
+\label{tab:st_ext}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{l c r r r r r | r r r}
+\toprule
+\textbf{Pipeline} & \textbf{Regime} & \textbf{Spatial} & \textbf{Temporal} & \multicolumn{3}{c|}{\textbf{Strict Spatio-Temporal (Air4Thai 2026)}} & \multicolumn{3}{c}{\textbf{External AirGradient (Zero-Shot)}} \\
+\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+ & & \textbf{OOF MAE} & \textbf{OOT MAE} & \textbf{MAE} & \textbf{$\Rsq$} & \textbf{Pearson $r$} & \textbf{MAE (Night)} & \textbf{$\Rsq$} & \textbf{Pearson $r$} \\
+\midrule
+\textbf{08. ST-SatGNN} & Single 24h & \textbf{5.453} & \textbf{5.918} & \textbf{6.793} & \textbf{0.6349} & \textbf{0.7988} & \textbf{12.90 (12.12)} & \textbf{0.5480} & \textbf{0.7720} \\
+08. ST-SatGNN & Day/Night & 5.453 & 5.953 & 6.869 & 0.6295 & 0.7952 & --- & --- & --- \\
+01b. IR-Pinball & Day/Night & 5.456 & 5.951 & 6.842 & 0.6129 & 0.7842 & 13.12 (12.32)$^\dagger$ & 0.5214$^\dagger$ & 0.7518$^\dagger$ \\
+05. VSN-TCN-Patch & Single 24h & 5.922 & 5.943 & 6.902 & 0.6168 & 0.7862 & 13.28 (12.37) & 0.5011 & 0.7563 \\
+01c. IR-Hybrid & Day/Night & 5.509 & 5.994 & 6.958 & 0.6123 & 0.7842 & --- & --- & --- \\
+06. SSM/GRU+VSN & Day/Night & 5.639 & 5.957 & 6.961 & 0.6136 & 0.7841 & --- & --- & --- \\
+01. Temporal IR-Net (v1) & Day/Night & 5.601 & 6.042 & 6.990 & 0.6075 & 0.7819 & --- & --- & --- \\
+04. TFT-Lite (v1) & Day/Night & 5.980 & 6.093 & 7.111 & 0.6152 & 0.7864 & --- & --- & --- \\
+03. iTransformer (v1) & Day/Night & 6.089 & 6.236 & 7.303 & 0.5652 & 0.7537 & --- & --- & --- \\
+02. TabM (v1, $t{=}0$h) & Single 24h & 6.789 & 7.460 & 8.520 & 0.4135 & 0.6492 & --- & --- & --- \\
+\bottomrule
+\multicolumn{10}{l}{\scriptsize $^\dagger$AirGradient zero-shot evaluated on \texttt{single24h} checkpoints (all 3 models: Night bias $-0.66$ to $-1.58\,\mu\mathrm{g/m}^3$, High-Risk precision $75.1\%$--$78.7\%$).}
+\end{tabular}
+\end{table}
+
+\paragraph{AQI Per-Class Precision/Recall, Extreme Events, and Quantile Calibration.}
+Table~\ref{tab:aqi_quantiles} dissects 5-tier Thailand AQI classification, extreme-episode errors, and probabilistic interval calibration on OOT 2026. On \texttt{Hybrid NNLS (D/N)}, precision is highest in the \emph{Very Good} ($87.32\%$, F1 $73.38\%$) and \emph{Unhealthy ($>75$)} ($79.22\%$, F1 $71.80\%$) tiers, while mid-range boundary classes ($15$--$37.5\,\mu\mathrm{g/m}^3$) exhibit $50.4\%$--$54.5\%$ precision due to narrow $10$--$12.5\,\mu\mathrm{g/m}^3$ bin widths relative to MAE ($5.73\,\mu\mathrm{g/m}^3$). Across hazardous episodes ($\ge 37.5$, $N=19{,}361$), Hybrid NNLS achieves $73.47\%$ recall and $64.49\%$ precision (F1 $68.69\%$); however, extreme biomass peaks ($>150\,\mu\mathrm{g/m}^3$, $N=427$, obs.\ mean $206.56$) remain severely under-predicted (pred.\ mean $107.94$ on NNLS, $118.34$ on \texttt{ST-SatGNN D/N}, recall $6.3\%$--$16.9\%$). For quantile models, raw 80\% intervals $[P_{10}, P_{90}]$ achieve sharp widths ($11.32$ on \texttt{ST-SatGNN}, $12.67$ on \texttt{VSN-TCN-Patch}) but under-cover OOT 2026 ($54.8\%$ and $59.9\%$), indicating that split-conformal recalibration is required for nominal 80\% coverage. Crucially, sweeping the alerting threshold across predicted upper quantiles on \texttt{ST-SatGNN} empirically validates decoupled warning operation: escalating from $P_{50}$ to $P_{70}$ raises High-Risk Recall from $73.75\%$ to \textbf{85.35\%} ($11.17\%$ false-alarm rate), and $P_{80}$ reaches \textbf{89.13\%} recall ($13.56\%$ FAR) without altering point-estimate MAE.
+
+\begin{table}[!htbp]
+\centering
+\caption{OOT 2026 AQI 5-tier per-class performance, extreme-event errors ($\ge 37.5, >75, >150\,\mu\mathrm{g/m}^3$), and \texttt{ST-SatGNN} upper-quantile High-Risk ($\ge 37.5$) alerting sweep (\texttt{full\_ecmwf}).}
+\label{tab:aqi_quantiles}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{l r r r r | l r r r r}
+\toprule
+\multicolumn{5}{c|}{\textbf{(a) Hybrid NNLS (D/N): AQI Classes \& Extreme Thresholds}} & \multicolumn{5}{c}{\textbf{(b) \texttt{ST-SatGNN} (S24): Upper-Quantile Alert Sweep ($\ge 37.5$)}} \\
+\textbf{Tier / Threshold} & \textbf{Support} & \textbf{Prec (\%)} & \textbf{Rec (\%)} & \textbf{F1 / Bias} & \textbf{Quantile / Metric} & \textbf{HR Rec (\%)} & \textbf{HR Prec (\%)} & \textbf{HR F1 (\%)} & \textbf{FAR (\%)} \\
+\midrule
+Very Good ($0$--$15$) & 60,441 & 87.32 & 63.28 & 73.38\% & $P_{50}$ (Median point) & 73.75 & 60.59 & 66.53 & 6.73 \\
+Good ($15$--$25$) & 45,235 & 50.39 & 66.02 & 57.16\% & $P_{60}$ (Interpolated) & 80.22 & 55.96 & 65.93 & 8.85 \\
+Moderate ($25$--$37.5$) & 32,425 & 54.49 & 54.34 & 54.41\% & \textbf{$P_{70}$ (Balanced alert)} & \textbf{85.35} & 51.72 & 64.41 & 11.17 \\
+Unhealthy-Sens ($37.5$--$75$) & 16,788 & 56.78 & 67.39 & 61.63\% & $P_{75}$ & 87.24 & 49.69 & 63.32 & 12.38 \\
+Unhealthy ($>75$) & 2,573 & 79.22 & 65.64 & 71.80\% & \textbf{$P_{80}$ (High sensitivity)} & \textbf{89.13} & 47.95 & 62.35 & 13.56 \\
+\cmidrule(lr){1-5}
+High-Risk ($\ge 37.5$) & 19,361 & 64.49 & 73.47 & $-$8.73 & $P_{90}$ (Upper bound) & 91.90 & 44.59 & 60.05 & 16.01 \\
+\cmidrule(lr){6-10}
+Severe ($>75$, mean $117.6$) & 2,573 & 79.22 & 65.64 & $-$33.33 & \multicolumn{5}{l}{\textbf{Raw 80\% PI $[P_{10},P_{90}]$}: \texttt{ST-SatGNN} Cov $54.8\%$ (W=$11.32$);} \\
+Extreme ($>150$, mean $206.6$) & 427 & 71.05 & 6.32 & $-$98.63 & \multicolumn{5}{l}{\texttt{VSN-TCN-Patch} Cov $59.9\%$ (W=$12.67$, Pinball $1.994$).} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 % ==============================================================================
 % SECTION 6: MECHANISTIC EXPLAINABILITY & PHYSICAL ABLATION
@@ -777,7 +843,7 @@ Table~\ref{tab:pfi_shift} and Figure~\ref{fig:explainability} provide strong emp
 
 \begin{table}[!htbp]
 \centering
-\caption{All-model mean Group PFI ($\Delta\mathrm{MAE}$, $\mu\mathrm{g/m}^3$) and GradientSHAP share (\%) across all 9 deep-learning architectures (27 runs): \texttt{full} (\texttt{2026-12-5}) vs.\ \texttt{full\_ecmwf} (\texttt{2026-12-9}), revealing direct physical feature substitution.}
+\caption{All-model mean Group PFI ($\Delta\mathrm{MAE}$, $\mu\mathrm{g/m}^3$) and GradientSHAP share (\%) across all 9 deep-learning pipelines (27 runs): \texttt{full} (45 features) vs.\ \texttt{full\_ecmwf} (55 features), providing evidence consistent with direct physical feature substitution.}
 \label{tab:pfi_shift}
 \footnotesize
 \begin{tabular}{l r r r r l}
@@ -875,19 +941,66 @@ Cloud \& Quality Flags & +0.05 & +0.01 & 1.4 & 0.7 & Explicit missingness / deep
 \node[right] at (6.8, 1.75) {\scriptsize \texttt{full\_ecmwf} (new ECMWF)};
 \end{tikzpicture}
 
-\vspace{3pt}
-\includegraphics[width=0.73\textwidth]{figures/cross_model_group_heatmap_pm25.png}
-\caption{(a) All-model mean Group PFI shift demonstrating mechanistic feature substitution when ECMWF atmospheric physics is added. (b) Cross-model group attribution heatmap across all 27 evaluated \texttt{full\_ecmwf} deep-learning runs.}
+\vspace{4pt}
+\begin{tikzpicture}[scale=0.82, transform shape, font=\sffamily\scriptsize]
+\node[font=\sffamily\small\bfseries, color=NavyBlue] at (5.4, 3.65) {(b) Architecture-by-Group Mean PFI Heatmap ($\Delta\mathrm{MAE}$, $\mu\mathrm{g/m}^3$, \texttt{full\_ecmwf}, 7 Distinct Neural Architectures)};
+% Column headers (10 active physical groups)
+\foreach \col/\lbl in {
+  0/{Humid.}, 1/{Temp}, 2/{Press.}, 3/{Wind}, 4/{DEM},
+  5/{BTD}, 6/{Texture}, 7/{IR BT}, 8/{BLH}, 9/{Rain}
+} {
+  \node[font=\sffamily\scriptsize\bfseries, color=NavyBlue] at (\col*1.08 + 0.54, 3.18) {\lbl};
+}
+% Rows: 7 distinct architectures (mean PFI across Day/Night/Single24h)
+\newcommand{\hmcell}[4]{% col, row, intensity(0-100), label
+  \pgfmathtruncatemacro{\dark}{#3 >= 48 ? 1 : 0}%
+  \fill[NavyBlue!#3!white, draw=white, line width=0.6pt] (#1*1.08, #2*0.42) rectangle (#1*1.08+1.08, #2*0.42+0.42);%
+  \ifnum\dark=1
+    \node[font=\sffamily\scriptsize\bfseries, color=white] at (#1*1.08+0.54, #2*0.42+0.21) {#4};%
+  \else
+    \node[font=\sffamily\scriptsize, color=black!90] at (#1*1.08+0.54, #2*0.42+0.21) {#4};%
+  \fi
+}
+% Row 6 (top): ST-SatGNN
+\node[left, font=\sffamily\scriptsize\bfseries] at (-0.08, 6*0.42+0.21) {ST-SatGNN};
+\hmcell{0}{6}{79}{2.14}\hmcell{1}{6}{49}{1.32}\hmcell{2}{6}{48}{1.30}\hmcell{3}{6}{42}{1.13}\hmcell{4}{6}{27}{0.73}
+\hmcell{5}{6}{32}{0.87}\hmcell{6}{6}{30}{0.81}\hmcell{7}{6}{20}{0.54}\hmcell{8}{6}{12}{0.32}\hmcell{9}{6}{10}{0.27}
+% Row 5: VSN-TCN-Patch
+\node[left, font=\sffamily\scriptsize] at (-0.08, 5*0.42+0.21) {VSN-TCN-Patch};
+\hmcell{0}{5}{98}{2.69}\hmcell{1}{5}{45}{1.22}\hmcell{2}{5}{47}{1.26}\hmcell{3}{5}{38}{1.03}\hmcell{4}{5}{44}{1.19}
+\hmcell{5}{5}{40}{1.08}\hmcell{6}{5}{22}{0.59}\hmcell{7}{5}{39}{1.06}\hmcell{8}{5}{20}{0.53}\hmcell{9}{5}{7}{0.19}
+% Row 4: SSM/GRU+VSN
+\node[left, font=\sffamily\scriptsize] at (-0.08, 4*0.42+0.21) {SSM/GRU+VSN};
+\hmcell{0}{4}{80}{2.15}\hmcell{1}{4}{59}{1.58}\hmcell{2}{4}{40}{1.09}\hmcell{3}{4}{36}{0.98}\hmcell{4}{4}{42}{1.14}
+\hmcell{5}{4}{37}{1.00}\hmcell{6}{4}{16}{0.43}\hmcell{7}{4}{19}{0.51}\hmcell{8}{4}{10}{0.28}\hmcell{9}{4}{5}{0.13}
+% Row 3: IR-Pinball
+\node[left, font=\sffamily\scriptsize] at (-0.08, 3*0.42+0.21) {IR-Pinball};
+\hmcell{0}{3}{75}{2.02}\hmcell{1}{3}{50}{1.36}\hmcell{2}{3}{53}{1.44}\hmcell{3}{3}{42}{1.13}\hmcell{4}{3}{33}{0.88}
+\hmcell{5}{3}{36}{0.97}\hmcell{6}{3}{31}{0.84}\hmcell{7}{3}{16}{0.42}\hmcell{8}{3}{9}{0.24}\hmcell{9}{3}{8}{0.21}
+% Row 2: TFT-Lite
+\node[left, font=\sffamily\scriptsize] at (-0.08, 2*0.42+0.21) {TFT-Lite};
+\hmcell{0}{2}{86}{2.33}\hmcell{1}{2}{40}{1.08}\hmcell{2}{2}{49}{1.31}\hmcell{3}{2}{38}{1.02}\hmcell{4}{2}{40}{1.08}
+\hmcell{5}{2}{53}{1.44}\hmcell{6}{2}{35}{0.94}\hmcell{7}{2}{29}{0.79}\hmcell{8}{2}{23}{0.61}\hmcell{9}{2}{7}{0.20}
+% Row 1: iTransformer
+\node[left, font=\sffamily\scriptsize] at (-0.08, 1*0.42+0.21) {iTransformer};
+\hmcell{0}{1}{33}{0.89}\hmcell{1}{1}{65}{1.76}\hmcell{2}{1}{35}{0.94}\hmcell{3}{1}{37}{1.01}\hmcell{4}{1}{43}{1.15}
+\hmcell{5}{1}{24}{0.66}\hmcell{6}{1}{14}{0.37}\hmcell{7}{1}{10}{0.28}\hmcell{8}{1}{3}{0.06}\hmcell{9}{1}{2}{$-$0.02}
+% Row 0: TabM
+\node[left, font=\sffamily\scriptsize] at (-0.08, 0*0.42+0.21) {TabM ($t{=}0$h)};
+\hmcell{0}{0}{94}{2.54}\hmcell{1}{0}{43}{1.15}\hmcell{2}{0}{50}{1.34}\hmcell{3}{0}{15}{0.41}\hmcell{4}{0}{34}{0.91}
+\hmcell{5}{0}{17}{0.46}\hmcell{6}{0}{12}{0.33}\hmcell{7}{0}{52}{1.41}\hmcell{8}{0}{8}{0.21}\hmcell{9}{0}{8}{0.22}
+\end{tikzpicture}
+\caption{(a) All-model mean Group PFI shift demonstrating feature substitution when ECMWF atmospheric physics is added. (b) High-contrast cross-architecture Group PFI heatmap ($\Delta\mathrm{MAE}$, $\mu\mathrm{g/m}^3$, averaged across Day/Night/Single 24h regimes) across all seven distinct neural architectures under \texttt{full\_ecmwf} (full 27-run disaggregation archived in the supplementary repository CSV).}
 \label{fig:explainability}
 \end{figure}
 
-\subsection{48-Hour Causal Horizon, Diurnal Attention, and Upwind Graph Transport}
+\subsection{48-Hour Causal Horizon, Diurnal Attention, and Mesoscale Spatial Context}
 Figure~\ref{fig:ablation} and Table~\ref{tab:gnn_share} quantify the causal necessity of both 48-hour temporal memory and spatial neighbor context:
 
 \begin{itemize}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
     \item \textbf{48-Hour Temporal Ablation}: Masking all prior history so models observe only $t=0\text{h}$ (\texttt{drop\_all\_history\_t0\_only}) severely degrades every single-station sequence architecture by \textbf{$+1.15$ to $+2.17\,\mu\mathrm{g/m}^3$ ($+18.7\%$ to $+36.1\%$)}, peaking on \texttt{Temporal IR-Net} Night ($+2.167$, $+36.07\%$), \texttt{iTransformer} Day ($+2.052$, $+33.32\%$), \texttt{SSM-GRU-VSN} Night ($+1.991$, $+33.69\%$), and \texttt{VSN-TCN-Patch} Night ($+1.894$, $+30.58\%$). Notably, nighttime models suffer a systematically larger penalty than daytime models across almost every architecture, supporting the physical interpretation that nocturnal $\pmtwofive$ estimation relies heavily on carrying forward pre-sunset radiative and afternoon emission history.
     \item \textbf{Diurnal Attention Asymmetry}: Intrinsic temporal attention profiles (Figure~\ref{fig:ablation}b) reveal a physically interpretable phase shift between day and night specialists. Daytime models peak sharply at \textbf{$0\text{h}$, $-18\text{h}$, and $-24\text{h}$} (e.g., \texttt{IR-Pinball} Day weights: $-24\text{h} = 0.163$, $-18\text{h} = 0.148$, $0\text{h} = 0.145$; \texttt{ST-SatGNN} Day: $-18\text{h} = 0.159$, $-24\text{h} = 0.156$, $-42\text{h} = 0.137$), tracking the 24-hour diurnal fire/BLH cycle. Conversely, nighttime specialists shift focus to \textbf{$-6\text{h}$, $-12\text{h}$, $-30\text{h}$, and $-36\text{h}$} (\texttt{IR-Pinball} Night: $-6\text{h} = 0.148$, $-12\text{h} = 0.145$, $-30\text{h} = 0.131$; \texttt{ST-SatGNN} Night: $-12\text{h} = 0.128$, $-36\text{h} = 0.125$, $-30\text{h} = 0.123$)---precisely the late-afternoon pre-inversion buildup hours preceding nocturnal boundary-layer collapse.
-    \item \textbf{Upwind Neighbor Buffering in \texttt{ST-SatGNN}}: Strikingly, \texttt{ST-SatGNN} experiences less than half the temporal-drop degradation of isolated-station models ($+0.551$ Single 24h, $+0.862$ Night, $+1.061$ Day). Table~\ref{tab:gnn_share} explains why: \texttt{ST-SatGNN} allocates \textbf{22.7\%--31.7\%} of its total attribution to \textbf{Upwind Neighbor IR} (peaking at \textbf{31.7\%} at night when regional smoke plumes advect across valleys), while explicitly dropping spatial neighbors degrades MAE by $+0.168$ to $+0.236\,\mu\mathrm{g/m}^3$.
+    \item \textbf{Spatial Neighbor Buffering in \texttt{ST-SatGNN}}: Strikingly, \texttt{ST-SatGNN} experiences less than half the temporal-drop degradation of isolated-station models ($+0.551$ Single 24h, $+0.862$ Night, $+1.061$ Day). Table~\ref{tab:gnn_share} explains why: \texttt{ST-SatGNN} allocates \textbf{22.7\%--31.7\%} of its total attribution to \textbf{Spatial Neighbor IR} (peaking at \textbf{31.7\%} at night when regional haze blankets basins), while explicitly dropping spatial neighbors degrades MAE by $+0.168$ to $+0.236\,\mu\mathrm{g/m}^3$.
 \end{itemize}
 
 \begin{figure}[!htbp]
@@ -1005,7 +1118,7 @@ Figure~\ref{fig:ablation} and Table~\ref{tab:gnn_share} quantify the causal nece
 \footnotesize
 \begin{tabular}{l r r r r r r}
 \toprule
-\textbf{Regime} & \textbf{Self 48\,h IR} & \textbf{Self Static Topo} & \textbf{Upwind Neighbor IR} & \textbf{Edge Geom.} & \textbf{Drop Neighbors} & \textbf{Drop 48\,h History} \\
+\textbf{Regime} & \textbf{Self 48\,h IR} & \textbf{Self Static Topo} & \textbf{Spatial Neighbor IR} & \textbf{Edge Geom.} & \textbf{Drop Neighbors} & \textbf{Drop 48\,h History} \\
  & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{($\Delta$MAE)} & \textbf{($\Delta$MAE)} \\
 \midrule
 Day & 53.9 & 16.3 & \textbf{27.9} & 1.8 & +0.168 (+2.84\%) & +1.061 (+17.92\%) \\
@@ -1014,6 +1127,31 @@ Single 24h & 61.2 & 14.7 & \textbf{22.7} & 1.4 & \textbf{+0.236 (+3.91\%)} & +0.
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Counterfactual Graph Perturbations and Wind-Alignment Attention Audit}
+\label{sec:gnn_cf}
+Because \texttt{ST-SatGNN} constructs candidate neighborhoods via isotropic $k$-NN ($K=6$, $R_{\max}=250$\,km), high neighbor attribution alone does not prove that the graph learns physical spatial structure or upwind transport rather than isotropic spatial smoothing. Table~\ref{tab:gnn_cf} evaluates all saved \texttt{ST-SatGNN} checkpoints on full OOT 2026 under five inference-time counterfactual graph interventions and correlates extracted spatial attention weights $\alpha_{ij}$ against ECMWF 10\,m wind alignment ($\cos\phi_{ij} = (-\sin\theta_{ij} u_{10} - \cos\theta_{ij} v_{10})/\|\mathbf{v}_{10}\|$, where $+1$ is strictly upwind and $-1$ is strictly downwind).
+
+\begin{table}[!htbp]
+\centering
+\caption{\texttt{ST-SatGNN} counterfactual graph ablation ($\Delta$MAE / $\Delta\Rsq$ vs.\ \texttt{true\_graph}) and wind-alignment attention audit on OOT 2026 (\texttt{full\_ecmwf}).}
+\label{tab:gnn_cf}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{l r r r r | r r r r}
+\toprule
+\textbf{Regime ($N$)} & \textbf{True Graph} & \textbf{Random Nbrs} & \textbf{Flipped Azimuth} & \textbf{No Neighbors} & \multicolumn{4}{c}{\textbf{Mean Spatial Attention $\bar{\alpha}_{ij}$ ($v_{10} \ge 2.5$\,m/s)}} \\
+ & \textbf{MAE ($\Rsq$)} & \textbf{$\Delta$MAE ($\Delta\Rsq$)} & \textbf{$\Delta$MAE ($\Delta\Rsq$)} & \textbf{$\Delta$MAE ($\Delta\Rsq$)} & \textbf{Upwind} & \textbf{Crosswind} & \textbf{Downwind} & \textbf{Welch $t$ ($r$)} \\
+\midrule
+Single 24h ($157{,}462$) & 5.918 (0.707) & \textbf{+0.721 ($-$0.067)} & \textbf{+0.033 ($-$0.004)} & +0.237 ($-$0.011) & 0.1850 & 0.1895 & 0.1911 & $-$21.3 ($-$0.042) \\
+Day ($81{,}494$) & 5.891 (0.725) & \textbf{+1.914 ($-$0.178)} & \textbf{+0.033 ($-$0.003)} & +0.185 ($-$0.011) & 0.1822 & 0.1898 & 0.1916 & $-$23.6 ($-$0.064) \\
+Night ($75{,}968$) & 6.018 (0.688) & \textbf{+1.617 ($-$0.169)} & \textbf{+0.026 ($-$0.004)} & +0.166 ($-$0.013) & 0.1798 & 0.1910 & 0.1962 & $-$37.3 ($-$0.108) \\
+\bottomrule
+\multicolumn{9}{l}{\scriptsize Zeroing edge elevation difference (\texttt{zero\_elev\_diff}) yields negligible change ($\Delta\mathrm{MAE} = -0.003$ to $-0.005$); static terrain is already encoded via self-station DEM FiLM.}
+\end{tabular}
+\end{table}
+
+Two clear scientific conclusions emerge from Table~\ref{tab:gnn_cf}. First, \textbf{spatial satellite context is genuinely informative and directionally sensitive}: replacing real neighbors with mismatched random stations causes severe accuracy collapse ($\Delta\mathrm{MAE} = +0.721$ to $+1.914\,\mu\mathrm{g/m}^3$, $\Rsq$ plunging from $0.725$ to $0.547$ in Day), and negating edge azimuth vectors (\texttt{flipped\_azimuth}) consistently degrades MAE across all three regimes ($+0.026$ to $+0.033\,\mu\mathrm{g/m}^3$), whereas zeroing edge elevation difference has negligible impact because elevation is already encoded by self-station DEM FiLM. Second, \textbf{attention is not strictly upwind-exclusive}: weights are broadly distributed across upwind ($0.180$--$0.185$), crosswind ($0.190$--$0.191$), and downwind ($0.191$--$0.196$) neighbors, with a slight statistically significant downwind tilt at night ($t=-37.3$, $r=-0.108$). Thus, under isotropic $k$-NN connectivity, \texttt{ST-SatGNN} primarily exploits \emph{mesoscale regional plume coherence and directional spatial gradients} rather than strictly upwind-only advection---motivating explicit wind-aligned graph masking in future architectures.
 
 % ==============================================================================
 % SECTION 7: DISCUSSION & LIMITATIONS
@@ -1025,15 +1163,15 @@ Single 24h & 61.2 & 14.7 & \textbf{22.7} & 1.4 & \textbf{+0.236 (+3.91\%)} & +0.
 A core scientific insight of this work is why \texttt{pure\_satellite} (34 features, MAE $6.187$) outperformed \texttt{full} (45 features, MAE $6.340$), yet \texttt{full\_ecmwf} (55 features, MAE $5.733$) decisively surpassed both. Surface pressure gradients and surrounding relative humidity alone do not disambiguate whether a cool thermal-IR signature stems from a shallow, polluted nocturnal inversion or from ventilated, moist maritime air; as a result, models trained on \texttt{full} exhibited $+2.4$ to $+2.7\,\mu\mathrm{g/m}^3$ positive bias across Central Thailand. Adding explicit 2\,m temperature, dewpoint depression, $\mathrm{bt13\_minus\_t2m}$, 10\,m wind vectors, precipitation, and planetary boundary-layer height directly resolves the vertical mixing volume and wet-scavenging state, letting Himawari-8/9 thermal-IR BTDs (\texttt{btd\_13\_11}, \texttt{bt\_b10}) focus purely on aerosol and smoke-plume signatures.
 
 \subsection{Accuracy vs.\ High-Risk Recall Trade-off and Quantile Calibration}
-Transitioning from \texttt{full} to \texttt{full\_ecmwf} improved nationwide MAE ($-0.607\,\mu\mathrm{g/m}^3$), $\Rsq$ ($+0.0340$), and AQI accuracy ($+3.78\%$), but reduced High-Risk Recall ($\ge 37.5\,\mu\mathrm{g/m}^3$) on the top NNLS stack from $77.55\%$ to $73.70\%$ ($-3.85$ percentage points; still $+3.45$ pp above \texttt{pure\_satellite}'s $70.25\%$). Regional bias analysis indicates this shift is an artifact of eliminating positive over-prediction bias in Central and East Thailand rather than degradation in severe smoke zones (in fact, Northeast High-Risk Recall \emph{increased} from $71.8\%$ to $77.0\%$ on \texttt{ST-SatGNN}, and Northern recall remained $87.6\%$--$88.2\%$). Because five of our v2 architectures output non-crossing $[P_{10}, P_{50}, P_{90}]$ quantiles, operational warning agencies can decouple point-nowcast accuracy ($P_{50}$) from public-health alerting by triggering advisories on calibrated upper quantiles (e.g., $P_{70}$--$P_{80}$) without sacrificing MAE.
+Transitioning from \texttt{full} to \texttt{full\_ecmwf} improved nationwide MAE ($-0.607\,\mu\mathrm{g/m}^3$), $\Rsq$ ($+0.0340$), and AQI accuracy ($+3.78\%$), while reducing High-Risk Recall ($\ge 37.5\,\mu\mathrm{g/m}^3$) on the top NNLS stack from $77.55\%$ to $73.70\%$ ($-3.85$ pp; still $+3.45$ pp above \texttt{pure\_satellite}'s $70.25\%$). Regional bias analysis indicates this shift stems from eliminating positive over-prediction bias in Central and East Thailand rather than degradation in severe smoke zones (Northeast recall increased from $71.8\%$ to $77.0\%$ on \texttt{ST-SatGNN}, and Northern recall remained $87.6\%$--$88.2\%$). Our empirical upper-quantile alert sweep (Table~\ref{tab:aqi_quantiles}b) confirms that agencies can decouple point estimation ($P_{50}$) from public-health advisories: triggering alerts at $P_{70}$ or $P_{80}$ boosts High-Risk Recall to $85.35\%$--$89.13\%$ ($11.2\%$--$13.6\%$ FAR) without degrading MAE, while split-conformal recalibration should be layered atop raw $[P_{10}, P_{90}]$ intervals ($54.8\%$--$59.9\%$ empirical OOT coverage) to achieve nominal 80\% uncertainty bounds.
 
 \subsection{Methodological Limitations, NWP Vintage, and Operational Deployment}
 Four methodological and operational limitations warrant explicit discussion:
 \begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt,topsep=2pt]
-    \item \textbf{ECMWF Data Vintage and Real-Time Deployment}: Historical training and OOT 2026 evaluation used archived short-range ECMWF IFS analysis fields from the Open-Meteo Archive API (\texttt{models=ecmwf\_ifs}, Table~\ref{tab:vintage}), which may exhibit slightly lower meteorological error than real-time 6--12\,h operational ECMWF HRES forecast lead times. Quantifying the exact archive-vs-live forecast degradation remains necessary prior to live operational alerting, while our \texttt{pure\_satellite} suite (MAE $6.187$) provides a strictly zero-look-ahead, real-time fallback whenever NWP feeds are unavailable or offshore.
-    \item \textbf{No Direct Head-to-Head Daytime AOD Benchmark}: While this study establishes all-hour $\pmtwofive$ estimation without visible AOD and demonstrates daytime-nighttime parity ($5.672$ vs.\ $5.799$), direct co-located comparison against MODIS MAIAC or Himawari Level-2 AOD on clear-sky daytime subsets is left as future work.
-    \item \textbf{Low-Variance Southern Peninsula and Extreme Northern Peaks}: In South Thailand (obs.\ mean $12.50\,\mu\mathrm{g/m}^3$), residual $+3.9\,\mu\mathrm{g/m}^3$ positive bias yields negative $\Rsq$ ($-0.33$ to $-1.08$), motivating OOF-fitted regional bias calibration. In North Thailand, although \texttt{ST-SatGNN} attains $\Rsq = 0.7344$ and near-zero mean bias ($+0.14$), high RMSE ($19.45\,\mu\mathrm{g/m}^3$) during extreme $>150\,\mu\mathrm{g/m}^3$ valley-trapping peaks suggests integrating fire radiative power (FRP) and vertical aerosol profiles (e.g., CAMS).
-    \item \textbf{Extended Diagnostics and Spatial-Temporal Audit}: While 3-fold GroupKFold OOF ($5.091$) evaluates unseen-station spatial generalization and OOT 2026 evaluates temporal generalization, our companion diagnostic pipeline (\texttt{scripts/\allowbreak paper\_\allowbreak revision\_\allowbreak diagnostics.py}) provides zero-retraining evaluation of fold-matched strict spatio-temporal holdout (unseen station $\times$ unseen year 2026), zero-shot cross-network validation on AirGradient stations, directional counterfactual tests for \texttt{ST-SatGNN} (azimuth flip, random neighbors, upwind-vs-downwind attention alignment), full AQI confusion matrices, and $P_{10}/P_{50}/P_{90}$ empirical coverage; tree-SHAP for \texttt{Lag-GBDT} and synchronizing the updated $767\text{k}$ Core-4 reference and Phase-5 dataset audit complete the benchmark record.
+    \item \textbf{ECMWF Data Vintage and Real-Time Deployment}: Historical training and OOT 2026 evaluation used archived short-range ECMWF IFS analysis fields from the Open-Meteo Archive API (\texttt{models=ecmwf\_ifs}, Table~\ref{tab:vintage}), which may exhibit slightly lower meteorological error than real-time 6--12\,h operational ECMWF HRES forecast lead times. Quantifying exact archive-vs-live forecast degradation (via real-time forecast archiving or meteorological perturbation sensitivity testing, supported in our open diagnostic suite) remains necessary prior to live alerting, while our \texttt{pure\_satellite} suite (MAE $6.187$) provides a strictly zero-look-ahead, real-time fallback whenever NWP feeds are unavailable or offshore.
+    \item \textbf{No Direct Head-to-Head Daytime AOD Benchmark}: While this study establishes all-hour $\pmtwofive$ estimation without visible AOD and demonstrates daytime-nighttime parity ($5.672$ vs.\ $5.799$), direct co-located comparison against MODIS MAIAC or Himawari Level-2 AOD on clear-sky daytime subsets is left as future work. In Thailand's dry burning season and monsoon transitions, passive VIS/NIR AOD retrievals suffer 60\%--80\% missingness under clouds and optically thick smoke; consequently, restricting comparison strictly to valid midday AOD pixels introduces severe clear-sky selection bias that does not reflect operational 24/7 exposure.
+    \item \textbf{Southern Inter-Annual Regime Shift and Extreme Northern Peaks}: Post-hoc regional bias calibration fit strictly on training OOF South reveals near-zero historical bias ($+0.106\,\mu\mathrm{g/m}^3$ on Hybrid NNLS; $-0.514$ on \texttt{ST-SatGNN}), meaning the $+3.94$ to $+5.13\,\mu\mathrm{g/m}^3$ OOT 2026 Southern bias (and negative $\Rsq$) cannot be removed by a static offset (adjusted NNLS South MAE $6.16$ vs.\ $6.25$, $\Rsq = -0.574$) and instead reflects an inter-annual cleaner maritime background shift in 2026. Conversely, during extreme Northern biomass peaks ($>150\,\mu\mathrm{g/m}^3$, $N=427$, obs.\ mean $206.56$), predictions saturate at $107.9$--$118.3\,\mu\mathrm{g/m}^3$ ($6.3\%$--$16.9\%$ recall), motivating future integration of fire radiative power (FRP) and vertical CAMS aerosol profiles.
+    \item \textbf{Explicit Wind-Aligned Graphs, Conformal Uncertainty, and Tree Explainability}: While Section~\ref{sec:gnn_cf} verified strong spatial context value and directional azimuth sensitivity in \texttt{ST-SatGNN}, isotropic $k$-NN attention remained broadly distributed across upwind and downwind edges; future work will test explicit wind-sector graph masking, split-conformalized quantile regression (CQR) to lift 80\% interval coverage from $54.8\%$--$59.9\%$ to nominal 80\%, and tree-SHAP attribution for \texttt{Lag-GBDT}.
 \end{enumerate}
 
 % ==============================================================================
@@ -1042,7 +1180,7 @@ Four methodological and operational limitations warrant explicit discussion:
 \section{Conclusion}
 \label{sec:conclusion}
 
-We demonstrated that continuous, accurate, zero-target-leakage 24/7 $\pmtwofive$ nowcasting across Thailand is achievable without daytime visible AOD by combining 48-hour causal sequences of five core Himawari-8/9 thermal infrared channels, Copernicus 30\,m terrain geometry, edge-conditioned upwind satellite graph modeling (\texttt{ST-SatGNN}), and unified 9\,km ECMWF IFS atmospheric physics. Across a strict Out-of-Time 2026 national benchmark ($157{,}462$ observations over 202 Air4Thai stations), our Day/Night-routed \texttt{full\_ecmwf} Hybrid DL + Lag-GBDT NNLS stack achieves OOT MAE $= \mathbf{5.733\,\mu\mathrm{g/m}^3}$, RMSE $= \mathbf{9.959\,\mu\mathrm{g/m}^3}$, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$, and 62.59\% Thailand AQI accuracy, with virtually identical daytime ($5.672$) and nighttime ($5.799$) error. Mechanistic explainability and structural ablations across all 27 deep-learning runs provide empirical evidence consistent with direct thermodynamic, wind, and boundary-layer feature substitution, 48-hour diurnal accumulation memory, and 22.7\%--31.7\% spatial neighbor attribution---establishing a transparent, zero-target-leakage blueprint for all-hour satellite air-quality estimation across cloud-prone tropical regions.
+We demonstrated that continuous, accurate, zero-target-leakage 24/7 instantaneous surface $\pmtwofive$ estimation across Thailand is achievable without daytime visible AOD by combining 48-hour causal sequences of five core Himawari-8/9 thermal infrared channels, Copernicus 30\,m terrain geometry, edge-conditioned spatial satellite graph modeling (\texttt{ST-SatGNN}), and unified 9\,km ECMWF IFS atmospheric physics. Across a strict Out-of-Time January--September 2026 national benchmark ($157{,}462$ observations over 202 Air4Thai stations), our Day/Night-routed \texttt{full\_ecmwf} Hybrid DL + Lag-GBDT NNLS stack achieves OOT MAE $= \mathbf{5.733\,\mu\mathrm{g/m}^3}$, RMSE $= \mathbf{9.959\,\mu\mathrm{g/m}^3}$, $\Rsq = \mathbf{0.7141}$, Pearson $r = \mathbf{0.8507}$, and 62.59\% Thailand AQI accuracy, with virtually identical daytime ($5.672$) and nighttime ($5.799$) error. Crucially, fold-matched strict spatio-temporal holdout (unseen station $\times$ unseen year 2026; \texttt{ST-SatGNN} MAE $= 6.793$, $\Rsq = 0.6349$, $r = 0.7988$) and zero-shot external validation on 227 independent AirGradient stations ($N = 178{,}044$, $r = 0.7720$, $\Rsq = 0.5480$) verify genuine cross-site and cross-network transfer. Mechanistic explainability, counterfactual graph perturbations, and causal ablations across all 27 deep-learning runs provide empirical evidence consistent with ECMWF thermodynamic/wind/BLH feature substitution, 48-hour diurnal accumulation memory, and directionally sensitive mesoscale spatial context---establishing a transparent, zero-target-leakage blueprint for all-hour satellite air-quality estimation across cloud-prone tropical regions.
 
 % ==============================================================================
 % REFERENCES
