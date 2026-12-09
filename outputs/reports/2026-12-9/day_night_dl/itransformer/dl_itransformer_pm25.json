@@ -1,0 +1,211 @@
+{
+  "generated_at": "2026-12-06T15:54:23.816814+00:00",
+  "arch_key": "itransformer",
+  "arch_display_name": "03. iTransformer (Inverted Variate-Token)",
+  "input_mode": "sequence",
+  "pollutant": "pm25",
+  "config": {
+    "matrix_path": "/content/drive/MyDrive/dust_project/data/features/unified_pm25_matrix.parquet",
+    "providers": [
+      "Air4Thai"
+    ],
+    "feature_sets": [
+      "full_ecmwf"
+    ],
+    "split_date": "2026-01-01",
+    "tz": "Asia/Bangkok",
+    "day_start_hour": 6,
+    "day_end_hour": 18,
+    "cv": 3,
+    "loss_name": "tweedie",
+    "tweedie_p": 1.3,
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "size_preset": "base",
+    "seq_len": 17,
+    "cadence_hours": 3.0,
+    "epochs": 45,
+    "batch_size": 512,
+    "lr": 0.001,
+    "weight_decay": 0.02,
+    "patience": 8,
+    "grad_clip": 1.0,
+    "step_dropout": 0.05,
+    "dropout": 0.15,
+    "input_noise": 0.0,
+    "skip_single_24h": false,
+    "skip_day_night": false,
+    "device": "cuda",
+    "amp": "torch.bfloat16",
+    "models_root": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/day_night_dl/itransformer",
+    "report_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/reports/day_night_dl/itransformer"
+  },
+  "comparisons": {
+    "full_ecmwf__air4thai": {
+      "feature_set": "full_ecmwf",
+      "provider": "Air4Thai",
+      "n_features": 55,
+      "n_dynamic": 47,
+      "n_static": 8,
+      "n_groups": 236,
+      "train_counts": {
+        "all": 767581,
+        "day": 410327,
+        "night": 357254
+      },
+      "oot_counts": {
+        "all": 157462,
+        "day": 81494,
+        "night": 75968
+      },
+      "single_24h": {
+        "n_params": 468417,
+        "fit_total_seconds": 2835.4,
+        "oof_all": {
+          "n": 767581,
+          "mae": 6.089,
+          "rmse": 9.856,
+          "r2": 0.6773,
+          "pearson_r": 0.8266,
+          "mean_bias": -0.5465,
+          "aqi_acc": 60.73,
+          "high_risk_recall": 70.06
+        },
+        "oof_day": {
+          "n": 410327,
+          "mae": 6.026,
+          "rmse": 9.714,
+          "r2": 0.6819,
+          "pearson_r": 0.8291,
+          "mean_bias": -0.5276,
+          "aqi_acc": 61.0,
+          "high_risk_recall": 70.05
+        },
+        "oof_night": {
+          "n": 357254,
+          "mae": 6.162,
+          "rmse": 10.016,
+          "r2": 0.6721,
+          "pearson_r": 0.8238,
+          "mean_bias": -0.5683,
+          "aqi_acc": 60.43,
+          "high_risk_recall": 70.06
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 6.652,
+          "rmse": 11.483,
+          "r2": 0.6199,
+          "pearson_r": 0.7917,
+          "mean_bias": 1.5471,
+          "aqi_acc": 57.74,
+          "high_risk_recall": 75.69
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 6.59,
+          "rmse": 11.275,
+          "r2": 0.6284,
+          "pearson_r": 0.797,
+          "mean_bias": 1.5299,
+          "aqi_acc": 58.09,
+          "high_risk_recall": 74.92
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.719,
+          "rmse": 11.701,
+          "r2": 0.611,
+          "pearson_r": 0.7861,
+          "mean_bias": 1.5656,
+          "aqi_acc": 57.36,
+          "high_risk_recall": 76.51
+        }
+      },
+      "day_night_split": {
+        "n_params_per_model": 468417,
+        "fit_total_seconds": 3278.4,
+        "day_fit_seconds": 1833.1,
+        "night_fit_seconds": 1445.3,
+        "oof_all": {
+          "n": 767581,
+          "mae": 6.137,
+          "rmse": 9.738,
+          "r2": 0.685,
+          "pearson_r": 0.8294,
+          "mean_bias": -0.6146,
+          "aqi_acc": 60.1,
+          "high_risk_recall": 67.93
+        },
+        "oof_day": {
+          "n": 410327,
+          "mae": 5.951,
+          "rmse": 9.45,
+          "r2": 0.6989,
+          "pearson_r": 0.8374,
+          "mean_bias": -0.7393,
+          "aqi_acc": 61.03,
+          "high_risk_recall": 67.61
+        },
+        "oof_night": {
+          "n": 357254,
+          "mae": 6.35,
+          "rmse": 10.059,
+          "r2": 0.6692,
+          "pearson_r": 0.8209,
+          "mean_bias": -0.4713,
+          "aqi_acc": 59.03,
+          "high_risk_recall": 68.29
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 6.236,
+          "rmse": 10.768,
+          "r2": 0.6658,
+          "pearson_r": 0.8194,
+          "mean_bias": 1.1272,
+          "aqi_acc": 59.6,
+          "high_risk_recall": 73.66
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 6.149,
+          "rmse": 10.438,
+          "r2": 0.6815,
+          "pearson_r": 0.8291,
+          "mean_bias": 0.8036,
+          "aqi_acc": 59.83,
+          "high_risk_recall": 69.9
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.33,
+          "rmse": 11.111,
+          "r2": 0.6493,
+          "pearson_r": 0.81,
+          "mean_bias": 1.4744,
+          "aqi_acc": 59.35,
+          "high_risk_recall": 77.66
+        }
+      },
+      "delta_split_minus_single": {
+        "oot_all_mae": -0.416,
+        "oot_all_r2": 0.0459,
+        "oot_day_mae": -0.441,
+        "oot_night_mae": -0.389,
+        "single_oot_oof_gap": 0.563,
+        "split_oot_oof_gap": 0.099,
+        "verdict": "DAY/NIGHT WINS"
+      },
+      "saved_paths": {
+        "single_24h_model_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/day_night_dl/itransformer/exp_2km_full_ecmwf_air4thai_single24h_pm25",
+        "day_model_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/day_night_dl/itransformer/exp_2km_full_ecmwf_air4thai_day_pm25",
+        "night_model_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/day_night_dl/itransformer/exp_2km_full_ecmwf_air4thai_night_pm25",
+        "router_manifest": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/day_night_dl/itransformer/day_night_dl_router_itransformer_full_ecmwf_air4thai_pm25.json"
+      }
+    }
+  }
+}

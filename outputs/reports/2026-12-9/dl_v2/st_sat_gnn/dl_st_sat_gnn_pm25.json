@@ -1,0 +1,131 @@
+{
+  "generated_at": "2026-12-09T13:52:28.044743+00:00",
+  "arch_key": "st_sat_gnn",
+  "arch_display_name": "08. Spatio-Temporal Satellite GNN (ST-SatGNN)",
+  "input_mode": "spatiotemporal_graph",
+  "pollutant": "pm25",
+  "config": {
+    "matrix_path": "/content/drive/MyDrive/dust_project/data/features/unified_pm25_matrix.parquet",
+    "providers": [
+      "Air4Thai"
+    ],
+    "feature_sets": [
+      "full_ecmwf"
+    ],
+    "split_date": "2026-01-01",
+    "cv": 3,
+    "loss_name": "pinball",
+    "size_preset": "base",
+    "seq_len": 17,
+    "cadence_hours": 3.0,
+    "k_neighbors": 6,
+    "max_dist_km": 250.0,
+    "dropout": 0.2,
+    "nbr_dropout": 0.15,
+    "weight_decay": 0.02,
+    "input_noise": 0.02,
+    "include_day_night": true,
+    "models_root": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/dl_v2/st_sat_gnn",
+    "report_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/reports/dl_v2/st_sat_gnn"
+  },
+  "comparisons": {
+    "full_ecmwf__air4thai": {
+      "feature_set": "full_ecmwf",
+      "provider": "Air4Thai",
+      "n_features": 55,
+      "single_24h": {
+        "n_params": 364099,
+        "fit_total_seconds": 4707.7,
+        "oof_all": {
+          "n": 767581,
+          "mae": 5.453,
+          "rmse": 8.738,
+          "r2": 0.7464,
+          "pearson_r": 0.8662,
+          "mean_bias": -0.9442,
+          "aqi_acc": 64.31,
+          "high_risk_recall": 72.26
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 5.918,
+          "rmse": 10.082,
+          "r2": 0.707,
+          "pearson_r": 0.8432,
+          "mean_bias": 1.1332,
+          "aqi_acc": 61.71,
+          "high_risk_recall": 73.94
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 5.862,
+          "rmse": 9.841,
+          "r2": 0.7169,
+          "pearson_r": 0.8491,
+          "mean_bias": 1.1612,
+          "aqi_acc": 62.05,
+          "high_risk_recall": 73.6
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 5.979,
+          "rmse": 10.334,
+          "r2": 0.6966,
+          "pearson_r": 0.837,
+          "mean_bias": 1.1032,
+          "aqi_acc": 61.35,
+          "high_risk_recall": 74.29
+        }
+      },
+      "saved_paths": {
+        "single_24h_model_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/dl_v2/st_sat_gnn/exp_2km_full_ecmwf_air4thai_single24h_pm25",
+        "day_model_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/dl_v2/st_sat_gnn/exp_2km_full_ecmwf_air4thai_day_pm25",
+        "night_model_dir": "/content/drive/MyDrive/dust_project/outputs_v3/pm25/models/dl_v2/st_sat_gnn/exp_2km_full_ecmwf_air4thai_night_pm25"
+      },
+      "day_night_split": {
+        "n_params_per_model": 364099,
+        "fit_total_seconds": 7279.4,
+        "oof_all": {
+          "n": 767581,
+          "mae": 5.415,
+          "rmse": 8.58,
+          "r2": 0.7554,
+          "pearson_r": 0.8708,
+          "mean_bias": -0.7523,
+          "aqi_acc": 64.31,
+          "high_risk_recall": 73.36
+        },
+        "oot_all": {
+          "n": 157462,
+          "mae": 5.953,
+          "rmse": 10.087,
+          "r2": 0.7067,
+          "pearson_r": 0.843,
+          "mean_bias": 1.1584,
+          "aqi_acc": 60.99,
+          "high_risk_recall": 72.29
+        },
+        "oot_day": {
+          "n": 81494,
+          "mae": 5.891,
+          "rmse": 9.701,
+          "r2": 0.7249,
+          "pearson_r": 0.8548,
+          "mean_bias": 1.3269,
+          "aqi_acc": 61.65,
+          "high_risk_recall": 72.44
+        },
+        "oot_night": {
+          "n": 75968,
+          "mae": 6.018,
+          "rmse": 10.484,
+          "r2": 0.6877,
+          "pearson_r": 0.8326,
+          "mean_bias": 0.9777,
+          "aqi_acc": 60.28,
+          "high_risk_recall": 72.12
+        }
+      }
+    }
+  }
+}

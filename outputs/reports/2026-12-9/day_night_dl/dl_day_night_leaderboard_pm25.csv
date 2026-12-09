@@ -1,0 +1,13 @@
+model,loss,feature_set,provider,strategy,n_params,oof_all_mae,oof_all_r2,oot_all_mae,oot_all_rmse,oot_all_r2,oot_all_pearson_r,oot_all_aqi_acc,oot_all_high_risk_recall,oot_day_mae,oot_night_mae,oot_oof_gap,fit_total_seconds
+DL-Seq RegBlend (3 seq archs),reg_mae,full_ecmwf,Air4Thai,Day/Night Split,,5.386,0.7508,5.917,10.049,0.7089,0.847,60.87,74.58,5.877,5.96,0.531,0.0
+DL-NNLS Blend (4 archs),nnls,full_ecmwf,Air4Thai,Day/Night Split,,5.334,0.7539,5.953,10.139,0.7037,0.8457,60.44,74.04,5.889,6.021,0.619,0.0
+DL-NNLS Blend (4 archs),nnls,full_ecmwf,Air4Thai,Single 24h,,5.301,0.7582,5.976,10.252,0.697,0.8404,60.46,74.77,5.939,6.017,0.675,0.0
+DL-Seq RegBlend (3 seq archs),reg_mae,full_ecmwf,Air4Thai,Single 24h,,5.334,0.7556,6.001,10.254,0.6969,0.8391,60.42,75.27,5.965,6.038,0.667,0.0
+01. Physics-Gated Temporal IR-Net (TCN+PLR+FiLM),tweedie,full_ecmwf,Air4Thai,Day/Night Split,317569.0,5.657,0.7226,6.042,10.166,0.7021,0.8413,60.09,74.61,5.975,6.113,0.385,3243.7
+04. TFT-Lite (Static/Dynamic VSN + LSTM + IMHA),pinball,full_ecmwf,Air4Thai,Single 24h,365723.0,5.98,0.7052,6.072,10.278,0.6955,0.8371,59.7,69.09,6.04,6.106,0.092,4813.1
+04. TFT-Lite (Static/Dynamic VSN + LSTM + IMHA),pinball,full_ecmwf,Air4Thai,Day/Night Split,365723.0,6.013,0.7057,6.093,10.173,0.7017,0.842,59.33,70.06,6.159,6.022,0.08,5901.5
+01. Physics-Gated Temporal IR-Net (TCN+PLR+FiLM),tweedie,full_ecmwf,Air4Thai,Single 24h,317569.0,5.601,0.7353,6.098,10.265,0.6963,0.8373,59.83,74.46,6.062,6.137,0.497,3040.6
+03. iTransformer (Inverted Variate-Token),tweedie,full_ecmwf,Air4Thai,Day/Night Split,468417.0,6.137,0.685,6.236,10.768,0.6658,0.8194,59.6,73.66,6.149,6.33,0.099,3278.4
+03. iTransformer (Inverted Variate-Token),tweedie,full_ecmwf,Air4Thai,Single 24h,468417.0,6.089,0.6773,6.652,11.483,0.6199,0.7917,57.74,75.69,6.59,6.719,0.563,2835.4
+02. TabM (BatchEnsemble k=32 + PLE),tweedie,full_ecmwf,Air4Thai,Single 24h,714304.0,6.789,0.5966,7.46,12.96,0.5158,0.7211,53.29,61.0,7.377,7.549,0.671,2151.9
+02. TabM (BatchEnsemble k=32 + PLE),tweedie,full_ecmwf,Air4Thai,Day/Night Split,714304.0,6.596,0.6191,7.534,12.814,0.5267,0.7293,52.7,61.53,7.278,7.81,0.938,2079.5
