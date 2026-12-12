@@ -39,7 +39,7 @@ from src.models.dl.trainer import FEATURE_SET_MAP, build_dl_model, get_arch_mode
 def _build_deterministic_matrix(n_stations: int = 4) -> pd.DataFrame:
     rows = []
     utc_hours = [0, 3, 6, 9, 12, 15, 18, 21]
-    dates = ["2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02"]
+    dates = ["2025-12-27", "2025-12-28", "2025-12-29", "2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02"]
     for stn_i in range(n_stations):
         elev = 50.0 + stn_i * 80.0
         coast = 20.0 + stn_i * 30.0

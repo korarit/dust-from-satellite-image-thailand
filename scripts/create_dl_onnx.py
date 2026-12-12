@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import inspect
 import json
 import logging
 import os
@@ -93,6 +94,18 @@ def _export_single_fold_to_onnx(
     dynamic_axes: Dict[str, Dict[int, str]] = {name: {0: "batch"} for name in ordered_input_names}
     dynamic_axes["output"] = {0: "batch"}
 
+    export_kwargs: Dict[str, Any] = {
+        "input_names": ordered_input_names,
+        "output_names": ["output"],
+        "dynamic_axes": dynamic_axes,
+        "opset_version": int(opset),
+        "do_constant_folding": True,
+        "export_params": True,
+    }
+    if "dynamo" in inspect.signature(torch.onnx.export).parameters:
+        # Force TorchScript exporter on PyTorch 2.9+ so `onnxscript` is not required and dynamic_axes works reliably.
+        export_kwargs["dynamo"] = False
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         with torch.no_grad():
@@ -100,12 +113,7 @@ def _export_single_fold_to_onnx(
                 model,
                 dummy_tensors,
                 str(onnx_path),
-                input_names=ordered_input_names,
-                output_names=["output"],
-                dynamic_axes=dynamic_axes,
-                opset_version=int(opset),
-                do_constant_folding=True,
-                export_params=True,
+                **export_kwargs,
             )
 
     onnx_model = onnx.load(str(onnx_path))

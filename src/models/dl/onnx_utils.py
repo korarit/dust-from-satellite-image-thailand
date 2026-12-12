@@ -32,6 +32,7 @@ from src.models.dl.spatiotemporal_gnn import (
     DEFAULT_NBR_LAG_HOURS,
     SpatioTemporalGraphIndex,
     SpatioTemporalSatGNN,
+    _build_st_oot_pack,
 )
 from src.models.dl.trainer import (
     FEATURE_SET_MAP,
@@ -603,6 +604,29 @@ def prepare_oot_context_for_run(
             "y_true": y_true,
         }
 
+    if input_mode == "spatiotemporal_graph":
+        lags = DEFAULT_NBR_LAG_HOURS[:n_nbr_lags] if n_nbr_lags <= len(DEFAULT_NBR_LAG_HOURS) else tuple(float(i * 3) for i in range(n_nbr_lags))[::-1]
+        oot_tl, graph, oot_orig_pos_all = _build_st_oot_pack(
+            train_df_24h=train_df_24h,
+            test_df_24h=test_df_24h,
+            dynamic_cols=roles["dynamic_cols"],
+            static_cols=roles["static_cols"],
+            target_col=target_col,
+            seq_len=seq_len,
+            cadence_hours=cadence_hours,
+            k_neighbors=k_neighbors,
+            max_dist_km=max_dist_km,
+            nbr_lag_hours=lags,
+        )
+        sample_tl_indices = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
+        return {
+            "input_mode": input_mode,
+            "timeline": oot_tl,
+            "graph": graph,
+            "sample_tl_indices": sample_tl_indices,
+            "y_true": y_true,
+        }
+
     oot_tl, oot_orig_pos_all = _build_oot_timeline_with_history(
         train_df_24h=train_df_24h,
         test_df_24h=test_df_24h,
@@ -614,46 +638,13 @@ def prepare_oot_context_for_run(
     )
     sample_tl_indices = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
 
-    graph: Optional[SpatioTemporalGraphIndex] = None
-    if input_mode == "spatiotemporal_graph":
-        if not train_df_24h.empty:
-            _, _, hist_tail_df = _build_history_tail_df(
-                train_df_24h, test_df_24h, seq_len=seq_len, cadence_hours=cadence_hours
-            )
-            combined_df = pd.concat([hist_tail_df, test_df_24h], ignore_index=True)
-        else:
-            combined_df = test_df_24h.reset_index(drop=True)
-        lags = DEFAULT_NBR_LAG_HOURS[:n_nbr_lags] if n_nbr_lags <= len(DEFAULT_NBR_LAG_HOURS) else tuple(float(i * 3) for i in range(n_nbr_lags))[::-1]
-        graph = SpatioTemporalGraphIndex.build(
-            df=combined_df,
-            timeline=oot_tl,
-            k_neighbors=k_neighbors,
-            max_dist_km=max_dist_km,
-            nbr_lag_hours=lags,
-        )
-
     return {
         "input_mode": input_mode,
         "timeline": oot_tl,
-        "graph": graph,
+        "graph": None,
         "sample_tl_indices": sample_tl_indices,
         "y_true": y_true,
     }
-
-
-def _build_history_tail_df(
-    train_df_24h: pd.DataFrame,
-    test_df_24h: pd.DataFrame,
-    seq_len: int,
-    cadence_hours: float,
-) -> Tuple[pd.Timestamp, int, pd.DataFrame]:
-    test_ts = get_timestamp_utc_series(test_df_24h)
-    first_test_ts = test_ts.min()
-    lookback_hours = max(float(seq_len) * float(cadence_hours) + 24.0, 48.0)
-    hist_start = first_test_ts - pd.Timedelta(hours=lookback_hours)
-    train_ts = get_timestamp_utc_series(train_df_24h)
-    hist_tail_df = train_df_24h[train_ts >= hist_start].reset_index(drop=True)
-    return first_test_ts, len(hist_tail_df), hist_tail_df
 
 
 def materialize_fold_inputs(
