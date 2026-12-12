@@ -314,32 +314,53 @@ def test_create_and_benchmark_onnx_all_dl_v1_and_v2(tmp_path: Path):
         "--batch-sizes", "1,8",
         "--warmup", "2",
         "--iters", "5",
+        "--min-bench-sec", "0.1",
         "--threads", "1",
         "--compare-pytorch",
     ])
 
     bench_dir = reports_root / "onnx_benchmark"
     csv_path = bench_dir / "onnx_cpu_benchmark_pm25.csv"
+    op_csv_path = bench_dir / "onnx_cpu_op_profile_pm25.csv"
     json_path = bench_dir / "onnx_cpu_benchmark_pm25.json"
     md_path = bench_dir / "onnx_cpu_benchmark_pm25.md"
     assert csv_path.exists()
+    assert op_csv_path.exists()
     assert json_path.exists()
     assert md_path.exists()
 
     with open(json_path, "r", encoding="utf-8") as f:
         bench_data = json.load(f)
     assert bench_data["system"]["forced_provider"] == "CPUExecutionProvider"
+    assert bench_data["system"]["cpu_brand"]
+    assert bench_data["system"]["logical_cpus"] >= 1
+    assert bench_data["system"]["cpu_simd_capability"]
     assert len(bench_data["run_summaries"]) == 9
     assert len(bench_data["rows"]) == 18  # 9 runs x 2 batch sizes
+    assert len(bench_data["optimization_insights"]) >= 1
 
     df_res = pd.read_csv(csv_path)
     assert set(df_res["suite"]) == {"v1", "v2"}
     assert set(df_res["batch_size"]) == {1, 8}
     assert (df_res["lat_mean_ms"] > 0).all()
+    assert (df_res["cpu_util_pct"] > 0).all()
     assert (df_res["throughput_samples_sec"] > 0).all()
     assert (df_res["peak_rss_mb"] > 0).all()
+    assert (df_res["onnx_node_count"] > 0).all()
+    assert df_res["ort_arena_peak_mb"].notna().all()
+    assert df_res["cpu_brand"].notna().all()
+    assert df_res["oot_prep_share_pct"].notna().all()
     assert (df_res["pt_onnx_max_diff"] < 1e-4).all()
     assert df_res["oot_mae"].notna().all()
+
+    df_ops = pd.read_csv(op_csv_path)
+    assert not df_ops.empty
+    assert {"op_name", "cpu_time_share_pct", "dur_us_per_infer"}.issubset(df_ops.columns)
+
+    md_text = md_path.read_text(encoding="utf-8")
+    assert "Hardware & CPU Specifications" in md_text
+    assert "ONNX Graph & Operator CPU Bottleneck Breakdown" in md_text
+    assert "CPU Optimization Findings & Next Steps" in md_text
 
 
 def test_create_and_benchmark_zero_static_features_synthetic_fallback(tmp_path: Path):
