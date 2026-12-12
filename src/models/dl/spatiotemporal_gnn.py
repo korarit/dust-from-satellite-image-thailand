@@ -426,19 +426,19 @@ class EdgeConditionedSpatialAttention(nn.Module):
         v_t = self.v_proj(nbr_edge).view(bsz, k, self.n_heads, self.d_head).transpose(1, 2)  # (B, H, K, Dh)
 
         scores = torch.matmul(q, k_t.transpose(-2, -1)) / math.sqrt(self.d_head)  # (B, H, 1, K)
-        valid_bool = nbr_valid > 0.5  # (B, K)
-        any_valid = valid_bool.any(dim=-1, keepdim=True)  # (B, 1)
-        safe_valid = torch.where(any_valid, valid_bool, torch.ones_like(valid_bool))
+        valid_f = (nbr_valid > 0.5).to(dtype=scores.dtype)  # (B, K)
+        any_valid_f = (valid_f.sum(dim=-1, keepdim=True) > 0.5).to(dtype=scores.dtype)  # (B, 1)
+        safe_valid_f = valid_f + (1.0 - any_valid_f) * (1.0 - valid_f)
 
-        scores = scores.masked_fill(~safe_valid[:, None, None, :], -1e4)
+        scores = scores * safe_valid_f[:, None, None, :] + (-1e4) * (1.0 - safe_valid_f[:, None, None, :])
         attn = torch.softmax(scores, dim=-1)  # (B, H, 1, K)
         attn_out = torch.matmul(self.attn_drop(attn), v_t)  # (B, H, 1, Dh)
         ctx = attn_out.transpose(1, 2).reshape(bsz, self.d_model)  # (B, D)
         ctx = self.out_proj(ctx)
 
         # If a grid cell has ZERO valid spatial neighbors (e.g. offshore), zero out spatial residual
-        ctx = ctx * any_valid.to(dtype=ctx.dtype)
-        attn_mean = attn.mean(dim=1).squeeze(1) * any_valid.to(dtype=attn.dtype)  # (B, K)
+        ctx = ctx * any_valid_f
+        attn_mean = attn.mean(dim=1).squeeze(1) * any_valid_f  # (B, K)
         return ctx, attn_mean
 
 

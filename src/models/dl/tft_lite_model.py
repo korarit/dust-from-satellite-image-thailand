@@ -231,10 +231,10 @@ class InterpretableMultiHeadAttention(nn.Module):
 
         scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(self.d_attn)  # (B, H, 1, T)
 
-        valid = obs_mask > 0.5
-        any_valid = valid.any(dim=-1, keepdim=True)
-        safe_valid = torch.where(any_valid, valid, torch.ones_like(valid))  # (B, T)
-        scores = scores.masked_fill(~safe_valid.unsqueeze(1).unsqueeze(2), -1e4)
+        valid_f = (obs_mask > 0.5).to(dtype=scores.dtype)
+        any_valid_f = (valid_f.sum(dim=-1, keepdim=True) > 0.5).to(dtype=scores.dtype)
+        safe_valid_f = (valid_f + (1.0 - any_valid_f) * (1.0 - valid_f)).unsqueeze(1).unsqueeze(2)
+        scores = scores * safe_valid_f + (-1e4) * (1.0 - safe_valid_f)
 
         attn_heads = torch.softmax(scores, dim=-1).squeeze(2)  # (B, H, T)
         attn_mean = attn_heads.mean(dim=1)  # (B, T) interpretable mean attention

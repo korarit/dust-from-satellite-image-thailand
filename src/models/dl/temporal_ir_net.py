@@ -94,11 +94,11 @@ class MaskedTemporalAttentionPool(nn.Module):
         # h_seq: (B, D, T), obs_mask: (B, T)
         h_t = h_seq.transpose(1, 2)  # (B, T, D)
         logits = self.score(torch.tanh(self.proj(h_t))).squeeze(-1)  # (B, T)
-        valid = obs_mask > 0.5
-        # Safety: if a sample somehow has all-zero mask, fall back to last step
-        any_valid = valid.any(dim=-1, keepdim=True)
-        safe_valid = torch.where(any_valid, valid, torch.ones_like(valid))
-        masked_logits = logits.masked_fill(~safe_valid, -1e4)
+        valid_f = (obs_mask > 0.5).to(dtype=logits.dtype)
+        # Safety: if a sample somehow has all-zero mask, fall back to uniform valid weights (avoids bool Where(16) in ORT CPU)
+        any_valid_f = (valid_f.sum(dim=-1, keepdim=True) > 0.5).to(dtype=logits.dtype)
+        safe_valid_f = valid_f + (1.0 - any_valid_f) * (1.0 - valid_f)
+        masked_logits = logits * safe_valid_f + (-1e4) * (1.0 - safe_valid_f)
         weights = torch.softmax(masked_logits, dim=-1)  # (B, T)
         pooled = torch.einsum("bt,btd->bd", weights, h_t)  # (B, D)
         return pooled, weights

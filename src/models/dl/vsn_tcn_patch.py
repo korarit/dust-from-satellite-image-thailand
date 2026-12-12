@@ -82,7 +82,8 @@ class CausalPatchTransformerBlock(nn.Module):
         q, k, v = qkv[0], qkv[1], qkv[2]  # (B, H, P, Dh)
 
         scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(self.d_head)  # (B, H, P, P)
-        scores = scores.masked_fill(~allowed_mask.unsqueeze(1), -1e4)
+        allowed_f = allowed_mask.to(dtype=scores.dtype)
+        scores = scores * allowed_f.unsqueeze(1) + (-1e4) * (1.0 - allowed_f.unsqueeze(1))
         attn = self.attn_drop(torch.softmax(scores, dim=-1))
         ctx = torch.matmul(attn, v).transpose(1, 2).reshape(bsz, n_p, self.d_model)
 
@@ -151,10 +152,12 @@ class CausalTemporalPatchEncoder(nn.Module):
             h_pad = h_seq
             m_pad = obs_mask
 
-        # Unfold along time dimension -> (B, n_patches, D, patch_len) -> (B, n_patches, patch_len * D)
-        patches = h_pad.unfold(dimension=1, size=p_len, step=stride)  # (B, P, D, p_len)
-        n_patches = patches.shape[1]
-        patches_flat = patches.permute(0, 1, 3, 2).reshape(bsz, n_patches, p_len * d_model)
+        # Extract overlapping causal patches without torch.unfold (ONNX opset-safe)
+        t_pad = int(h_pad.shape[1])
+        starts = list(range(0, t_pad - p_len + 1, stride))
+        patches = torch.stack([h_pad[:, i : i + p_len, :] for i in starts], dim=1)  # (B, P, p_len, D)
+        n_patches = len(starts)
+        patches_flat = patches.reshape(bsz, n_patches, p_len * d_model)
         tokens = self.patch_proj(patches_flat)
 
         if n_patches <= self.pos_emb.shape[1]:
@@ -168,24 +171,27 @@ class CausalTemporalPatchEncoder(nn.Module):
             ).transpose(1, 2)
             tokens = tokens + pos
 
-        # Build NaN-safe causal + valid-patch attention mask: (B, P, P), True = allowed key
-        mask_patches = m_pad.unfold(dimension=1, size=p_len, step=stride)  # (B, P, p_len)
-        patch_valid = mask_patches.max(dim=-1).values > 0.5  # (B, P)
-        # Always keep the final patch (contains t = T - 1) valid
-        patch_valid = patch_valid.clone()
-        patch_valid[:, -1] = True
+        # Build NaN-safe causal + valid-patch attention mask: (B, P, P), 1.0 = allowed key
+        mask_patches = torch.stack([m_pad[:, i : i + p_len] for i in starts], dim=1)  # (B, P, p_len)
+        patch_valid_f = (mask_patches.max(dim=-1).values > 0.5).to(dtype=h_seq.dtype)  # (B, P)
+        # Always keep the final patch (contains t = T - 1) valid without in-place mutation
+        ones_last = torch.ones((bsz, 1), device=h_seq.device, dtype=h_seq.dtype)
+        if n_patches > 1:
+            patch_valid_f = torch.cat([patch_valid_f[:, :-1], ones_last], dim=1)
+        else:
+            patch_valid_f = ones_last
 
-        causal_allowed = torch.tril(
-            torch.ones(n_patches, n_patches, device=h_seq.device, dtype=torch.bool)
+        causal_allowed_f = torch.tril(
+            torch.ones(n_patches, n_patches, device=h_seq.device, dtype=h_seq.dtype)
         )  # (P, P), j <= i
-        allowed = causal_allowed.unsqueeze(0) & patch_valid.unsqueeze(1)  # (B, P, P)
+        allowed_f = causal_allowed_f.unsqueeze(0) * patch_valid_f.unsqueeze(1)  # (B, P, P)
         # Guarantee every query row has at least 1 allowed key (fallback to self-diagonal)
-        eye = torch.eye(n_patches, device=h_seq.device, dtype=torch.bool).unsqueeze(0)
-        no_key = ~allowed.any(dim=-1, keepdim=True)  # (B, P, 1)
-        allowed = torch.where(no_key, eye, allowed)
+        eye_f = torch.eye(n_patches, device=h_seq.device, dtype=h_seq.dtype).unsqueeze(0)
+        any_key_f = (allowed_f.sum(dim=-1, keepdim=True) > 0.5).to(dtype=h_seq.dtype)
+        allowed_f = allowed_f * any_key_f + eye_f * (1.0 - any_key_f)
 
         for blk in self.blocks:
-            tokens = blk(tokens, allowed_mask=allowed)
+            tokens = blk(tokens, allowed_mask=allowed_f)
         tokens = self.final_norm(tokens)
         return tokens[:, -1, :]  # (B, D)
 
