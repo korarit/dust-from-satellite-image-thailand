@@ -1132,6 +1132,7 @@ def run_st_gnn_benchmark(
     nbr_dropout: float = 0.15,
     input_noise: float = 0.02,
     include_day_night: bool = False,
+    skip_single_24h: bool = False,
     device: str = "auto",
     use_amp: bool = True,
     num_workers: int = 2,
@@ -1159,12 +1160,13 @@ def run_st_gnn_benchmark(
     models_out.mkdir(parents=True, exist_ok=True)
     reports_out.mkdir(parents=True, exist_ok=True)
 
+    eff_include_day_night = bool(include_day_night or skip_single_24h)
     logger.info("=" * 84)
     logger.info("🛰️ 08. SPATIO-TEMPORAL SATELLITE GNN (ST-SatGNN) BENCHMARK (%s)", pol_up)
     logger.info("  • Graph    : K=%d neighbors (<= %.0f km) x L=%d lags | ZERO neighbor target leakage",
                 k_neighbors, max_dist_km, len(DEFAULT_NBR_LAG_HOURS))
-    logger.info("  • Loss/Reg : loss=%s | wd=%.2e | drop=%.2f | nbr_drop=%.2f | noise=%.3f",
-                loss_name, weight_decay, dropout, nbr_dropout, input_noise)
+    logger.info("  • Loss/Reg : loss=%s | wd=%.2e | drop=%.2f | nbr_drop=%.2f | noise=%.3f | skip_24h=%s",
+                loss_name, weight_decay, dropout, nbr_dropout, input_noise, skip_single_24h)
     logger.info("=" * 84)
 
     needed_cols = {
@@ -1214,7 +1216,8 @@ def run_st_gnn_benchmark(
             "nbr_dropout": nbr_dropout,
             "weight_decay": weight_decay,
             "input_noise": input_noise,
-            "include_day_night": include_day_night,
+            "include_day_night": eff_include_day_night,
+            "skip_single_24h": bool(skip_single_24h),
             "models_root": str(models_out),
             "report_dir": str(reports_out),
         },
@@ -1276,63 +1279,65 @@ def run_st_gnn_benchmark(
             y_tr_all = tr_p[target_col].to_numpy(dtype=np.float64)
             y_te_all = te_p[target_col].to_numpy(dtype=np.float64) if not te_p.empty else np.array([], dtype=np.float64)
             saved_paths: Dict[str, str] = {}
+            single_summary: Dict[str, Any] = {}
 
-            s_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_single24h_{pol}"
-            res_24h = _train_st_regime_cv(
-                regime_name="single24h", train_df_24h=tr_p, test_df_24h=te_p,
-                train_target_mask=np.ones(len(tr_p), dtype=bool),
-                test_target_mask=np.ones(len(te_p), dtype=bool),
-                feature_cols=active_cols, target_col=target_col, pollutant=pol,
-                save_dir=s_dir, train_tl=tr_tl, train_graph=tr_graph, oot_pack=oot_pack,
-                cv=cv, loss_name=loss_name, tweedie_p=tweedie_p, quantiles=quantiles,
-                size_preset=size_preset, epochs=epochs, batch_size=batch_size, lr=lr,
-                weight_decay=weight_decay, patience=patience, grad_clip=grad_clip,
-                dropout=dropout, step_dropout=step_dropout, nbr_dropout=nbr_dropout,
-                input_noise=input_noise, device=torch_device, amp_dtype=amp_dtype,
-                num_workers=eff_workers, seed=seed, resume=resume,
-            )
-            saved_paths["single_24h_model_dir"] = str(s_dir)
-            for fr in res_24h["fold_records"]:
-                fr.update({"feature_set": fs_name, "provider": prov})
-                fold_rows.append(fr)
+            if not skip_single_24h:
+                s_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_single24h_{pol}"
+                res_24h = _train_st_regime_cv(
+                    regime_name="single24h", train_df_24h=tr_p, test_df_24h=te_p,
+                    train_target_mask=np.ones(len(tr_p), dtype=bool),
+                    test_target_mask=np.ones(len(te_p), dtype=bool),
+                    feature_cols=active_cols, target_col=target_col, pollutant=pol,
+                    save_dir=s_dir, train_tl=tr_tl, train_graph=tr_graph, oot_pack=oot_pack,
+                    cv=cv, loss_name=loss_name, tweedie_p=tweedie_p, quantiles=quantiles,
+                    size_preset=size_preset, epochs=epochs, batch_size=batch_size, lr=lr,
+                    weight_decay=weight_decay, patience=patience, grad_clip=grad_clip,
+                    dropout=dropout, step_dropout=step_dropout, nbr_dropout=nbr_dropout,
+                    input_noise=input_noise, device=torch_device, amp_dtype=amp_dtype,
+                    num_workers=eff_workers, seed=seed, resume=resume,
+                )
+                saved_paths["single_24h_model_dir"] = str(s_dir)
+                for fr in res_24h["fold_records"]:
+                    fr.update({"feature_set": fs_name, "provider": prov})
+                    fold_rows.append(fr)
 
-            oof_all_m = compute_full_slice_metrics(y_tr_all, res_24h["oof_preds"], pollutant=pol)
-            if not te_p.empty:
-                oot_all_m = compute_full_slice_metrics(y_te_all, res_24h["oot_preds"], pollutant=pol)
-                oot_day_m = compute_full_slice_metrics(y_te_all[te_day_mask], res_24h["oot_preds"][te_day_mask], pollutant=pol)
-                oot_night_m = compute_full_slice_metrics(y_te_all[~te_day_mask], res_24h["oot_preds"][~te_day_mask], pollutant=pol)
-            else:
-                oot_all_m = oot_day_m = oot_night_m = compute_full_slice_metrics([], [], pollutant=pol)
+                oof_all_m = compute_full_slice_metrics(y_tr_all, res_24h["oof_preds"], pollutant=pol)
+                if not te_p.empty:
+                    oot_all_m = compute_full_slice_metrics(y_te_all, res_24h["oot_preds"], pollutant=pol)
+                    oot_day_m = compute_full_slice_metrics(y_te_all[te_day_mask], res_24h["oot_preds"][te_day_mask], pollutant=pol)
+                    oot_night_m = compute_full_slice_metrics(y_te_all[~te_day_mask], res_24h["oot_preds"][~te_day_mask], pollutant=pol)
+                else:
+                    oot_all_m = oot_day_m = oot_night_m = compute_full_slice_metrics([], [], pollutant=pol)
 
-            single_summary = {
-                "n_params": res_24h["n_params"],
-                "fit_total_seconds": res_24h["fit_total_seconds"],
-                "oof_all": oof_all_m,
-                "oot_all": oot_all_m,
-                "oot_day": oot_day_m,
-                "oot_night": oot_night_m,
-            }
-            comp_rows.append({
-                "arch": "st_sat_gnn",
-                "feature_set": fs_name,
-                "provider": prov,
-                "strategy": "Single 24h",
-                "loss": loss_name,
-                "n_params": res_24h["n_params"],
-                "oof_all_mae": oof_all_m["mae"],
-                "oof_all_r2": oof_all_m["r2"],
-                "oot_all_mae": oot_all_m["mae"],
-                "oot_all_rmse": oot_all_m["rmse"],
-                "oot_all_r2": oot_all_m["r2"],
-                "oot_all_pearson_r": oot_all_m["pearson_r"],
-                "oot_all_aqi_acc": oot_all_m["aqi_acc"],
-                "oot_all_high_risk_recall": oot_all_m["high_risk_recall"],
-                "oot_day_mae": oot_day_m["mae"],
-                "oot_night_mae": oot_night_m["mae"],
-                "fit_total_seconds": res_24h["fit_total_seconds"],
-            })
-            del res_24h
-            _release_memory(torch_device)
+                single_summary = {
+                    "n_params": res_24h["n_params"],
+                    "fit_total_seconds": res_24h["fit_total_seconds"],
+                    "oof_all": oof_all_m,
+                    "oot_all": oot_all_m,
+                    "oot_day": oot_day_m,
+                    "oot_night": oot_night_m,
+                }
+                comp_rows.append({
+                    "arch": "st_sat_gnn",
+                    "feature_set": fs_name,
+                    "provider": prov,
+                    "strategy": "Single 24h",
+                    "loss": loss_name,
+                    "n_params": res_24h["n_params"],
+                    "oof_all_mae": oof_all_m["mae"],
+                    "oof_all_r2": oof_all_m["r2"],
+                    "oot_all_mae": oot_all_m["mae"],
+                    "oot_all_rmse": oot_all_m["rmse"],
+                    "oot_all_r2": oot_all_m["r2"],
+                    "oot_all_pearson_r": oot_all_m["pearson_r"],
+                    "oot_all_aqi_acc": oot_all_m["aqi_acc"],
+                    "oot_all_high_risk_recall": oot_all_m["high_risk_recall"],
+                    "oot_day_mae": oot_day_m["mae"],
+                    "oot_night_mae": oot_night_m["mae"],
+                    "fit_total_seconds": res_24h["fit_total_seconds"],
+                })
+                del res_24h
+                _release_memory(torch_device)
 
             combo_entry: Dict[str, Any] = {
                 "feature_set": fs_name,
@@ -1342,7 +1347,7 @@ def run_st_gnn_benchmark(
                 "saved_paths": saved_paths,
             }
 
-            if include_day_night and int(tr_day_mask.sum()) >= 4 and int((~tr_day_mask).sum()) >= 4:
+            if eff_include_day_night and int(tr_day_mask.sum()) >= 4 and int((~tr_day_mask).sum()) >= 4:
                 d_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_day_{pol}"
                 n_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_night_{pol}"
                 res_day = _train_st_regime_cv(
@@ -1503,6 +1508,7 @@ def run_st_gnn_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     p.add_argument("--nbr-dropout", type=float, default=0.15)
     p.add_argument("--input-noise", type=float, default=0.02)
     p.add_argument("--include-day-night", action="store_true", default=False)
+    p.add_argument("--skip-single-24h", action="store_true", default=False)
     p.add_argument("--device", default="auto")
     p.add_argument("--no-amp", dest="use_amp", action="store_false", default=True)
     p.add_argument("--num-workers", type=int, default=2)
@@ -1550,6 +1556,7 @@ def run_st_gnn_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         nbr_dropout=args.nbr_dropout,
         input_noise=args.input_noise,
         include_day_night=args.include_day_night,
+        skip_single_24h=args.skip_single_24h,
         device=args.device,
         use_amp=args.use_amp,
         num_workers=args.num_workers,

@@ -610,6 +610,8 @@ def _build_v2_subprocess_cmd(
     if args.dry_run:
         cmd.append("--dry-run")
 
+    eff_day_night = bool(args.include_day_night or args.skip_single_24h)
+
     if spec.kind == "lag_gbdt":
         if args.gbdt_estimators is not None:
             cmd += ["--n-estimators", str(args.gbdt_estimators)]
@@ -619,8 +621,10 @@ def _build_v2_subprocess_cmd(
             cmd.append("--no-use-gpu")
         if args.gbdt_fast:
             cmd.append("--fast")
-        if args.include_day_night:
+        if eff_day_night:
             cmd.append("--include-day-night")
+        if args.skip_single_24h:
+            cmd.append("--skip-single-24h")
         return cmd
 
     # PyTorch DL sub-pipelines (v1_ir_override, v2_dl, st_gnn)
@@ -652,13 +656,24 @@ def _build_v2_subprocess_cmd(
 
     if spec.kind == "v1_ir_override":
         cmd += ["--loss", spec.default_loss]
-        if not args.include_day_night:
+        if not eff_day_night:
             cmd.append("--skip-day-night")
+        if args.skip_single_24h:
+            cmd.append("--skip-single-24h")
+    elif spec.kind == "v2_dl":
+        if args.loss is not None:
+            cmd += ["--loss", str(args.loss)]
+        if eff_day_night:
+            cmd.append("--include-day-night")
+        if args.skip_single_24h:
+            cmd.append("--skip-single-24h")
     else:
         if args.loss is not None:
             cmd += ["--loss", str(args.loss)]
-        if args.include_day_night:
+        if eff_day_night:
             cmd.append("--include-day-night")
+        if args.skip_single_24h:
+            cmd.append("--skip-single-24h")
 
     if spec.kind == "st_gnn":
         cmd += [
@@ -688,6 +703,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                    help="Continue remaining pipelines if one fails")
     p.add_argument("--include-day-night", action="store_true", default=False,
                    help="Also train Day/Night split models (v2 defaults to Single 24h only)")
+    p.add_argument("--skip-single-24h", action="store_true", default=False,
+                   help="Skip Single 24h baseline and train Day/Night Split models only")
     p.add_argument("--blend-reg", type=float, default=0.15,
                    help="L2 shrinkage strength toward uniform weights for RegBlend on OOF (default: 0.15)")
 
@@ -762,7 +779,13 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     logger.info("=" * 84)
     logger.info("🚀 NEXT-GEN V2 BENCHMARK SUITE (%s) | Selected (%d): %s",
                 pol.upper(), len(selected), ", ".join(selected))
-    logger.info("  • Regimes  : Single 24h%s", " + Day/Night Split" if args.include_day_night else " only")
+    eff_dn = bool(args.include_day_night or args.skip_single_24h)
+    regime_label = (
+        "Day/Night Split only"
+        if args.skip_single_24h
+        else ("Single 24h + Day/Night Split" if eff_dn else "Single 24h only")
+    )
+    logger.info("  • Regimes  : %s", regime_label)
     logger.info("  • Isolated : subprocess per pipeline (100%% RAM/VRAM reclaim)")
     logger.info("  • Outputs  : models=%s | reports=%s", v2_models_root, v2_reports_root)
     logger.info("=" * 84)

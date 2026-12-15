@@ -784,6 +784,7 @@ def run_lag_gbdt_benchmark(
     learning_rate: float = 0.03,
     tweedie_p: float = 1.3,
     include_day_night: bool = False,
+    skip_single_24h: bool = False,
     n_jobs: int = -1,
     use_gpu: Optional[bool] = None,
     xgb_max_depth: int = 7,
@@ -819,7 +820,13 @@ def run_lag_gbdt_benchmark(
                 seq_len, cadence_hours, n_estimators, learning_rate, xgb_max_depth, lgb_num_leaves, tweedie_p)
     logger.info("  • Hardware : XGBoost=%s | LightGBM=CPU (n_jobs=%s)",
                 "CUDA (GPU)" if resolved_gpu else f"CPU (n_jobs={n_jobs})", n_jobs)
-    logger.info("  • Regimes  : Single 24h%s", " + Day/Night Split" if include_day_night else " only")
+    eff_include_day_night = bool(include_day_night or skip_single_24h)
+    regime_desc = (
+        "Day/Night Split only"
+        if skip_single_24h
+        else ("Single 24h + Day/Night Split" if eff_include_day_night else "Single 24h only")
+    )
+    logger.info("  • Regimes  : %s", regime_desc)
     logger.info("  • Models   : %s | Reports: %s", models_out, reports_out)
     logger.info("=" * 84)
 
@@ -871,7 +878,8 @@ def run_lag_gbdt_benchmark(
             "lgb_num_leaves": lgb_num_leaves,
             "colsample_bytree": colsample_bytree,
             "early_stopping_rounds": early_stopping_rounds,
-            "include_day_night": include_day_night,
+            "include_day_night": eff_include_day_night,
+            "skip_single_24h": bool(skip_single_24h),
             "models_root": str(models_out),
             "report_dir": str(reports_out),
         },
@@ -927,81 +935,84 @@ def run_lag_gbdt_benchmark(
             y_tr_all = tr_p[target_col].to_numpy(dtype=np.float64)
             y_te_all = te_p[target_col].to_numpy(dtype=np.float64) if not te_p.empty else np.array([], dtype=np.float64)
             saved_paths: Dict[str, str] = {}
+            single_summary: Dict[str, Any] = {}
+            n_lag_feat_24h = 0
 
             # Single 24h
-            s_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_single24h_{pol}"
-            res_24h = _train_lag_gbdt_regime(
-                regime_name="single24h",
-                train_df_24h=tr_p,
-                test_df_24h=te_p,
-                train_target_mask=np.ones(len(tr_p), dtype=bool),
-                test_target_mask=np.ones(len(te_p), dtype=bool),
-                base_feature_cols=active_cols,
-                target_col=target_col,
-                pollutant=pol,
-                save_dir=s_dir,
-                train_timeline=train_tl,
-                oot_timeline_pack=oot_pack,
-                cv=cv,
-                n_estimators=n_estimators,
-                learning_rate=learning_rate,
-                tweedie_p=tweedie_p,
-                seed=seed,
-                n_jobs=n_jobs,
-                use_gpu=resolved_gpu,
-                resume=resume,
-                xgb_max_depth=xgb_max_depth,
-                lgb_num_leaves=lgb_num_leaves,
-                colsample_bytree=colsample_bytree,
-                early_stopping_rounds=early_stopping_rounds,
-            )
-            saved_paths["single_24h_model_dir"] = str(s_dir)
-            for pm in res_24h["per_model_records"]:
-                pm.update({"feature_set": fs_name, "provider": prov})
-                per_model_rows.append(pm)
+            if not skip_single_24h:
+                s_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_single24h_{pol}"
+                res_24h = _train_lag_gbdt_regime(
+                    regime_name="single24h",
+                    train_df_24h=tr_p,
+                    test_df_24h=te_p,
+                    train_target_mask=np.ones(len(tr_p), dtype=bool),
+                    test_target_mask=np.ones(len(te_p), dtype=bool),
+                    base_feature_cols=active_cols,
+                    target_col=target_col,
+                    pollutant=pol,
+                    save_dir=s_dir,
+                    train_timeline=train_tl,
+                    oot_timeline_pack=oot_pack,
+                    cv=cv,
+                    n_estimators=n_estimators,
+                    learning_rate=learning_rate,
+                    tweedie_p=tweedie_p,
+                    seed=seed,
+                    n_jobs=n_jobs,
+                    use_gpu=resolved_gpu,
+                    resume=resume,
+                    xgb_max_depth=xgb_max_depth,
+                    lgb_num_leaves=lgb_num_leaves,
+                    colsample_bytree=colsample_bytree,
+                    early_stopping_rounds=early_stopping_rounds,
+                )
+                saved_paths["single_24h_model_dir"] = str(s_dir)
+                for pm in res_24h["per_model_records"]:
+                    pm.update({"feature_set": fs_name, "provider": prov})
+                    per_model_rows.append(pm)
 
-            oof_all_m = compute_full_slice_metrics(y_tr_all, res_24h["oof_preds"], pollutant=pol)
-            if not te_p.empty:
-                oot_all_m = compute_full_slice_metrics(y_te_all, res_24h["oot_preds"], pollutant=pol)
-                oot_day_m = compute_full_slice_metrics(y_te_all[te_day_mask], res_24h["oot_preds"][te_day_mask], pollutant=pol)
-                oot_night_m = compute_full_slice_metrics(y_te_all[~te_day_mask], res_24h["oot_preds"][~te_day_mask], pollutant=pol)
-            else:
-                oot_all_m = oot_day_m = oot_night_m = compute_full_slice_metrics([], [], pollutant=pol)
+                oof_all_m = compute_full_slice_metrics(y_tr_all, res_24h["oof_preds"], pollutant=pol)
+                if not te_p.empty:
+                    oot_all_m = compute_full_slice_metrics(y_te_all, res_24h["oot_preds"], pollutant=pol)
+                    oot_day_m = compute_full_slice_metrics(y_te_all[te_day_mask], res_24h["oot_preds"][te_day_mask], pollutant=pol)
+                    oot_night_m = compute_full_slice_metrics(y_te_all[~te_day_mask], res_24h["oot_preds"][~te_day_mask], pollutant=pol)
+                else:
+                    oot_all_m = oot_day_m = oot_night_m = compute_full_slice_metrics([], [], pollutant=pol)
 
-            single_summary = {
-                "n_features": res_24h["n_features"],
-                "weights": res_24h["weights"],
-                "fit_total_seconds": res_24h["fit_total_seconds"],
-                "oof_all": oof_all_m,
-                "oot_all": oot_all_m,
-                "oot_day": oot_day_m,
-                "oot_night": oot_night_m,
-            }
-            comp_rows.append({
-                "arch": "lag_gbdt",
-                "feature_set": fs_name,
-                "provider": prov,
-                "strategy": "Single 24h",
-                "loss": "tweedie+l1",
-                "n_features": res_24h["n_features"],
-                "oof_all_mae": oof_all_m["mae"],
-                "oof_all_r2": oof_all_m["r2"],
-                "oot_all_mae": oot_all_m["mae"],
-                "oot_all_rmse": oot_all_m["rmse"],
-                "oot_all_r2": oot_all_m["r2"],
-                "oot_all_pearson_r": oot_all_m["pearson_r"],
-                "oot_all_aqi_acc": oot_all_m["aqi_acc"],
-                "oot_all_high_risk_recall": oot_all_m["high_risk_recall"],
-                "oot_day_mae": oot_day_m["mae"],
-                "oot_night_mae": oot_night_m["mae"],
-                "fit_total_seconds": res_24h["fit_total_seconds"],
-            })
-            n_lag_feat_24h = res_24h["n_features"]
-            del res_24h
-            gc.collect()
+                single_summary = {
+                    "n_features": res_24h["n_features"],
+                    "weights": res_24h["weights"],
+                    "fit_total_seconds": res_24h["fit_total_seconds"],
+                    "oof_all": oof_all_m,
+                    "oot_all": oot_all_m,
+                    "oot_day": oot_day_m,
+                    "oot_night": oot_night_m,
+                }
+                comp_rows.append({
+                    "arch": "lag_gbdt",
+                    "feature_set": fs_name,
+                    "provider": prov,
+                    "strategy": "Single 24h",
+                    "loss": "tweedie+l1",
+                    "n_features": res_24h["n_features"],
+                    "oof_all_mae": oof_all_m["mae"],
+                    "oof_all_r2": oof_all_m["r2"],
+                    "oot_all_mae": oot_all_m["mae"],
+                    "oot_all_rmse": oot_all_m["rmse"],
+                    "oot_all_r2": oot_all_m["r2"],
+                    "oot_all_pearson_r": oot_all_m["pearson_r"],
+                    "oot_all_aqi_acc": oot_all_m["aqi_acc"],
+                    "oot_all_high_risk_recall": oot_all_m["high_risk_recall"],
+                    "oot_day_mae": oot_day_m["mae"],
+                    "oot_night_mae": oot_night_m["mae"],
+                    "fit_total_seconds": res_24h["fit_total_seconds"],
+                })
+                n_lag_feat_24h = res_24h["n_features"]
+                del res_24h
+                gc.collect()
 
             split_summary: Optional[Dict[str, Any]] = None
-            if include_day_night and int(tr_day_mask.sum()) >= 4 and int((~tr_day_mask).sum()) >= 4:
+            if eff_include_day_night and int(tr_day_mask.sum()) >= 4 and int((~tr_day_mask).sum()) >= 4:
                 d_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_day_{pol}"
                 n_dir = models_out / f"exp_2km_{fs_name}_{prov_slug}_night_{pol}"
                 res_day = _train_lag_gbdt_regime(
@@ -1079,6 +1090,8 @@ def run_lag_gbdt_benchmark(
                     "oot_night_mae": sp_oot_night["mae"],
                     "fit_total_seconds": sp_fit,
                 })
+                if n_lag_feat_24h == 0:
+                    n_lag_feat_24h = res_day["n_features"]
                 del res_day, res_night, st_oof, st_oot
                 gc.collect()
 
@@ -1164,6 +1177,7 @@ def run_lag_gbdt_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                    help="Faster GBDT preset (n_estimators=800, lr=0.045, max_depth=6, num_leaves=48, early_stopping=40)")
     p.add_argument("--tweedie-p", type=float, default=1.3)
     p.add_argument("--include-day-night", action="store_true", default=False)
+    p.add_argument("--skip-single-24h", action="store_true", default=False)
     p.add_argument("--n-jobs", type=int, default=-1)
     p.add_argument("--use-gpu", dest="use_gpu", action="store_true", default=None,
                    help="Force CUDA hist for XGBoost (default: auto-detect)")
@@ -1207,6 +1221,7 @@ def run_lag_gbdt_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         learning_rate=lr,
         tweedie_p=args.tweedie_p,
         include_day_night=args.include_day_night,
+        skip_single_24h=args.skip_single_24h,
         n_jobs=args.n_jobs,
         use_gpu=args.use_gpu,
         xgb_max_depth=max_depth,
