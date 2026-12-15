@@ -13,7 +13,8 @@ Key Zero-Leakage & Physics Guarantees:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional, Sequence, Tuple
+import math
+from typing import Iterator, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -21,6 +22,15 @@ import torch
 from torch.utils.data import Dataset
 
 from src.models.dl.common import FoldFeatureScaler
+
+
+def _safe_from_numpy(arr: np.ndarray, dtype: Optional[torch.dtype] = None) -> torch.Tensor:
+    c_arr = np.ascontiguousarray(arr)
+    try:
+        t = torch.from_numpy(c_arr)
+        return t.to(dtype=dtype) if (dtype is not None and t.dtype != dtype) else t
+    except RuntimeError:
+        return torch.tensor(c_arr.tolist(), dtype=dtype) if dtype is not None else torch.tensor(c_arr.tolist())
 
 
 def get_timestamp_utc_series(df: pd.DataFrame) -> pd.Series:
@@ -309,3 +319,156 @@ def build_scaled_timeline_arrays(
     else:
         stat_scaled = np.zeros((timeline.dyn_raw.shape[0], 0), dtype=np.float32)
     return dyn_scaled, stat_scaled
+
+
+# ==============================================================================
+# DEVICE-RESIDENT FAST LOADERS (ELIMINATES CPU DATALOADER STARVATION ON L4/A100)
+# ==============================================================================
+
+class GPUTimelineStore:
+    """
+    Holds pre-scaled 2D timeline arrays and causal lookback tables once on target `device`
+    so train & validation loaders share zero-copy GPU gathers (~0.4-0.6 GB VRAM for 1.4M rows).
+    """
+
+    def __init__(
+        self,
+        dyn_scaled: np.ndarray,
+        stat_scaled: np.ndarray,
+        lookback_indices: np.ndarray,
+        lookback_mask: np.ndarray,
+        targets: np.ndarray,
+        device: torch.device,
+    ) -> None:
+        self.device = device
+        self.dyn_scaled = _safe_from_numpy(np.asarray(dyn_scaled, dtype=np.float32), torch.float32).to(device)
+        self.stat_scaled = _safe_from_numpy(np.asarray(stat_scaled, dtype=np.float32), torch.float32).to(device)
+        safe_idx = np.maximum(np.asarray(lookback_indices, dtype=np.int32), 0)
+        self.safe_lookback_idx = _safe_from_numpy(safe_idx, torch.int32).to(device)
+        self.lookback_mask = _safe_from_numpy(np.asarray(lookback_mask, dtype=np.float32), torch.float32).to(device)
+        self.targets = _safe_from_numpy(np.asarray(targets, dtype=np.float32), torch.float32).to(device)
+
+    @staticmethod
+    def estimate_bytes(
+        dyn_scaled: np.ndarray,
+        stat_scaled: np.ndarray,
+        lookback_indices: np.ndarray,
+        lookback_mask: np.ndarray,
+        targets: np.ndarray,
+    ) -> int:
+        return (
+            int(dyn_scaled.nbytes)
+            + int(stat_scaled.nbytes)
+            + int(lookback_indices.size) * 4
+            + int(lookback_mask.nbytes)
+            + int(targets.nbytes)
+        )
+
+    def nbytes(self) -> int:
+        return sum(
+            t.numel() * t.element_size()
+            for t in (self.dyn_scaled, self.stat_scaled, self.safe_lookback_idx, self.lookback_mask, self.targets)
+        )
+
+
+class DeviceCausalSequenceLoader:
+    """
+    Drop-in GPU-resident batch generator matching `DataLoader(CausalSequenceDataset)` exact outputs.
+    Eliminates per-sample Python `__getitem__`, worker IPC, and H2D PCIe copies per epoch.
+    """
+
+    def __init__(
+        self,
+        store: GPUTimelineStore,
+        sample_timeline_indices: np.ndarray,
+        batch_size: int = 512,
+        shuffle: bool = False,
+        step_dropout: float = 0.0,
+        input_noise_std: float = 0.0,
+        training: bool = False,
+    ) -> None:
+        self.store = store
+        self.device = store.device
+        self.sample_indices = _safe_from_numpy(
+            np.asarray(sample_timeline_indices, dtype=np.int64), torch.int64
+        ).to(self.device)
+        self.batch_size = max(1, int(batch_size))
+        self.shuffle = bool(shuffle)
+        self.step_dropout = float(step_dropout)
+        self.input_noise_std = float(input_noise_std)
+        self.training = bool(training)
+
+    def __len__(self) -> int:
+        n = int(self.sample_indices.shape[0])
+        return max(1, math.ceil(n / self.batch_size)) if n > 0 else 0
+
+    def __iter__(self) -> Iterator[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]:
+        n = int(self.sample_indices.shape[0])
+        if n == 0:
+            return
+        if self.shuffle:
+            perm = torch.randperm(n, device=self.device)
+            idx_all = self.sample_indices[perm]
+        else:
+            idx_all = self.sample_indices
+
+        st = self.store
+        bs = self.batch_size
+        do_drop = self.training and self.step_dropout > 0.0 and st.lookback_mask.shape[1] > 1
+        do_noise = self.training and self.input_noise_std > 0.0
+
+        for start in range(0, n, bs):
+            b_rows = idx_all[start : start + bs]
+            x_dyn = st.dyn_scaled[st.safe_lookback_idx[b_rows].long()]  # (B, T, C_dyn) fresh tensor
+            mask = st.lookback_mask[b_rows]
+            if do_drop:
+                mask = mask.clone()
+                keep = torch.rand((mask.shape[0], mask.shape[1] - 1), device=self.device) >= self.step_dropout
+                mask[:, :-1] = mask[:, :-1] * keep.to(mask.dtype)
+            if do_noise:
+                x_dyn = x_dyn + torch.randn_like(x_dyn) * self.input_noise_std
+            x_dyn = x_dyn * mask.unsqueeze(-1)
+            x_stat = st.stat_scaled[b_rows]
+            y = st.targets[b_rows]
+            yield x_dyn, x_stat, mask, y
+
+
+class DeviceTabularLoader:
+    """Drop-in GPU-resident batch generator matching `DataLoader(TabularDustDataset)`."""
+
+    def __init__(
+        self,
+        X_cont: np.ndarray,
+        X_bin: np.ndarray,
+        y: np.ndarray,
+        device: torch.device,
+        batch_size: int = 512,
+        shuffle: bool = False,
+    ) -> None:
+        self.device = device
+        self.X_cont = _safe_from_numpy(np.asarray(X_cont, dtype=np.float32), torch.float32).to(device)
+        self.X_bin = _safe_from_numpy(np.asarray(X_bin, dtype=np.float32), torch.float32).to(device)
+        self.y = _safe_from_numpy(np.asarray(y, dtype=np.float32), torch.float32).to(device)
+        self.batch_size = max(1, int(batch_size))
+        self.shuffle = bool(shuffle)
+
+    @staticmethod
+    def estimate_bytes(X_cont: np.ndarray, X_bin: np.ndarray, y: np.ndarray) -> int:
+        return int(X_cont.nbytes) + int(X_bin.nbytes) + int(y.nbytes)
+
+    def __len__(self) -> int:
+        n = int(self.y.shape[0])
+        return max(1, math.ceil(n / self.batch_size)) if n > 0 else 0
+
+    def __iter__(self) -> Iterator[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]]:
+        n = int(self.y.shape[0])
+        if n == 0:
+            return
+        if self.shuffle:
+            perm = torch.randperm(n, device=self.device)
+            for start in range(0, n, self.batch_size):
+                b = perm[start : start + self.batch_size]
+                yield self.X_cont[b], self.X_bin[b], self.y[b]
+        else:
+            for start in range(0, n, self.batch_size):
+                yield self.X_cont[start : start + self.batch_size], self.X_bin[start : start + self.batch_size], self.y[start : start + self.batch_size]

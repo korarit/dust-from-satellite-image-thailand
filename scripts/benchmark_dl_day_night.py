@@ -635,6 +635,10 @@ def _build_subprocess_cmd(arch_key: str, args: argparse.Namespace) -> List[str]:
         cmd += ["--input-noise", str(args.input_noise)]
     if not args.use_amp:
         cmd.append("--no-amp")
+    if getattr(args, "gpu_resident", None) is True:
+        cmd.append("--gpu-resident")
+    elif getattr(args, "gpu_resident", None) is False:
+        cmd.append("--no-gpu-resident")
     if args.skip_single_24h:
         cmd.append("--skip-single-24h")
     if args.skip_day_night:
@@ -762,6 +766,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
                     resume=args.resume,
                     seed=args.seed,
                     dry_run=args.dry_run,
+                    gpu_resident=args.gpu_resident,
                 )
         except Exception as exc:
             logger.exception("Sub-pipeline '%s' failed: %s", arch_key, exc)

@@ -38,16 +38,18 @@ Usage (Google Colab):
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import gc
 import json
 import logging
 import os
 import subprocess
 import sys
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -605,6 +607,10 @@ def _build_v2_subprocess_cmd(
 
     if args.seq_len is not None:
         cmd += ["--seq-len", str(args.seq_len)]
+    if getattr(args, "gpu_resident", None) is True and spec.kind != "lag_gbdt":
+        cmd.append("--gpu-resident")
+    elif getattr(args, "gpu_resident", None) is False and spec.kind != "lag_gbdt":
+        cmd.append("--no-gpu-resident")
     if not args.resume:
         cmd.append("--no-resume")
     if args.dry_run:
@@ -739,7 +745,13 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--input-noise", type=float, default=None)
     p.add_argument("--device", default="auto")
     p.add_argument("--no-amp", dest="use_amp", action="store_false", default=True)
+    p.add_argument("--gpu-resident", dest="gpu_resident", action="store_true", default=None,
+                   help="Keep dataset/timeline tensors resident in GPU VRAM (default: auto when CUDA VRAM fits)")
+    p.add_argument("--no-gpu-resident", dest="gpu_resident", action="store_false",
+                   help="Disable GPU-resident fast loader and use CPU DataLoader")
     p.add_argument("--num-workers", type=int, default=2)
+    p.add_argument("--parallel", type=int, default=1,
+                   help="Max concurrent DL pipeline subprocesses on one GPU (e.g. 2 on 24GB L4; lag_gbdt still runs isolated)")
 
     # GBDT (07) & ST-GNN (08) specific knobs
     p.add_argument("--gbdt-estimators", type=int, default=None, help="Override n_estimators for 07_lag_gbdt")
@@ -755,6 +767,114 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--dry-run", action="store_true", default=False)
     return p.parse_args(argv)
+
+
+_PRINT_LOCK = threading.Lock()
+_STREAM_LOG_KEYWORDS = (
+    "Epoch",
+    "✓",
+    "🚀",
+    "▶",
+    "ERROR",
+    "WARNING",
+    "Traceback",
+    "Exception",
+    "OutOfMemory",
+)
+
+
+def _terminate_active_procs(
+    active_procs: Set[subprocess.Popen],
+    lock: threading.Lock,
+) -> None:
+    with lock:
+        procs = list(active_procs)
+    for proc in procs:
+        if proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+    for proc in procs:
+        if proc.poll() is None:
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+
+
+def _run_single_v2_pipeline(
+    key: str,
+    idx: int,
+    total: int,
+    args: argparse.Namespace,
+    v2_models_root: Path,
+    v2_reports_root: Path,
+    stream_to_log_only: bool = False,
+    cancel_event: Optional[threading.Event] = None,
+    active_procs: Optional[Set[subprocess.Popen]] = None,
+    active_procs_lock: Optional[threading.Lock] = None,
+) -> Optional[str]:
+    if cancel_event is not None and cancel_event.is_set():
+        return None
+    spec = V2_PIPELINE_SPECS[key]
+    logger.info("\n" + "#" * 84)
+    logger.info("▶ V2 PIPELINE [%d/%d]: %s (%s)", idx, total, key, spec.display_name)
+    logger.info("#" * 84)
+    cmd = _build_v2_subprocess_cmd(spec, args, v2_models_root, v2_reports_root)
+    logger.info("  Executing [%s]: %s", key, " ".join(cmd))
+    child_env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+    if not stream_to_log_only:
+        try:
+            subprocess.run(cmd, check=True, env=child_env)
+            return None
+        except Exception as exc:
+            logger.exception("V2 pipeline '%s' failed: %s", key, exc)
+            return str(exc)
+
+    log_dir = v2_reports_root / key
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / "subprocess.log"
+    proc: Optional[subprocess.Popen] = None
+    try:
+        with open(log_path, "w", encoding="utf-8", errors="replace") as log_f:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                bufsize=1,
+                env=child_env,
+            )
+            if active_procs is not None and active_procs_lock is not None:
+                with active_procs_lock:
+                    active_procs.add(proc)
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                log_f.write(line)
+                log_f.flush()
+                stripped = line.rstrip()
+                if stripped and any(tok in stripped for tok in _STREAM_LOG_KEYWORDS):
+                    with _PRINT_LOCK:
+                        print(f"[{key}] {stripped}", flush=True)
+            rc = proc.wait()
+        if cancel_event is not None and cancel_event.is_set():
+            return f"Cancelled while running '{key}' (rc={rc})"
+        if rc != 0:
+            raise subprocess.CalledProcessError(rc, cmd)
+        return None
+    except Exception as exc:
+        logger.exception("V2 pipeline '%s' failed (see %s): %s", key, log_path, exc)
+        return str(exc)
+    finally:
+        if proc is not None and active_procs is not None and active_procs_lock is not None:
+            with active_procs_lock:
+                active_procs.discard(proc)
 
 
 def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
@@ -776,6 +896,7 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         )
 
     selected = resolve_v2_models(args.models)
+    max_par = max(1, int(getattr(args, "parallel", 1)))
     logger.info("=" * 84)
     logger.info("🚀 NEXT-GEN V2 BENCHMARK SUITE (%s) | Selected (%d): %s",
                 pol.upper(), len(selected), ", ".join(selected))
@@ -786,31 +907,74 @@ def main(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         else ("Single 24h + Day/Night Split" if eff_dn else "Single 24h only")
     )
     logger.info("  • Regimes  : %s", regime_label)
-    logger.info("  • Isolated : subprocess per pipeline (100%% RAM/VRAM reclaim)")
+    logger.info("  • Parallel : %d worker(s) (DL pool parallelized; GBDT always runs isolated)", max_par)
     logger.info("  • Outputs  : models=%s | reports=%s", v2_models_root, v2_reports_root)
     logger.info("=" * 84)
 
     failures: Dict[str, str] = {}
-    for idx, key in enumerate(selected, start=1):
-        spec = V2_PIPELINE_SPECS[key]
-        logger.info("\n" + "#" * 84)
-        logger.info("▶ V2 PIPELINE [%d/%d]: %s (%s)", idx, len(selected), key, spec.display_name)
-        logger.info("#" * 84)
-        try:
-            cmd = _build_v2_subprocess_cmd(spec, args, v2_models_root, v2_reports_root)
-            logger.info("  Executing: %s", " ".join(cmd))
-            subprocess.run(cmd, check=True)
-        except Exception as exc:
-            logger.exception("V2 pipeline '%s' failed: %s", key, exc)
-            failures[key] = str(exc)
-            if not args.continue_on_error:
-                raise
-        finally:
+    dl_keys = [k for k in selected if V2_PIPELINE_SPECS[k].kind != "lag_gbdt"]
+    gbdt_keys = [k for k in selected if V2_PIPELINE_SPECS[k].kind == "lag_gbdt"]
+
+    if max_par <= 1 or len(dl_keys) <= 1:
+        for idx, key in enumerate(selected, start=1):
+            err = _run_single_v2_pipeline(key, idx, len(selected), args, v2_models_root, v2_reports_root, stream_to_log_only=False)
+            if err is not None:
+                failures[key] = err
+                if not args.continue_on_error:
+                    raise RuntimeError(f"V2 pipeline '{key}' failed: {err}")
             gc.collect()
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
                 if hasattr(torch.cuda, "ipc_collect"):
                     torch.cuda.ipc_collect()
+    else:
+        # 1) Run DL pipelines in parallel pool of size `max_par`
+        cancel_event = threading.Event()
+        active_procs: Set[subprocess.Popen] = set()
+        active_procs_lock = threading.Lock()
+        pool = ThreadPoolExecutor(max_workers=max_par)
+        aborted = False
+        try:
+            futs = {
+                pool.submit(
+                    _run_single_v2_pipeline,
+                    key,
+                    idx,
+                    len(selected),
+                    args,
+                    v2_models_root,
+                    v2_reports_root,
+                    True,
+                    cancel_event=cancel_event,
+                    active_procs=active_procs,
+                    active_procs_lock=active_procs_lock,
+                ): key
+                for idx, key in enumerate(dl_keys, start=1)
+            }
+            for fut in as_completed(futs):
+                key = futs[fut]
+                err = fut.result()
+                if err is not None:
+                    failures[key] = err
+                    if not args.continue_on_error:
+                        aborted = True
+                        cancel_event.set()
+                        _terminate_active_procs(active_procs, active_procs_lock)
+                        raise RuntimeError(f"V2 pipeline '{key}' failed: {err}")
+        except BaseException:
+            aborted = True
+            cancel_event.set()
+            _terminate_active_procs(active_procs, active_procs_lock)
+            raise
+        finally:
+            pool.shutdown(wait=not aborted, cancel_futures=aborted)
+        # 2) Run GBDT isolated so it uses all CPU cores & RAM cleanly
+        for offset, key in enumerate(gbdt_keys, start=len(dl_keys) + 1):
+            err = _run_single_v2_pipeline(key, offset, len(selected), args, v2_models_root, v2_reports_root, stream_to_log_only=False)
+            if err is not None:
+                failures[key] = err
+                if not args.continue_on_error:
+                    raise RuntimeError(f"V2 pipeline '{key}' failed: {err}")
 
     leaderboard = aggregate_v2_leaderboard(
         pollutant=pol,

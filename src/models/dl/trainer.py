@@ -76,16 +76,21 @@ from src.models.dl.common import (
     FoldFeatureScaler,
     compute_dust_dl_loss,
     compute_ple_bin_edges,
+    configure_torch_fast_math,
     count_parameters,
     extract_point_and_aux_predictions,
     resolve_amp_dtype,
     resolve_device,
     set_deterministic_seed,
+    should_use_gpu_resident,
     split_feature_roles,
 )
 from src.models.dl.datasets import (
     CausalSequenceDataset,
     CausalTimelineIndex,
+    DeviceCausalSequenceLoader,
+    DeviceTabularLoader,
+    GPUTimelineStore,
     TabularDustDataset,
     build_scaled_timeline_arrays,
     get_timestamp_utc_series,
@@ -409,7 +414,17 @@ def _build_optimizer(model: nn.Module, lr: float, weight_decay: float) -> torch.
             {"params": decay, "weight_decay": weight_decay},
             {"params": no_decay, "weight_decay": 0.0},
         ]
-    return torch.optim.AdamW(param_groups, lr=lr)
+    optimizer_kwargs: Dict[str, Any] = {}
+    try:
+        first_param = next(model.parameters(), None)
+        if first_param is not None and first_param.is_cuda:
+            optimizer_kwargs["fused"] = True
+    except Exception:
+        pass
+    try:
+        return torch.optim.AdamW(param_groups, lr=lr, **optimizer_kwargs)
+    except (TypeError, RuntimeError):
+        return torch.optim.AdamW(param_groups, lr=lr)
 
 
 def _build_warmup_cosine_scheduler(
@@ -771,12 +786,14 @@ def _train_regime_cv(
     input_noise: float = 0.0,
     train_timeline: Optional[CausalTimelineIndex] = None,
     oot_timeline_pack: Optional[Tuple[CausalTimelineIndex, np.ndarray]] = None,
+    gpu_resident: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """
     Trains CV folds for one regime ('single24h', 'day', or 'night'), saves per-fold
     checkpoints (with instant resume), computes OOF & averaged-fold OOT predictions,
     and writes oof_preds.parquet / oot_preds.parquet / regime_summary.json.
     """
+    configure_torch_fast_math(device)
     save_dir.mkdir(parents=True, exist_ok=True)
     roles = split_feature_roles(feature_cols)
     input_mode = spec.input_mode
@@ -926,9 +943,11 @@ def _train_regime_cv(
         # Initialize fold-scoped handles so finally block can always free everything cleanly
         tr_dyn_s = tr_stat_s = oot_dyn_s = oot_stat_s = None
         X_cont_tr = X_cont_va = X_cont_te = None
+        tr_gpu_store = oot_gpu_store = None
         train_ds = val_ds = oot_ds = None
         train_loader = val_loader = oot_loader = None
         model = best_state = ckpt_payload = None
+        use_gpu_loader_tr = False
 
         try:
             if input_mode == "tabular":
@@ -941,16 +960,6 @@ def _train_regime_cv(
                 X_cont_va = cont_scaler.transform(X_cont_all[f_val_local])
                 ple_edges = compute_ple_bin_edges(X_cont_tr, n_bins=24)
 
-                train_ds = TabularDustDataset(X_cont_tr, X_bin_all[f_tr_local], y_all_tab[f_tr_local])
-                val_ds = TabularDustDataset(X_cont_va, X_bin_all[f_val_local], y_all_tab[f_val_local])
-
-                if n_te_regime > 0:
-                    assert X_cont_te_raw is not None and X_bin_te_raw is not None and y_te_tab is not None
-                    X_cont_te = cont_scaler.transform(X_cont_te_raw)
-                    oot_ds = TabularDustDataset(X_cont_te, X_bin_te_raw, y_te_tab)
-                else:
-                    oot_ds = None
-
                 model_kwargs = get_arch_model_kwargs(
                     arch_key=arch_key,
                     roles=roles,
@@ -962,6 +971,40 @@ def _train_regime_cv(
                     dropout=dropout,
                 )
                 scaler_state = {"cont_scaler": cont_scaler.state_dict()}
+
+                est_tab_bytes = (
+                    DeviceTabularLoader.estimate_bytes(X_cont_tr, X_bin_all[f_tr_local], y_all_tab[f_tr_local])
+                    + DeviceTabularLoader.estimate_bytes(X_cont_va, X_bin_all[f_val_local], y_all_tab[f_val_local])
+                )
+                if gpu_resident is True:
+                    use_gpu_loader_tr = device.type == "cuda"
+                elif gpu_resident is False:
+                    use_gpu_loader_tr = False
+                else:
+                    use_gpu_loader_tr = should_use_gpu_resident(device, est_tab_bytes)
+
+                eff_bs = min(batch_size, max(8, len(f_tr_local)))
+                if use_gpu_loader_tr:
+                    try:
+                        train_loader = DeviceTabularLoader(
+                            X_cont_tr, X_bin_all[f_tr_local], y_all_tab[f_tr_local],
+                            device=device, batch_size=eff_bs, shuffle=True,
+                        )
+                        val_loader = DeviceTabularLoader(
+                            X_cont_va, X_bin_all[f_val_local], y_all_tab[f_val_local],
+                            device=device, batch_size=max(eff_bs, 1024), shuffle=False,
+                        )
+                        X_cont_tr = X_cont_va = None
+                        if fold_idx == 0:
+                            logger.info("%s 🚀 GPU-resident Tabular loader active (%.1f MB VRAM)", log_prefix, est_tab_bytes / (1024 * 1024))
+                    except torch.cuda.OutOfMemoryError:
+                        logger.warning("%s CUDA OOM allocating GPU-resident Tabular loader; falling back to CPU DataLoader.", log_prefix)
+                        train_loader = val_loader = None
+                        use_gpu_loader_tr = False
+                        _release_memory(device)
+                if not use_gpu_loader_tr:
+                    train_ds = TabularDustDataset(X_cont_tr, X_bin_all[f_tr_local], y_all_tab[f_tr_local])
+                    val_ds = TabularDustDataset(X_cont_va, X_bin_all[f_val_local], y_all_tab[f_val_local])
 
             else:
                 assert train_timeline is not None and oot_timeline_pack is not None
@@ -988,47 +1031,6 @@ def _train_regime_cv(
                 tr_tl_idx = train_timeline.map_orig_positions_to_timeline(tr_regime_pos[f_tr_local])
                 va_tl_idx = train_timeline.map_orig_positions_to_timeline(tr_regime_pos[f_val_local])
 
-                train_ds = CausalSequenceDataset(
-                    dyn_scaled=tr_dyn_s,
-                    stat_scaled=tr_stat_s,
-                    lookback_indices=train_timeline.lookback_indices,
-                    lookback_mask=train_timeline.lookback_mask,
-                    targets=train_timeline.targets,
-                    sample_timeline_indices=tr_tl_idx,
-                    step_dropout=step_dropout,
-                    input_noise_std=input_noise,
-                    training=True,
-                )
-                val_ds = CausalSequenceDataset(
-                    dyn_scaled=tr_dyn_s,
-                    stat_scaled=tr_stat_s,
-                    lookback_indices=train_timeline.lookback_indices,
-                    lookback_mask=train_timeline.lookback_mask,
-                    targets=train_timeline.targets,
-                    sample_timeline_indices=va_tl_idx,
-                    step_dropout=0.0,
-                    input_noise_std=0.0,
-                    training=False,
-                )
-
-                if n_te_regime > 0:
-                    oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_timeline, dyn_scaler, stat_scaler)
-                    oot_target_concat_pos = oot_orig_pos_all[te_regime_pos]
-                    oot_tl_idx = oot_timeline.map_orig_positions_to_timeline(oot_target_concat_pos)
-                    oot_ds = CausalSequenceDataset(
-                        dyn_scaled=oot_dyn_s,
-                        stat_scaled=oot_stat_s,
-                        lookback_indices=oot_timeline.lookback_indices,
-                        lookback_mask=oot_timeline.lookback_mask,
-                        targets=oot_timeline.targets,
-                        sample_timeline_indices=oot_tl_idx,
-                        step_dropout=0.0,
-                        input_noise_std=0.0,
-                        training=False,
-                    )
-                else:
-                    oot_ds = None
-
                 model_kwargs = get_arch_model_kwargs(
                     arch_key=arch_key,
                     roles=roles,
@@ -1043,23 +1045,96 @@ def _train_regime_cv(
                     "stat_scaler": stat_scaler.state_dict() if stat_scaler is not None else None,
                 }
 
-            eff_bs = min(batch_size, max(8, len(train_ds)))
-            train_loader = DataLoader(
-                train_ds,
-                batch_size=eff_bs,
-                shuffle=True,
-                drop_last=False,
-                num_workers=train_workers,
-                pin_memory=pin_mem,
-                **_resolve_dataloader_mp_kwargs(train_workers),
-            )
-            val_loader = DataLoader(
-                val_ds,
-                batch_size=max(eff_bs, 256),
-                shuffle=False,
-                num_workers=eval_workers,
-                pin_memory=pin_mem,
-            )
+                est_seq_bytes = GPUTimelineStore.estimate_bytes(
+                    tr_dyn_s, tr_stat_s, train_timeline.lookback_indices, train_timeline.lookback_mask, train_timeline.targets
+                )
+                if gpu_resident is True:
+                    use_gpu_loader_tr = device.type == "cuda"
+                elif gpu_resident is False:
+                    use_gpu_loader_tr = False
+                else:
+                    use_gpu_loader_tr = should_use_gpu_resident(device, est_seq_bytes)
+
+                eff_bs = min(batch_size, max(8, len(tr_tl_idx)))
+                if use_gpu_loader_tr:
+                    try:
+                        tr_gpu_store = GPUTimelineStore(
+                            dyn_scaled=tr_dyn_s,
+                            stat_scaled=tr_stat_s,
+                            lookback_indices=train_timeline.lookback_indices,
+                            lookback_mask=train_timeline.lookback_mask,
+                            targets=train_timeline.targets,
+                            device=device,
+                        )
+                        train_loader = DeviceCausalSequenceLoader(
+                            store=tr_gpu_store,
+                            sample_timeline_indices=tr_tl_idx,
+                            batch_size=eff_bs,
+                            shuffle=True,
+                            step_dropout=step_dropout,
+                            input_noise_std=input_noise,
+                            training=True,
+                        )
+                        val_loader = DeviceCausalSequenceLoader(
+                            store=tr_gpu_store,
+                            sample_timeline_indices=va_tl_idx,
+                            batch_size=max(eff_bs, 1024),
+                            shuffle=False,
+                            step_dropout=0.0,
+                            input_noise_std=0.0,
+                            training=False,
+                        )
+                        tr_dyn_s = tr_stat_s = None  # already in VRAM; free host RAM early
+                        if fold_idx == 0:
+                            logger.info("%s 🚀 GPU-resident Sequence store active (%.1f MB VRAM)", log_prefix, tr_gpu_store.nbytes() / (1024 * 1024))
+                    except torch.cuda.OutOfMemoryError:
+                        logger.warning("%s CUDA OOM allocating GPU-resident Sequence store; falling back to CPU DataLoader.", log_prefix)
+                        train_loader = val_loader = None
+                        tr_gpu_store = None
+                        use_gpu_loader_tr = False
+                        _release_memory(device)
+                if not use_gpu_loader_tr:
+                    train_ds = CausalSequenceDataset(
+                        dyn_scaled=tr_dyn_s,
+                        stat_scaled=tr_stat_s,
+                        lookback_indices=train_timeline.lookback_indices,
+                        lookback_mask=train_timeline.lookback_mask,
+                        targets=train_timeline.targets,
+                        sample_timeline_indices=tr_tl_idx,
+                        step_dropout=step_dropout,
+                        input_noise_std=input_noise,
+                        training=True,
+                    )
+                    val_ds = CausalSequenceDataset(
+                        dyn_scaled=tr_dyn_s,
+                        stat_scaled=tr_stat_s,
+                        lookback_indices=train_timeline.lookback_indices,
+                        lookback_mask=train_timeline.lookback_mask,
+                        targets=train_timeline.targets,
+                        sample_timeline_indices=va_tl_idx,
+                        step_dropout=0.0,
+                        input_noise_std=0.0,
+                        training=False,
+                    )
+
+            if train_loader is None:
+                eff_bs = min(batch_size, max(8, len(train_ds)))
+                train_loader = DataLoader(
+                    train_ds,
+                    batch_size=eff_bs,
+                    shuffle=True,
+                    drop_last=False,
+                    num_workers=train_workers,
+                    pin_memory=pin_mem,
+                    **_resolve_dataloader_mp_kwargs(train_workers),
+                )
+                val_loader = DataLoader(
+                    val_ds,
+                    batch_size=max(eff_bs, 256),
+                    shuffle=False,
+                    num_workers=eval_workers,
+                    pin_memory=pin_mem,
+                )
 
             model = build_dl_model(arch_key, model_kwargs)
             n_params = count_parameters(model)
@@ -1116,15 +1191,89 @@ def _train_regime_cv(
 
             val_loader = None
             val_ds = None
+            tr_gpu_store = None
+            tr_dyn_s = tr_stat_s = None
+            X_cont_tr = X_cont_va = None
+            if use_gpu_loader_tr:
+                _release_memory(device)
 
-            if oot_ds is not None:
-                oot_loader = DataLoader(
-                    oot_ds,
-                    batch_size=max(eff_bs, 256),
-                    shuffle=False,
-                    num_workers=eval_workers,
-                    pin_memory=pin_mem,
-                )
+            # Build OOT scaled arrays & loader AFTER training arrays/VRAM store are freed
+            if n_te_regime > 0:
+                if input_mode == "tabular":
+                    assert X_cont_te_raw is not None and X_bin_te_raw is not None and y_te_tab is not None
+                    X_cont_te = cont_scaler.transform(X_cont_te_raw)
+                    est_oot_tab_b = DeviceTabularLoader.estimate_bytes(X_cont_te, X_bin_te_raw, y_te_tab)
+                    if use_gpu_loader_tr and should_use_gpu_resident(device, est_oot_tab_b):
+                        try:
+                            oot_loader = DeviceTabularLoader(
+                                X_cont_te, X_bin_te_raw, y_te_tab,
+                                device=device, batch_size=max(eff_bs, 1024), shuffle=False,
+                            )
+                            X_cont_te = None
+                        except torch.cuda.OutOfMemoryError:
+                            logger.warning("%s CUDA OOM allocating GPU OOT Tabular loader; falling back to CPU DataLoader.", log_prefix)
+                            oot_loader = None
+                            _release_memory(device)
+                    if oot_loader is None:
+                        oot_ds = TabularDustDataset(X_cont_te, X_bin_te_raw, y_te_tab)
+                        oot_loader = DataLoader(
+                            oot_ds,
+                            batch_size=max(eff_bs, 256),
+                            shuffle=False,
+                            num_workers=eval_workers,
+                            pin_memory=pin_mem,
+                        )
+                else:
+                    oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_timeline, dyn_scaler, stat_scaler)
+                    oot_target_concat_pos = oot_orig_pos_all[te_regime_pos]
+                    oot_tl_idx = oot_timeline.map_orig_positions_to_timeline(oot_target_concat_pos)
+                    est_oot_b = GPUTimelineStore.estimate_bytes(
+                        oot_dyn_s, oot_stat_s, oot_timeline.lookback_indices, oot_timeline.lookback_mask, oot_timeline.targets
+                    )
+                    if use_gpu_loader_tr and should_use_gpu_resident(device, est_oot_b):
+                        try:
+                            oot_gpu_store = GPUTimelineStore(
+                                dyn_scaled=oot_dyn_s,
+                                stat_scaled=oot_stat_s,
+                                lookback_indices=oot_timeline.lookback_indices,
+                                lookback_mask=oot_timeline.lookback_mask,
+                                targets=oot_timeline.targets,
+                                device=device,
+                            )
+                            oot_loader = DeviceCausalSequenceLoader(
+                                store=oot_gpu_store,
+                                sample_timeline_indices=oot_tl_idx,
+                                batch_size=max(eff_bs, 1024),
+                                shuffle=False,
+                                training=False,
+                            )
+                            oot_dyn_s = oot_stat_s = None
+                        except torch.cuda.OutOfMemoryError:
+                            logger.warning("%s CUDA OOM allocating GPU OOT Sequence store; falling back to CPU DataLoader.", log_prefix)
+                            oot_gpu_store = None
+                            oot_loader = None
+                            _release_memory(device)
+                    if oot_loader is None:
+                        oot_ds = CausalSequenceDataset(
+                            dyn_scaled=oot_dyn_s,
+                            stat_scaled=oot_stat_s,
+                            lookback_indices=oot_timeline.lookback_indices,
+                            lookback_mask=oot_timeline.lookback_mask,
+                            targets=oot_timeline.targets,
+                            sample_timeline_indices=oot_tl_idx,
+                            step_dropout=0.0,
+                            input_noise_std=0.0,
+                            training=False,
+                        )
+                        oot_loader = DataLoader(
+                            oot_ds,
+                            batch_size=max(eff_bs, 256),
+                            shuffle=False,
+                            num_workers=eval_workers,
+                            pin_memory=pin_mem,
+                        )
+
+            if oot_loader is not None:
                 oot_p, oot_aux_d = predict_dataloader(
                     model,
                     oot_loader,
@@ -1193,6 +1342,8 @@ def _train_regime_cv(
                 train_ds,
                 val_ds,
                 oot_ds,
+                tr_gpu_store,
+                oot_gpu_store,
                 best_state,
                 ckpt_payload,
                 tr_dyn_s,
@@ -1586,6 +1737,7 @@ def run_dl_arch_benchmark(
     models_root: Optional[Path] = None,
     report_dir: Optional[Path] = None,
     dry_run: bool = False,
+    gpu_resident: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Runs the complete Day/Night (+ Single 24h) benchmark for ONE DL architecture."""
     key = arch_key.lower()
@@ -1865,6 +2017,7 @@ def run_dl_arch_benchmark(
                 resume=resume,
                 train_timeline=shared_train_tl,
                 oot_timeline_pack=shared_oot_pack,
+                gpu_resident=gpu_resident,
             )
 
             # ------------------------------------------------------------------
@@ -2293,6 +2446,10 @@ def add_common_dl_cli_args(parser: argparse.ArgumentParser, spec: Optional[DLArc
                         help="PyTorch device: auto, cuda, cpu, mps (default: auto)")
     parser.add_argument("--no-amp", dest="use_amp", action="store_false", default=True,
                         help="Disable mixed precision AMP on CUDA")
+    parser.add_argument("--gpu-resident", dest="gpu_resident", action="store_true", default=None,
+                        help="Keep timeline/dataset tensors resident in GPU VRAM (default: auto when CUDA VRAM fits)")
+    parser.add_argument("--no-gpu-resident", dest="gpu_resident", action="store_false",
+                        help="Disable GPU-resident fast loader and use CPU DataLoader")
     parser.add_argument("--num-workers", type=int, default=2,
                         help="DataLoader worker processes on CUDA (default: 2; always 0 on CPU)")
     parser.add_argument("--skip-single-24h", action="store_true", default=False,
@@ -2369,6 +2526,7 @@ def run_subpipeline_cli(arch_key: str, argv: Optional[List[str]] = None) -> Dict
         models_root=Path(args.models_root) if args.models_root else None,
         report_dir=Path(args.report_dir) if args.report_dir else None,
         dry_run=args.dry_run,
+        gpu_resident=args.gpu_resident,
     )
 
 
@@ -2443,4 +2601,5 @@ def run_v2_subpipeline_cli(arch_key: str, argv: Optional[List[str]] = None) -> D
         models_root=models_root,
         report_dir=report_dir,
         dry_run=args.dry_run,
+        gpu_resident=args.gpu_resident,
     )

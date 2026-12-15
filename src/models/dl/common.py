@@ -72,6 +72,39 @@ def resolve_amp_dtype(device: torch.device, use_amp: bool = True) -> Optional[to
     return torch.float16
 
 
+def configure_torch_fast_math(device: torch.device) -> None:
+    """Enables TF32 and cuDNN autotuner on CUDA (significant speedup on L4 / Ampere+ Ada GPUs)."""
+    if device.type != "cuda":
+        return
+    try:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        torch.backends.cudnn.benchmark = True
+        if hasattr(torch, "set_float32_matmul_precision"):
+            torch.set_float32_matmul_precision("high")
+    except Exception:
+        pass
+
+
+def should_use_gpu_resident(
+    device: torch.device,
+    estimated_bytes: int,
+    safety_ratio: float = 0.55,
+) -> bool:
+    """
+    Returns True when `device` is CUDA and `estimated_bytes` fits comfortably inside
+    `free_vram * safety_ratio` (safe for Colab T4/L4/A100 including parallel jobs).
+    """
+    if device.type != "cuda" or not torch.cuda.is_available():
+        return False
+    try:
+        dev_idx = device.index if device.index is not None else torch.cuda.current_device()
+        free_bytes, _total_bytes = torch.cuda.mem_get_info(dev_idx)
+        return int(estimated_bytes) <= int(float(free_bytes) * float(safety_ratio))
+    except Exception:
+        return False
+
+
 def count_parameters(model: nn.Module) -> int:
     """Counts trainable parameters in a PyTorch module."""
     return sum(p.numel() for p in model.parameters() if p.requires_grad)

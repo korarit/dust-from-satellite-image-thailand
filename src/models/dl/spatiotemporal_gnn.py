@@ -27,7 +27,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -57,15 +57,18 @@ from src.models.dl.common import (
     FoldFeatureScaler,
     PeriodicNumericalEmbedding,
     compute_dust_dl_loss,
+    configure_torch_fast_math,
     count_parameters,
     extract_point_and_aux_predictions,
     resolve_amp_dtype,
     resolve_device,
     set_deterministic_seed,
+    should_use_gpu_resident,
     split_feature_roles,
 )
 from src.models.dl.datasets import (
     CausalTimelineIndex,
+    _safe_from_numpy,
     build_scaled_timeline_arrays,
     get_timestamp_utc_series,
     resolve_station_series,
@@ -371,6 +374,150 @@ class SpatioTemporalSatDataset(Dataset):
             torch.from_numpy(edge_feat),
             torch.tensor(y, dtype=torch.float32),
         )
+
+
+class GPUSpatioTemporalStore:
+    """
+    Holds scaled timeline + ST-SatGNN neighbor index tables on GPU VRAM once per fold
+    (~0.6-0.9 GB total VRAM), eliminating CPU DataLoader starvation on L4/A100.
+    """
+
+    def __init__(
+        self,
+        dyn_scaled: np.ndarray,
+        stat_scaled: np.ndarray,
+        timeline: CausalTimelineIndex,
+        graph_index: SpatioTemporalGraphIndex,
+        device: torch.device,
+    ) -> None:
+        self.device = device
+        self.dyn_scaled = _safe_from_numpy(np.asarray(dyn_scaled, dtype=np.float32), torch.float32).to(device)
+        self.stat_scaled = _safe_from_numpy(np.asarray(stat_scaled, dtype=np.float32), torch.float32).to(device)
+        self.safe_lookback_idx = _safe_from_numpy(
+            np.maximum(np.asarray(timeline.lookback_indices, dtype=np.int32), 0), torch.int32
+        ).to(device)
+        self.lookback_mask = _safe_from_numpy(np.asarray(timeline.lookback_mask, dtype=np.float32), torch.float32).to(device)
+        self.targets = _safe_from_numpy(np.asarray(timeline.targets, dtype=np.float32), torch.float32).to(device)
+
+        self.safe_nbr_idx = _safe_from_numpy(
+            np.maximum(np.asarray(graph_index.nbr_indices, dtype=np.int32), 0), torch.int32
+        ).to(device)
+        self.nbr_mask = _safe_from_numpy(np.asarray(graph_index.nbr_mask, dtype=np.float32), torch.float32).to(device)
+        self.station_edge_feat = _safe_from_numpy(
+            np.asarray(graph_index.station_edge_feat, dtype=np.float32), torch.float32
+        ).to(device)
+        self.station_edge_valid = _safe_from_numpy(
+            np.asarray(graph_index.station_edge_valid, dtype=np.float32), torch.float32
+        ).to(device)
+        self.row_station_idx = _safe_from_numpy(
+            np.asarray(graph_index.row_station_idx, dtype=np.int32), torch.int32
+        ).to(device)
+
+    @staticmethod
+    def estimate_bytes(
+        dyn_scaled: np.ndarray,
+        stat_scaled: np.ndarray,
+        timeline: CausalTimelineIndex,
+        graph_index: SpatioTemporalGraphIndex,
+    ) -> int:
+        return (
+            int(dyn_scaled.nbytes)
+            + int(stat_scaled.nbytes)
+            + int(timeline.lookback_indices.size) * 4
+            + int(timeline.lookback_mask.nbytes)
+            + int(timeline.targets.nbytes)
+            + int(graph_index.nbr_indices.size) * 4
+            + int(graph_index.nbr_mask.nbytes)
+            + int(graph_index.station_edge_feat.nbytes)
+            + int(graph_index.station_edge_valid.nbytes)
+            + int(graph_index.row_station_idx.nbytes)
+        )
+
+    def nbytes(self) -> int:
+        return sum(
+            t.numel() * t.element_size()
+            for t in (
+                self.dyn_scaled, self.stat_scaled, self.safe_lookback_idx, self.lookback_mask, self.targets,
+                self.safe_nbr_idx, self.nbr_mask, self.station_edge_feat, self.station_edge_valid, self.row_station_idx,
+            )
+        )
+
+
+class DeviceSpatioTemporalLoader:
+    """Drop-in GPU-resident batch generator matching `DataLoader(SpatioTemporalSatDataset)`."""
+
+    def __init__(
+        self,
+        store: GPUSpatioTemporalStore,
+        sample_timeline_indices: np.ndarray,
+        batch_size: int = 512,
+        shuffle: bool = False,
+        step_dropout: float = 0.0,
+        nbr_dropout: float = 0.0,
+        input_noise_std: float = 0.0,
+        training: bool = False,
+    ) -> None:
+        self.store = store
+        self.device = store.device
+        self.sample_indices = _safe_from_numpy(
+            np.asarray(sample_timeline_indices, dtype=np.int64), torch.int64
+        ).to(self.device)
+        self.batch_size = max(1, int(batch_size))
+        self.shuffle = bool(shuffle)
+        self.step_dropout = float(step_dropout)
+        self.nbr_dropout = float(nbr_dropout)
+        self.input_noise_std = float(input_noise_std)
+        self.training = bool(training)
+
+    def __len__(self) -> int:
+        n = int(self.sample_indices.shape[0])
+        return max(1, math.ceil(n / self.batch_size)) if n > 0 else 0
+
+    def __iter__(
+        self,
+    ) -> Iterator[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]]:
+        n = int(self.sample_indices.shape[0])
+        if n == 0:
+            return
+        if self.shuffle:
+            perm = torch.randperm(n, device=self.device)
+            idx_all = self.sample_indices[perm]
+        else:
+            idx_all = self.sample_indices
+
+        st = self.store
+        bs = self.batch_size
+        do_step_drop = self.training and self.step_dropout > 0.0 and st.lookback_mask.shape[1] > 1
+        do_nbr_drop = self.training and self.nbr_dropout > 0.0
+        do_noise = self.training and self.input_noise_std > 0.0
+
+        for start in range(0, n, bs):
+            b_rows = idx_all[start : start + bs]
+            x_dyn = st.dyn_scaled[st.safe_lookback_idx[b_rows].long()]  # (B, T, C_dyn)
+            mask = st.lookback_mask[b_rows]
+            if do_step_drop:
+                mask = mask.clone()
+                keep = torch.rand((mask.shape[0], mask.shape[1] - 1), device=self.device) >= self.step_dropout
+                mask[:, :-1] = mask[:, :-1] * keep.to(mask.dtype)
+            if do_noise:
+                x_dyn = x_dyn + torch.randn_like(x_dyn) * self.input_noise_std
+            x_dyn = x_dyn * mask.unsqueeze(-1)
+            x_stat = st.stat_scaled[b_rows]
+
+            s_i = st.row_station_idx[b_rows].long()
+            edge_feat = st.station_edge_feat[s_i]
+            edge_valid = st.station_edge_valid[s_i]
+            if do_nbr_drop:
+                keep_n = torch.rand(edge_valid.shape, device=self.device) >= self.nbr_dropout
+                edge_valid = edge_valid * keep_n.to(edge_valid.dtype)
+
+            n_mask = st.nbr_mask[b_rows] * edge_valid.unsqueeze(-1)
+            x_nbr = st.dyn_scaled[st.safe_nbr_idx[b_rows].long()]  # (B, K, L, C_dyn)
+            if do_noise:
+                x_nbr = x_nbr + torch.randn_like(x_nbr) * self.input_noise_std
+            x_nbr = x_nbr * n_mask.unsqueeze(-1)
+            y = st.targets[b_rows]
+            yield x_dyn, x_stat, mask, x_nbr, n_mask, edge_feat, y
 
 
 # ==============================================================================
@@ -859,7 +1006,9 @@ def _train_st_regime_cv(
     num_workers: int,
     seed: int,
     resume: bool,
+    gpu_resident: Optional[bool] = None,
 ) -> Dict[str, Any]:
+    configure_torch_fast_math(device)
     save_dir.mkdir(parents=True, exist_ok=True)
     roles = split_feature_roles(feature_cols)
     tr_pos = np.flatnonzero(train_target_mask).astype(np.int64)
@@ -946,9 +1095,11 @@ def _train_st_regime_cv(
 
         set_deterministic_seed(seed + fold_idx * 101)
         tr_dyn_s = tr_stat_s = oot_dyn_s = oot_stat_s = None
+        tr_gpu_store = oot_gpu_store = None
         train_ds = val_ds = oot_ds = None
         train_loader = val_loader = oot_loader = None
         model = best_state = None
+        use_gpu_loader_tr = False
         try:
             tr_station_set = set(groups_regime[f_tr_local].tolist())
             scaler_fit_orig_pos = np.flatnonzero(np.isin(groups_all_tr, list(tr_station_set)))
@@ -964,26 +1115,69 @@ def _train_st_regime_cv(
             tr_tl_idx = train_tl.map_orig_positions_to_timeline(tr_pos[f_tr_local])
             va_tl_idx = train_tl.map_orig_positions_to_timeline(tr_pos[f_val_local])
 
-            train_ds = SpatioTemporalSatDataset(
-                dyn_scaled=tr_dyn_s, stat_scaled=tr_stat_s,
-                lookback_indices=train_tl.lookback_indices, lookback_mask=train_tl.lookback_mask,
-                targets=train_tl.targets, graph_index=train_graph,
-                sample_timeline_indices=tr_tl_idx, step_dropout=step_dropout,
-                nbr_dropout=nbr_dropout, input_noise_std=input_noise, training=True,
-            )
-            val_ds = SpatioTemporalSatDataset(
-                dyn_scaled=tr_dyn_s, stat_scaled=tr_stat_s,
-                lookback_indices=train_tl.lookback_indices, lookback_mask=train_tl.lookback_mask,
-                targets=train_tl.targets, graph_index=train_graph,
-                sample_timeline_indices=va_tl_idx, training=False,
-            )
+            est_st_bytes = GPUSpatioTemporalStore.estimate_bytes(tr_dyn_s, tr_stat_s, train_tl, train_graph)
+            if gpu_resident is True:
+                use_gpu_loader_tr = device.type == "cuda"
+            elif gpu_resident is False:
+                use_gpu_loader_tr = False
+            else:
+                use_gpu_loader_tr = should_use_gpu_resident(device, est_st_bytes)
 
-            eff_bs = min(batch_size, max(8, len(train_ds)))
-            train_loader = DataLoader(
-                train_ds, batch_size=eff_bs, shuffle=True, num_workers=num_workers,
-                pin_memory=pin_mem, **_resolve_dataloader_mp_kwargs(num_workers),
-            )
-            val_loader = DataLoader(val_ds, batch_size=max(eff_bs, 256), shuffle=False, num_workers=0, pin_memory=pin_mem)
+            eff_bs = min(batch_size, max(8, len(tr_tl_idx)))
+            if use_gpu_loader_tr:
+                try:
+                    tr_gpu_store = GPUSpatioTemporalStore(
+                        dyn_scaled=tr_dyn_s,
+                        stat_scaled=tr_stat_s,
+                        timeline=train_tl,
+                        graph_index=train_graph,
+                        device=device,
+                    )
+                    train_loader = DeviceSpatioTemporalLoader(
+                        store=tr_gpu_store,
+                        sample_timeline_indices=tr_tl_idx,
+                        batch_size=eff_bs,
+                        shuffle=True,
+                        step_dropout=step_dropout,
+                        nbr_dropout=nbr_dropout,
+                        input_noise_std=input_noise,
+                        training=True,
+                    )
+                    val_loader = DeviceSpatioTemporalLoader(
+                        store=tr_gpu_store,
+                        sample_timeline_indices=va_tl_idx,
+                        batch_size=max(eff_bs, 1024),
+                        shuffle=False,
+                        training=False,
+                    )
+                    tr_dyn_s = tr_stat_s = None
+                    if fold_idx == 0:
+                        logger.info("%s 🚀 GPU-resident ST-Graph store active (%.1f MB VRAM)", log_prefix, tr_gpu_store.nbytes() / (1024 * 1024))
+                except torch.cuda.OutOfMemoryError:
+                    logger.warning("%s CUDA OOM allocating GPU-resident ST-Graph store; falling back to CPU DataLoader.", log_prefix)
+                    train_loader = val_loader = None
+                    tr_gpu_store = None
+                    use_gpu_loader_tr = False
+                    _release_memory(device)
+            if not use_gpu_loader_tr:
+                train_ds = SpatioTemporalSatDataset(
+                    dyn_scaled=tr_dyn_s, stat_scaled=tr_stat_s,
+                    lookback_indices=train_tl.lookback_indices, lookback_mask=train_tl.lookback_mask,
+                    targets=train_tl.targets, graph_index=train_graph,
+                    sample_timeline_indices=tr_tl_idx, step_dropout=step_dropout,
+                    nbr_dropout=nbr_dropout, input_noise_std=input_noise, training=True,
+                )
+                val_ds = SpatioTemporalSatDataset(
+                    dyn_scaled=tr_dyn_s, stat_scaled=tr_stat_s,
+                    lookback_indices=train_tl.lookback_indices, lookback_mask=train_tl.lookback_mask,
+                    targets=train_tl.targets, graph_index=train_graph,
+                    sample_timeline_indices=va_tl_idx, training=False,
+                )
+                train_loader = DataLoader(
+                    train_ds, batch_size=eff_bs, shuffle=True, num_workers=num_workers,
+                    pin_memory=pin_mem, **_resolve_dataloader_mp_kwargs(num_workers),
+                )
+                val_loader = DataLoader(val_ds, batch_size=max(eff_bs, 256), shuffle=False, num_workers=0, pin_memory=pin_mem)
 
             model = SpatioTemporalSatGNN(**model_kwargs)
             n_params = count_parameters(model)
@@ -1012,19 +1206,46 @@ def _train_st_regime_cv(
                 arr[f_val_local] = av
             val_loader = None
             val_ds = None
-            # Free training scaled arrays BEFORE allocating OOT scaled arrays
+            tr_gpu_store = None
+            # Free training scaled arrays & GPU store BEFORE allocating OOT scaled arrays
             tr_dyn_s = tr_stat_s = None
+            if use_gpu_loader_tr:
+                _release_memory(device)
 
             if n_te > 0:
                 oot_dyn_s, oot_stat_s = build_scaled_timeline_arrays(oot_tl, dyn_scaler, stat_scaler)
                 oot_tl_idx = oot_tl.map_orig_positions_to_timeline(oot_orig_pos_all[te_pos])
-                oot_ds = SpatioTemporalSatDataset(
-                    dyn_scaled=oot_dyn_s, stat_scaled=oot_stat_s,
-                    lookback_indices=oot_tl.lookback_indices, lookback_mask=oot_tl.lookback_mask,
-                    targets=oot_tl.targets, graph_index=oot_graph,
-                    sample_timeline_indices=oot_tl_idx, training=False,
-                )
-                oot_loader = DataLoader(oot_ds, batch_size=max(eff_bs, 256), shuffle=False, num_workers=0, pin_memory=pin_mem)
+                est_oot_st_b = GPUSpatioTemporalStore.estimate_bytes(oot_dyn_s, oot_stat_s, oot_tl, oot_graph)
+                if use_gpu_loader_tr and should_use_gpu_resident(device, est_oot_st_b):
+                    try:
+                        oot_gpu_store = GPUSpatioTemporalStore(
+                            dyn_scaled=oot_dyn_s,
+                            stat_scaled=oot_stat_s,
+                            timeline=oot_tl,
+                            graph_index=oot_graph,
+                            device=device,
+                        )
+                        oot_loader = DeviceSpatioTemporalLoader(
+                            store=oot_gpu_store,
+                            sample_timeline_indices=oot_tl_idx,
+                            batch_size=max(eff_bs, 1024),
+                            shuffle=False,
+                            training=False,
+                        )
+                        oot_dyn_s = oot_stat_s = None
+                    except torch.cuda.OutOfMemoryError:
+                        logger.warning("%s CUDA OOM allocating GPU OOT ST-Graph store; falling back to CPU DataLoader.", log_prefix)
+                        oot_gpu_store = None
+                        oot_loader = None
+                        _release_memory(device)
+                if oot_loader is None:
+                    oot_ds = SpatioTemporalSatDataset(
+                        dyn_scaled=oot_dyn_s, stat_scaled=oot_stat_s,
+                        lookback_indices=oot_tl.lookback_indices, lookback_mask=oot_tl.lookback_mask,
+                        targets=oot_tl.targets, graph_index=oot_graph,
+                        sample_timeline_indices=oot_tl_idx, training=False,
+                    )
+                    oot_loader = DataLoader(oot_ds, batch_size=max(eff_bs, 256), shuffle=False, num_workers=0, pin_memory=pin_mem)
                 oot_p, oot_aux_d = _predict_st_loader(model, oot_loader, device, amp_dtype, loss_name, quantiles)
                 oot_fold_preds.append(oot_p)
                 for ak, av in oot_aux_d.items():
@@ -1073,7 +1294,7 @@ def _train_st_regime_cv(
             _shutdown_dataloader(oot_loader)
             if model is not None:
                 model.cpu()
-            del model, train_loader, val_loader, oot_loader, train_ds, val_ds, oot_ds, best_state
+            del model, train_loader, val_loader, oot_loader, train_ds, val_ds, oot_ds, tr_gpu_store, oot_gpu_store, best_state
             del tr_dyn_s, tr_stat_s, oot_dyn_s, oot_stat_s
             _release_memory(device)
 
@@ -1141,6 +1362,7 @@ def run_st_gnn_benchmark(
     models_root: Optional[Path] = None,
     report_dir: Optional[Path] = None,
     dry_run: bool = False,
+    gpu_resident: Optional[bool] = None,
 ) -> Dict[str, Any]:
     pol = pollutant.lower()
     pol_up = pol.upper()
@@ -1294,7 +1516,7 @@ def run_st_gnn_benchmark(
                     weight_decay=weight_decay, patience=patience, grad_clip=grad_clip,
                     dropout=dropout, step_dropout=step_dropout, nbr_dropout=nbr_dropout,
                     input_noise=input_noise, device=torch_device, amp_dtype=amp_dtype,
-                    num_workers=eff_workers, seed=seed, resume=resume,
+                    num_workers=eff_workers, seed=seed, resume=resume, gpu_resident=gpu_resident,
                 )
                 saved_paths["single_24h_model_dir"] = str(s_dir)
                 for fr in res_24h["fold_records"]:
@@ -1360,7 +1582,7 @@ def run_st_gnn_benchmark(
                     weight_decay=weight_decay, patience=patience, grad_clip=grad_clip,
                     dropout=dropout, step_dropout=step_dropout, nbr_dropout=nbr_dropout,
                     input_noise=input_noise, device=torch_device, amp_dtype=amp_dtype,
-                    num_workers=eff_workers, seed=seed, resume=resume,
+                    num_workers=eff_workers, seed=seed, resume=resume, gpu_resident=gpu_resident,
                 )
                 res_night = _train_st_regime_cv(
                     regime_name="night", train_df_24h=tr_p, test_df_24h=te_p,
@@ -1372,7 +1594,7 @@ def run_st_gnn_benchmark(
                     weight_decay=weight_decay, patience=patience, grad_clip=grad_clip,
                     dropout=dropout, step_dropout=step_dropout, nbr_dropout=nbr_dropout,
                     input_noise=input_noise, device=torch_device, amp_dtype=amp_dtype,
-                    num_workers=eff_workers, seed=seed, resume=resume,
+                    num_workers=eff_workers, seed=seed, resume=resume, gpu_resident=gpu_resident,
                 )
                 saved_paths["day_model_dir"] = str(d_dir)
                 saved_paths["night_model_dir"] = str(n_dir)
@@ -1511,6 +1733,10 @@ def run_st_gnn_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
     p.add_argument("--skip-single-24h", action="store_true", default=False)
     p.add_argument("--device", default="auto")
     p.add_argument("--no-amp", dest="use_amp", action="store_false", default=True)
+    p.add_argument("--gpu-resident", dest="gpu_resident", action="store_true", default=None,
+                   help="Keep ST-Graph tensors resident in GPU VRAM (default: auto when CUDA VRAM fits)")
+    p.add_argument("--no-gpu-resident", dest="gpu_resident", action="store_false",
+                   help="Disable GPU-resident fast loader and use CPU DataLoader")
     p.add_argument("--num-workers", type=int, default=2)
     p.add_argument("--resume", dest="resume", action="store_true", default=True)
     p.add_argument("--no-resume", dest="resume", action="store_false")
@@ -1565,4 +1791,5 @@ def run_st_gnn_cli(argv: Optional[List[str]] = None) -> Dict[str, Any]:
         models_root=Path(args.models_root) if args.models_root else None,
         report_dir=Path(args.report_dir) if args.report_dir else None,
         dry_run=args.dry_run,
+        gpu_resident=args.gpu_resident,
     )
