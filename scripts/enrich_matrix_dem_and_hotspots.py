@@ -141,16 +141,51 @@ def patch_dem_columns(
     return out
 
 
+def download_firms_country_archives(
+    firms_dir: Path,
+    years: Sequence[int],
+    countries: Sequence[str] = ("Thailand", "Myanmar", "Cambodia", "Laos", "Lao_PDR"),
+    sensors: Sequence[str] = ("viirs-snpp", "modis"),
+) -> List[Path]:
+    """
+    Downloads NASA FIRMS completed-year country CSV archives WITHOUT requiring a MAP_KEY:
+      https://firms.modaps.eosdis.nasa.gov/data/country/<sensor>/<year>/<sensor>_<year>_<country>.csv
+    """
+    firms_dir.mkdir(parents=True, exist_ok=True)
+    saved: List[Path] = []
+    for yr in sorted(set(int(y) for y in years)):
+        for sens in sensors:
+            for cty in countries:
+                out_file = firms_dir / f"{sens}_{yr}_{cty}.csv"
+                if out_file.exists() and out_file.stat().st_size > 100:
+                    saved.append(out_file)
+                    continue
+                url = f"https://firms.modaps.eosdis.nasa.gov/data/country/{sens}/{yr}/{sens}_{yr}_{cty}.csv"
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": "ThailandDustPrediction/2.0"})
+                    with urllib.request.urlopen(req, timeout=60) as resp:
+                        raw = resp.read()
+                    if len(raw) > 100 and b"latitude" in raw[:300].lower():
+                        out_file.write_bytes(raw)
+                        saved.append(out_file)
+                        logger.info("Downloaded %s (%.2f MB)", out_file.name, len(raw) / 1e6)
+                    time.sleep(0.2)
+                except Exception:
+                    # Expected 404 for current incomplete year (e.g. 2026) or unsupported country alias
+                    continue
+    return saved
+
+
 def download_firms_range(
     firms_dir: Path,
     map_key: str,
     start_date: str,
     end_date: str,
-    sources: Sequence[str] = ("VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "VIIRS_NOAA21_NRT", "VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT"),
+    sources: Sequence[str] = ("VIIRS_NOAA20_SP", "VIIRS_SNPP_SP", "VIIRS_NOAA21_NRT", "VIIRS_NOAA20_NRT", "VIIRS_SNPP_NRT"),
     bbox: Tuple[float, float, float, float] = FIRMS_DEFAULT_BBOX,
 ) -> List[Path]:
     """
-    Downloads NASA FIRMS Area CSVs in 10-day chunks into `firms_dir`.
+    Downloads NASA FIRMS Area CSVs in 5-day chunks (API DAY_RANGE limit 1..5) into `firms_dir`.
     Requires a free NASA FIRMS MAP_KEY (https://firms.modaps.eosdis.nasa.gov/api/area/).
     """
     firms_dir.mkdir(parents=True, exist_ok=True)
@@ -162,7 +197,7 @@ def download_firms_range(
     for src in sources:
         cur = dt0
         while cur <= dt1:
-            span = min(10, (dt1 - cur).days + 1)
+            span = min(5, (dt1 - cur).days + 1)
             d_str = cur.strftime("%Y-%m-%d")
             out_file = firms_dir / f"firms_{src}_{d_str}_{span}d.csv"
             if out_file.exists() and out_file.stat().st_size > 100:
@@ -447,7 +482,8 @@ def main() -> None:
     p.add_argument("--master-grid", type=Path, default=GEO_DIR / "thailand_2km_master_grid.parquet")
     p.add_argument("--skip-dem", action="store_true", help="Skip DEM column patching.")
     p.add_argument("--firms-dir", type=Path, default=DATA_DIR / "firms", help="Directory containing FIRMS CSV/Parquet files.")
-    p.add_argument("--download-firms", action="store_true", help="Fetch FIRMS Area CSVs before computing hotspots.")
+    p.add_argument("--download-firms-country", action="store_true", help="Download completed-year FIRMS country CSVs (Thailand/Myanmar/Cambodia, zero MAP_KEY needed).")
+    p.add_argument("--download-firms", action="store_true", help="Fetch FIRMS Area CSVs (uses --firms-map-key for full range including 2026; falls back to country CSVs if key empty).")
     p.add_argument("--firms-map-key", type=str, default=os.environ.get("FIRMS_MAP_KEY", ""), help="NASA FIRMS MAP_KEY.")
     p.add_argument("--skip-hotspots", action="store_true", help="Only patch DEM, skip hotspot columns.")
     args = p.parse_args()
@@ -463,13 +499,33 @@ def main() -> None:
         df = patch_dem_columns(df, args.master_grid)
 
     if not args.skip_hotspots:
-        if args.download_firms:
-            if not args.firms_map_key:
-                raise ValueError("--download-firms requires --firms-map-key or FIRMS_MAP_KEY env var.")
-            ts_utc = _get_ts_utc_series(df)
-            s_dt = (ts_utc.min() - pd.Timedelta(hours=48)).strftime("%Y-%m-%d")
-            e_dt = ts_utc.max().strftime("%Y-%m-%d")
-            download_firms_range(args.firms_dir, args.firms_map_key, s_dt, e_dt)
+        ts_utc = _get_ts_utc_series(df)
+        years_needed = sorted(set(ts_utc.dt.year.dropna().astype(int).tolist()))
+        if args.download_firms_country or (args.download_firms and not args.firms_map_key):
+            download_firms_country_archives(args.firms_dir, years_needed)
+        if args.download_firms and args.firms_map_key:
+            # Download country archives for past completed years first (fast, 1 file/year), then API for remaining/current year
+            cur_year = datetime.now(timezone.utc).year
+            past_years = [y for y in years_needed if y < cur_year]
+            if past_years:
+                download_firms_country_archives(args.firms_dir, past_years)
+                s_dt = f"{cur_year}-01-01"
+                e_dt = ts_utc.max().strftime("%Y-%m-%d")
+                if ts_utc.max() >= pd.Timestamp(s_dt, tz="UTC"):
+                    download_firms_range(args.firms_dir, args.firms_map_key, s_dt, e_dt)
+            else:
+                s_dt = (ts_utc.min() - pd.Timedelta(hours=48)).strftime("%Y-%m-%d")
+                e_dt = ts_utc.max().strftime("%Y-%m-%d")
+                download_firms_range(args.firms_dir, args.firms_map_key, s_dt, e_dt)
+        elif args.download_firms and not args.firms_map_key:
+            cur_year = datetime.now(timezone.utc).year
+            if cur_year in years_needed:
+                logger.warning(
+                    "FIRMS yearly country CSVs do not include incomplete year %d. "
+                    "Pass --firms-map-key <KEY> (free at firms.modaps.eosdis.nasa.gov/api/area/) "
+                    "or place %d FIRMS archive CSVs in %s.",
+                    cur_year, cur_year, args.firms_dir,
+                )
 
         hotspots = load_firms_hotspots(args.firms_dir)
         df = compute_causal_hotspot_features(df, hotspots)
