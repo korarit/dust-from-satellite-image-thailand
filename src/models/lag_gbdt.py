@@ -43,6 +43,7 @@ from src.config.paths import (
 from src.features.feature_matrix_builder import (
     ECMWF_BONUS_FEATURE_COLUMNS,
     ECMWF_DERIVED_FEATURE_COLUMNS,
+    HOTSPOT_FEATURE_COLUMNS,
     attach_ecmwf_derived_features,
     resolve_active_feature_columns,
     resolve_dataset_providers,
@@ -96,6 +97,10 @@ PRIORITY_LAG_CHANNELS: Tuple[str, ...] = (
     "precip_mm",
     "cloud_cover_pct",
     "blh_m",
+    # Causal FIRMS active-fire hotspot features (present when matrix is hotspot-enriched)
+    "hotspot_count_100km_24h",
+    "hotspot_log_frp_100km_24h",
+    "hotspot_upwind_frp_200km_48h",
 )
 
 CLOUD_FLAG_COL = "cloud_occluded_flag"
@@ -885,6 +890,9 @@ def run_lag_gbdt_benchmark(
                 logger.warning("⚠ [lag_gbdt] Feature set 'full_ecmwf' found 0 ECMWF bonus columns in %s.", matrix_path)
             else:
                 logger.info("  ✓ [lag_gbdt|full_ecmwf] Unlocked %d ECMWF features: %s", len(ecmwf_loaded), ", ".join(ecmwf_loaded))
+            hotspot_loaded = [c for c in HOTSPOT_FEATURE_COLUMNS if c in active_cols]
+            if hotspot_loaded:
+                logger.info("  ✓ [lag_gbdt|full_ecmwf] Unlocked %d causal FIRMS hotspot features: %s", len(hotspot_loaded), ", ".join(hotspot_loaded))
         for prov in providers:
             tr_p = filter_provider(train_all, prov)
             te_p = filter_provider(test_all, prov)

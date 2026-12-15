@@ -49,6 +49,7 @@ from src.evaluation.metrics import compute_aqi_classification_metrics
 from src.features.feature_matrix_builder import (
     ECMWF_BONUS_FEATURE_COLUMNS,
     ECMWF_DERIVED_FEATURE_COLUMNS,
+    HOTSPOT_FEATURE_COLUMNS,
     FULL_ECMWF_COLUMNS,
     FULL_MULTIMODAL_COLUMNS,
     NO_WEATHER_FEATURE_COLUMNS,
@@ -1736,6 +1737,12 @@ def run_dl_arch_benchmark(
                 logger.info(
                     "  ✓ [full_ecmwf] Unlocked %d ECMWF atmospheric/derived features: %s",
                     len(ecmwf_loaded), ", ".join(ecmwf_loaded),
+                )
+            hotspot_loaded = [c for c in HOTSPOT_FEATURE_COLUMNS if c in active_cols]
+            if hotspot_loaded:
+                logger.info(
+                    "  ✓ [full_ecmwf] Unlocked %d causal FIRMS hotspot features: %s",
+                    len(hotspot_loaded), ", ".join(hotspot_loaded),
                 )
         roles = split_feature_roles(active_cols)
 

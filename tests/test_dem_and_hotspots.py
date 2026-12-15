@@ -1,0 +1,194 @@
+"""Tests for DEM check/repair, FIRMS causal hotspot enrichment, and training schema integration."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+import rasterio
+from rasterio.transform import from_origin
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.enrich_matrix_dem_and_hotspots import (  # noqa: E402
+    compute_causal_hotspot_features,
+    load_firms_hotspots,
+    patch_dem_columns,
+)
+from scripts.repair_master_grid_dem import (  # noqa: E402
+    audit_master_grid,
+    extract_dem_stats_fast,
+)
+from src.features.feature_matrix_builder import (  # noqa: E402
+    FULL_ECMWF_COLUMNS,
+    HOTSPOT_FEATURE_COLUMNS,
+    PhysicsFallbackImputer,
+    resolve_active_feature_columns,
+)
+from src.models.dl.datasets import CausalTimelineIndex  # noqa: E402
+from src.models.lag_gbdt import build_causal_lag_feature_matrix  # noqa: E402
+
+
+def test_audit_and_extract_dem_from_geotiff(tmp_path):
+    dem_dir = tmp_path / "dem"
+    dem_dir.mkdir()
+    tif_path = dem_dir / "Copernicus_DSM_COG_10_N16_00_E100_00_DEM.tif"
+
+    # 300x300 raster covering [100.0..101.0] x [16.0..17.0] with realistic sloped elevation ~40..120m
+    h, w = 300, 300
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dem_arr = 40.0 + 0.2 * xx + 0.1 * yy
+    transform = from_origin(100.0, 17.0, 1.0 / w, 1.0 / h)
+    with rasterio.open(
+        tif_path,
+        "w",
+        driver="GTiff",
+        height=h,
+        width=w,
+        count=1,
+        dtype="float32",
+        crs="EPSG:4326",
+        transform=transform,
+    ) as dst:
+        dst.write(dem_arr, 1)
+
+    grid_df = pd.DataFrame({
+        "grid_id": ["G1", "G2"],
+        "centroid_lat": [16.50, 16.82],
+        "centroid_lon": [100.50, 100.26],
+        "elevation_m": [1.0, 1.0],
+        "elevation_std": [10.0, 8.0],
+        "slope_deg": [1.0, 0.8],  # synthetic 0.1 * std
+        "aspect_sin": [0.0, 0.0],
+        "aspect_cos": [1.0, 1.0],
+        "dist_coast_km": [200.0, 200.0],
+    })
+
+    before = audit_master_grid(grid_df, dem_dir)
+    assert before["n_elev_eq_1"] == 2
+    assert before["n_synthetic_placeholder"] == 2
+
+    repaired, stats = extract_dem_stats_fast(grid_df, {(16, 100): tif_path})
+    assert stats["cells_updated"] == 2
+    assert np.all(repaired["elevation_m"].to_numpy() > 45.0)
+    assert np.all(repaired["relief_m"].to_numpy() > 0.0)
+
+
+def test_causal_hotspot_features_strict_causality_and_upwind(tmp_path):
+    # Base station at (18.80, 99.00), t0 = 2026-03-15 12:00 UTC, wind blowing East (u10=4.0, v10=0.0)
+    t0 = pd.Timestamp("2026-03-15 12:00:00", tz="UTC")
+    df = pd.DataFrame({
+        "grid_id": ["ST1", "ST1"],
+        "station_code": ["ST1", "ST1"],
+        "timestamp": [t0, t0 + pd.Timedelta(hours=3)],
+        "lat": [18.80, 18.80],
+        "lon": [99.00, 99.00],
+        "wind_u10": [4.0, -4.0],   # t0: blowing East (upwind=West); t0+3h: blowing West (upwind=East)
+        "wind_v10": [0.0, 0.0],
+    })
+
+    # Write FIRMS CSV:
+    # 1) ~40km West (lon ~ 98.62) at t0 - 6h -> local 24h & upwind at t0
+    # 2) ~150km West (lon ~ 97.57) at t0 - 30h -> outside 100km/24h, inside 200km/48h upwind at t0
+    # 3) ~40km East (lon ~ 99.38) at t0 - 6h -> local 24h, DOWNWIND at t0 (align=0), UPWIND at t0+3h
+    # 4) ~5km away at t0 + 1min -> strictly future for t0 (excluded at t0, included at t0+3h)
+    firms_dir = tmp_path / "firms"
+    firms_dir.mkdir()
+    firms_csv = firms_dir / "viirs_test.csv"
+    pd.DataFrame([
+        {"latitude": 18.80, "longitude": 98.62, "acq_date": "2026-03-15", "acq_time": "0600", "frp": 50.0, "confidence": "n"},
+        {"latitude": 18.80, "longitude": 97.57, "acq_date": "2026-03-14", "acq_time": "0600", "frp": 80.0, "confidence": "h"},
+        {"latitude": 18.80, "longitude": 99.38, "acq_date": "2026-03-15", "acq_time": "0600", "frp": 50.0, "confidence": "n"},
+        {"latitude": 18.80, "longitude": 99.04, "acq_date": "2026-03-15", "acq_time": "1201", "frp": 100.0, "confidence": "h"},
+        # Low confidence noise must be dropped
+        {"latitude": 18.80, "longitude": 98.95, "acq_date": "2026-03-15", "acq_time": "0800", "frp": 999.0, "confidence": "l"},
+    ]).to_csv(firms_csv, index=False)
+
+    hotspots = load_firms_hotspots(firms_dir)
+    assert len(hotspots) == 4  # low-confidence dropped
+
+    out = compute_causal_hotspot_features(df, hotspots)
+    # At t0: fires 1 & 3 are within 100km and 24h -> count=2, sum_frp=100; future fire 4 MUST be excluded
+    assert out.loc[0, "hotspot_count_100km_24h"] == pytest.approx(2.0)
+    assert out.loc[0, "hotspot_log_frp_100km_24h"] == pytest.approx(np.log1p(100.0), rel=1e-4)
+    assert out.loc[0, "hotspot_upwind_frp_200km_48h"] > 0.0
+
+    # Compare upwind score when ONLY fire 1 (West) vs ONLY fire 3 (East) exists with Eastward wind
+    hs_west = hotspots[hotspots["lon"] < 98.7].copy()
+    hs_east = hotspots[(hotspots["lon"] > 99.2)].copy()
+    out_w = compute_causal_hotspot_features(df.iloc[[0]], hs_west)
+    out_e = compute_causal_hotspot_features(df.iloc[[0]], hs_east)
+    assert out_w.loc[0, "hotspot_upwind_frp_200km_48h"] > 1.0
+    assert out_e.loc[0, "hotspot_upwind_frp_200km_48h"] == pytest.approx(0.0, abs=1e-6)
+
+    # At t0 + 3h, future fire 4 (12:01 UTC) becomes past -> count=3, sum_frp=200
+    assert out.loc[1, "hotspot_count_100km_24h"] == pytest.approx(3.0)
+    assert out.loc[1, "hotspot_log_frp_100km_24h"] == pytest.approx(np.log1p(200.0), rel=1e-4)
+
+
+def test_patch_dem_columns_on_matrix(tmp_path):
+    grid_path = tmp_path / "master.parquet"
+    pd.DataFrame({
+        "grid_id": ["G1"],
+        "centroid_lat": [16.82],
+        "centroid_lon": [100.26],
+        "elevation_m": [48.5],
+        "elevation_std": [4.2],
+        "slope_deg": [0.9],
+        "aspect_sin": [0.1],
+        "aspect_cos": [0.9],
+        "tpi_index": [-1.2],
+        "relief_m": [12.0],
+        "dist_coast_km": [340.0],
+    }).to_parquet(grid_path, index=False)
+
+    mat = pd.DataFrame({
+        "grid_id": ["G1"],
+        "lat": [16.82],
+        "lon": [100.26],
+        "elevation_m": [1.0],
+        "dist_coast_km": [238.0],
+    })
+    patched = patch_dem_columns(mat, grid_path)
+    assert patched.loc[0, "elevation_m"] == pytest.approx(48.5)
+    assert patched.loc[0, "dist_coast_km"] == pytest.approx(340.0)
+    assert patched.loc[0, "tpi_index"] == pytest.approx(-1.2)
+
+
+def test_pipeline_schema_and_lag_gbdt_support_hotspots():
+    for col in HOTSPOT_FEATURE_COLUMNS:
+        assert col in FULL_ECMWF_COLUMNS
+
+    # Legacy frame without hotspots: resolve_active_feature_columns omits them cleanly
+    legacy = pd.DataFrame({"bt_b13": [290.0, 291.0], "elevation_m": [10.0, 20.0]})
+    act_legacy = resolve_active_feature_columns(legacy, FULL_ECMWF_COLUMNS)
+    assert all(c not in act_legacy for c in HOTSPOT_FEATURE_COLUMNS)
+
+    # Enriched frame with hotspots: unlocked & imputed cleanly
+    enriched = pd.DataFrame({
+        "grid_id": ["G1", "G1", "G1"],
+        "station_code": ["G1", "G1", "G1"],
+        "timestamp": pd.date_range("2026-03-01", periods=3, freq="3h", tz="UTC"),
+        "bt_b13": [290.0, 291.0, 292.0],
+        "elevation_m": [10.0, 10.0, 10.0],
+        "hotspot_count_100km_24h": [5.0, np.nan, 7.0],
+        "hotspot_log_frp_100km_24h": [3.2, 3.3, 3.5],
+        "hotspot_upwind_frp_200km_48h": [2.1, 2.2, 2.4],
+    })
+    act_enr = resolve_active_feature_columns(enriched, FULL_ECMWF_COLUMNS)
+    for col in HOTSPOT_FEATURE_COLUMNS:
+        assert col in act_enr
+
+    imp = PhysicsFallbackImputer().fit(enriched).transform(enriched)
+    assert imp["hotspot_count_100km_24h"].isna().sum() == 0
+
+    dyn_cols = ["bt_b13"] + list(HOTSPOT_FEATURE_COLUMNS)
+    tl = CausalTimelineIndex.build(enriched, dynamic_cols=dyn_cols, static_cols=["elevation_m"], seq_len=3, cadence_hours=3.0)
+    X_lag, names = build_causal_lag_feature_matrix(enriched, tl, np.arange(len(enriched)), base_feature_cols=dyn_cols)
+    assert X_lag.shape[0] == 3
+    assert any("hotspot_upwind_frp_200km_48h" in nm for nm in names)

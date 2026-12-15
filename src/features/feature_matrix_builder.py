@@ -221,11 +221,22 @@ ECMWF_DERIVED_FEATURE_COLUMNS = [
     "bt13_minus_t2m",
 ]
 
-# Full ECMWF multimodal feature set = Clean 45 + ECMWF bonus & derived atmospheric physics
+# Causal NASA FIRMS active-fire / biomass-burning hotspot features (zero calendar leakage):
+#   - hotspot_count_100km_24h    : count of FIRMS detections <= 100 km in trailing 24h
+#   - hotspot_log_frp_100km_24h  : log1p(sum FRP_MW) <= 100 km in trailing 24h
+#   - hotspot_upwind_frp_200km_48h: log1p wind-aligned + time/dist-decayed FRP <= 200 km, 48h
+HOTSPOT_FEATURE_COLUMNS = [
+    "hotspot_count_100km_24h",
+    "hotspot_log_frp_100km_24h",
+    "hotspot_upwind_frp_200km_48h",
+]
+
+# Full ECMWF multimodal feature set = Clean 45 + ECMWF bonus/derived + causal FIRMS hotspots
 FULL_ECMWF_COLUMNS = (
     FULL_MULTIMODAL_COLUMNS
     + ECMWF_BONUS_FEATURE_COLUMNS
     + ECMWF_DERIVED_FEATURE_COLUMNS
+    + HOTSPOT_FEATURE_COLUMNS
 )
 
 TARGET_COLUMN = "observed_pm25"
@@ -758,6 +769,11 @@ class PhysicsFallbackImputer:
                     out_df[col] = out_df[col].fillna(val).astype(np.float32)
             else:
                 out_df[col] = np.float32(0.0)
+        # 9. Causal FIRMS hotspot columns (zero-fill only when already present in schema)
+        for col in HOTSPOT_FEATURE_COLUMNS:
+            if col in out_df.columns:
+                out_df[col] = pd.to_numeric(out_df[col], errors="coerce").fillna(0.0).astype(np.float32)
+
         # Legacy coriolis column: drop if present (A2 — must not enter the model).
         if "coriolis_param" in out_df.columns:
             out_df = out_df.drop(columns=["coriolis_param"])

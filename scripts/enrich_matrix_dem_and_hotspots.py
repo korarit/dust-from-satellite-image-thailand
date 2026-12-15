@@ -1,0 +1,496 @@
+"""
+Non-Destructive Dataset Patcher: Repair DEM Topography + Add Causal FIRMS Hotspot Features
+onto an existing `unified_pm25_matrix*.parquet` WITHOUT re-downloading Himawari satellite files.
+
+What this script does:
+  1. DEM Topography Patch (`--master-grid`):
+     Maps every row's `(lat, lon)` / `grid_id` to the repaired `thailand_2km_master_grid.parquet`
+     (in UTM47N km) and updates:
+       `elevation_m`, `elevation_std`, `slope_deg`, `aspect_sin`, `aspect_cos`,
+       `tpi_index`, `relief_m`, `dist_coast_km`
+  2. Causal Fire Hotspot Features (`--firms-dir` and/or `--download-firms`):
+     Loads NASA FIRMS historical/NRT hotspot detections (VIIRS SNPP/NOAA-20/NOAA-21 + MODIS)
+     covering Thailand + neighboring upwind border zones (4.5°–23.0°N, 95.0°–108.0°E),
+     enforces strict causality (`acq_utc <= row_timestamp_utc`), and computes:
+       - `hotspot_count_100km_24h`    : Count of hotspots within 100 km in trailing [t-24h, t]
+       - `hotspot_log_frp_100km_24h`  : log1p(sum(FRP_MW)) within 100 km in trailing [t-24h, t]
+       - `hotspot_upwind_frp_200km_48h`: log1p(sum(FRP * upwind_align * time_decay * dist_decay))
+                                         within 200 km in trailing [t-48h, t] using ECMWF wind_u10/v10
+
+Usage (Colab / Local):
+  # Patch both repaired DEM and local FIRMS CSV/Parquet archives onto existing matrix:
+  python scripts/enrich_matrix_dem_and_hotspots.py \\
+      --matrix /content/drive/MyDrive/dust_project/data/features/unified_pm25_matrix.parquet \\
+      --master-grid /content/drive/MyDrive/dust_project/data/geo/thailand_2km_master_grid.parquet \\
+      --firms-dir /content/drive/MyDrive/dust_project/data/firms \\
+      --out /content/drive/MyDrive/dust_project/data/features/unified_pm25_matrix_enriched.parquet
+
+  # Download recent FIRMS NRT detections via API (requires free NASA FIRMS MAP_KEY) + patch:
+  python scripts/enrich_matrix_dem_and_hotspots.py \\
+      --matrix data/features/unified_pm25_matrix.parquet \\
+      --firms-dir data/firms --download-firms --firms-map-key $FIRMS_MAP_KEY
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import math
+import os
+import sys
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import pandas as pd
+import pyproj
+from scipy.spatial import cKDTree
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from src.config.paths import DATA_DIR, FEATURES_DIR, GEO_DIR  # noqa: E402
+from src.features.feature_matrix_builder import HOTSPOT_FEATURE_COLUMNS  # noqa: E402
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s - %(message)s",
+)
+logger = logging.getLogger("EnrichMatrixDEMHotspots")
+
+_WGS_TO_UTM47 = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32647", always_xy=True)
+
+# Expanded bbox (+~200km buffer into Myanmar/Laos/Cambodia) for transboundary upwind smoke
+FIRMS_DEFAULT_BBOX = (95.0, 4.5, 108.0, 23.0)  # west, south, east, north
+FIRMS_API_BASE = "https://firms.modaps.eosdis.nasa.gov/api/area/csv"
+FIRMS_DEFAULT_SOURCES = ("VIIRS_SNPP_SP", "VIIRS_SNPP_NRT", "VIIRS_NOAA20_SP", "VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_SP", "MODIS_NRT")
+
+TOPO_PATCH_COLUMNS = (
+    "elevation_m",
+    "elevation_std",
+    "slope_deg",
+    "aspect_sin",
+    "aspect_cos",
+    "tpi_index",
+    "relief_m",
+    "dist_coast_km",
+)
+
+
+def _get_ts_utc_series(df: pd.DataFrame) -> pd.Series:
+    for col in ("timestamp", "timestamp_utc"):
+        if col in df.columns:
+            return pd.to_datetime(df[col], utc=True, errors="coerce")
+    raise KeyError("Matrix must contain 'timestamp' or 'timestamp_utc'.")
+
+
+def _to_unix_seconds(ts_series: pd.Series) -> np.ndarray:
+    """Converts UTC datetime Series to int64 Unix seconds safely across pandas s/ms/us/ns units."""
+    epoch = pd.Timestamp("1970-01-01", tz="UTC")
+    sec = (ts_series - epoch) // pd.Timedelta("1s")
+    return sec.fillna(0).to_numpy(dtype=np.int64)
+
+
+def patch_dem_columns(
+    df: pd.DataFrame,
+    master_grid_path: Path,
+) -> pd.DataFrame:
+    """Updates static DEM & coastal distance columns from the repaired master grid."""
+    if not master_grid_path.exists():
+        raise FileNotFoundError(f"Master grid not found: {master_grid_path}")
+
+    grid_df = pd.read_parquet(master_grid_path)
+    out = df.copy()
+
+    avail_topo = [c for c in TOPO_PATCH_COLUMNS if c in grid_df.columns]
+    if not avail_topo:
+        raise ValueError(f"No topology columns {TOPO_PATCH_COLUMNS} found in {master_grid_path}")
+
+    # Prefer exact grid_id match when available (2km baseline), fallback to UTM47N nearest neighbor
+    matched_idx = np.full(len(out), -1, dtype=np.int64)
+    if "grid_id" in out.columns and "grid_id" in grid_df.columns:
+        gid_map = pd.Series(np.arange(len(grid_df), dtype=np.int64), index=grid_df["grid_id"].astype(str)).to_dict()
+        mapped = out["grid_id"].astype(str).map(gid_map)
+        valid_gid = mapped.notna().to_numpy()
+        matched_idx[valid_gid] = mapped[valid_gid].to_numpy(dtype=np.int64)
+
+    need_kdtree = matched_idx < 0
+    if np.any(need_kdtree):
+        lat_col = "lat" if "lat" in out.columns else "centroid_lat"
+        lon_col = "lon" if "lon" in out.columns else "centroid_lon"
+        g_ux, g_uy = _WGS_TO_UTM47.transform(
+            grid_df["centroid_lon"].to_numpy(dtype=np.float64),
+            grid_df["centroid_lat"].to_numpy(dtype=np.float64),
+        )
+        tree = cKDTree(np.column_stack([g_ux / 1000.0, g_uy / 1000.0]))
+        q_ux, q_uy = _WGS_TO_UTM47.transform(
+            out.loc[need_kdtree, lon_col].to_numpy(dtype=np.float64),
+            out.loc[need_kdtree, lat_col].to_numpy(dtype=np.float64),
+        )
+        _, nn = tree.query(np.column_stack([q_ux / 1000.0, q_uy / 1000.0]))
+        matched_idx[need_kdtree] = nn.astype(np.int64)
+
+    for col in avail_topo:
+        out[col] = grid_df[col].to_numpy(dtype=np.float32)[matched_idx]
+
+    logger.info("Patched %d DEM/topo columns from %s onto %d rows.", len(avail_topo), master_grid_path.name, len(out))
+    return out
+
+
+def download_firms_range(
+    firms_dir: Path,
+    map_key: str,
+    start_date: str,
+    end_date: str,
+    sources: Sequence[str] = ("VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "VIIRS_NOAA21_NRT", "VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT"),
+    bbox: Tuple[float, float, float, float] = FIRMS_DEFAULT_BBOX,
+) -> List[Path]:
+    """
+    Downloads NASA FIRMS Area CSVs in 10-day chunks into `firms_dir`.
+    Requires a free NASA FIRMS MAP_KEY (https://firms.modaps.eosdis.nasa.gov/api/area/).
+    """
+    firms_dir.mkdir(parents=True, exist_ok=True)
+    bbox_str = f"{bbox[0]},{bbox[1]},{bbox[2]},{bbox[3]}"
+    dt0 = datetime.strptime(start_date[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+    dt1 = datetime.strptime(end_date[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
+
+    saved: List[Path] = []
+    for src in sources:
+        cur = dt0
+        while cur <= dt1:
+            span = min(10, (dt1 - cur).days + 1)
+            d_str = cur.strftime("%Y-%m-%d")
+            out_file = firms_dir / f"firms_{src}_{d_str}_{span}d.csv"
+            if out_file.exists() and out_file.stat().st_size > 100:
+                saved.append(out_file)
+                cur += timedelta(days=span)
+                continue
+            url = f"{FIRMS_API_BASE}/{map_key}/{src}/{bbox_str}/{span}/{d_str}"
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "ThailandDustPrediction/2.0"})
+                with urllib.request.urlopen(req, timeout=45) as resp:
+                    text = resp.read().decode("utf-8", errors="replace")
+                if "Invalid MAP_KEY" in text or "Exceeded" in text:
+                    raise RuntimeError(f"FIRMS API error for {src} {d_str}: {text[:200]}")
+                lines = [ln for ln in text.splitlines() if ln.strip()]
+                if len(lines) > 1:
+                    out_file.write_text(text, encoding="utf-8")
+                    saved.append(out_file)
+                time.sleep(0.35)
+            except Exception as exc:
+                logger.warning("FIRMS download skipped %s %s (+%dd): %s", src, d_str, span, exc)
+            cur += timedelta(days=span)
+    return saved
+
+
+def load_firms_hotspots(
+    firms_dir: Path,
+    bbox: Tuple[float, float, float, float] = FIRMS_DEFAULT_BBOX,
+    drop_low_confidence: bool = True,
+) -> pd.DataFrame:
+    """
+    Loads all FIRMS CSV / CSV.GZ / Parquet files from `firms_dir`, parses UTC acquisition
+    timestamps (`acq_date` + `acq_time` HHMM), filters low-confidence & out-of-bbox points,
+    and deduplicates `(lat, lon, acq_ts_sec)`.
+    """
+    if not firms_dir.exists():
+        raise FileNotFoundError(f"FIRMS directory not found: {firms_dir}")
+
+    files = sorted(
+        list(firms_dir.glob("*.csv"))
+        + list(firms_dir.glob("*.csv.gz"))
+        + list(firms_dir.glob("*.parquet"))
+    )
+    if not files:
+        raise FileNotFoundError(
+            f"No FIRMS .csv / .csv.gz / .parquet files found in {firms_dir}. "
+            "Download archive CSVs from https://firms.modaps.eosdis.nasa.gov/download/ or pass --download-firms."
+        )
+
+    parts: List[pd.DataFrame] = []
+    west, south, east, north = bbox
+    for fp in files:
+        try:
+            if fp.suffix == ".parquet":
+                raw = pd.read_parquet(fp)
+            else:
+                raw = pd.read_csv(fp, low_memory=False)
+        except Exception as exc:
+            logger.warning("Failed reading %s: %s", fp.name, exc)
+            continue
+        if raw.empty:
+            continue
+
+        cols = {c.lower(): c for c in raw.columns}
+        lat_c = cols.get("latitude") or cols.get("lat")
+        lon_c = cols.get("longitude") or cols.get("lon")
+        frp_c = cols.get("frp")
+        date_c = cols.get("acq_date")
+        time_c = cols.get("acq_time")
+        ts_c = cols.get("acq_ts_utc") or cols.get("timestamp")
+        if not lat_c or not lon_c:
+            continue
+
+        sub = pd.DataFrame({
+            "lat": pd.to_numeric(raw[lat_c], errors="coerce"),
+            "lon": pd.to_numeric(raw[lon_c], errors="coerce"),
+            "frp": pd.to_numeric(raw[frp_c], errors="coerce").fillna(1.0) if frp_c else 1.0,
+        })
+        sub = sub[(sub["lat"] >= south) & (sub["lat"] <= north) & (sub["lon"] >= west) & (sub["lon"] <= east)]
+        if sub.empty:
+            continue
+
+        if drop_low_confidence and "confidence" in cols:
+            conf = raw.loc[sub.index, cols["confidence"]].astype(str).str.strip().str.lower()
+            # VIIRS uses 'l'/'n'/'h'; MODIS uses 0..100
+            num_conf = pd.to_numeric(conf, errors="coerce")
+            keep = np.where(
+                num_conf.notna(),
+                num_conf >= 30.0,
+                ~conf.isin(["l", "low"]),
+            )
+            sub = sub[keep]
+            if sub.empty:
+                continue
+
+        if ts_c:
+            ts_utc = pd.to_datetime(raw.loc[sub.index, ts_c], utc=True, errors="coerce")
+        elif date_c and time_c:
+            t_str = (
+                pd.to_numeric(raw.loc[sub.index, time_c], errors="coerce")
+                .fillna(0)
+                .astype(int)
+                .astype(str)
+                .str.zfill(4)
+            )
+            dt_str = raw.loc[sub.index, date_c].astype(str).str.strip() + " " + t_str.str[:2] + ":" + t_str.str[2:4] + ":00"
+            ts_utc = pd.to_datetime(dt_str, format="%Y-%m-%d %H:%M:%S", utc=True, errors="coerce")
+        elif date_c:
+            ts_utc = pd.to_datetime(raw.loc[sub.index, date_c], utc=True, errors="coerce")
+        else:
+            continue
+
+        sub["acq_ts_sec"] = _to_unix_seconds(ts_utc)
+        sub = sub[ts_utc.notna() & np.isfinite(sub["lat"]) & np.isfinite(sub["lon"])]
+        sub["frp"] = np.maximum(sub["frp"].to_numpy(dtype=np.float32), 0.0)
+        parts.append(sub)
+
+    if not parts:
+        return pd.DataFrame(columns=["lat", "lon", "frp", "acq_ts_sec", "ux_km", "uy_km"])
+
+    all_df = pd.concat(parts, ignore_index=True)
+    # Deduplicate overlapping NRT/SP granules by rounded location + minute
+    all_df["_lat_r"] = np.round(all_df["lat"], 3)
+    all_df["_lon_r"] = np.round(all_df["lon"], 3)
+    all_df = (
+        all_df.sort_values("frp", ascending=False)
+        .drop_duplicates(subset=["_lat_r", "_lon_r", "acq_ts_sec"])
+        .drop(columns=["_lat_r", "_lon_r"])
+        .sort_values("acq_ts_sec")
+        .reset_index(drop=True)
+    )
+    ux, uy = _WGS_TO_UTM47.transform(all_df["lon"].to_numpy(dtype=np.float64), all_df["lat"].to_numpy(dtype=np.float64))
+    all_df["ux_km"] = (ux / 1000.0).astype(np.float32)
+    all_df["uy_km"] = (uy / 1000.0).astype(np.float32)
+    logger.info("Loaded %d unique FIRMS hotspots from %d files.", len(all_df), len(files))
+    return all_df
+
+
+def compute_causal_hotspot_features(
+    df: pd.DataFrame,
+    hotspots_df: pd.DataFrame,
+    radius_local_km: float = 100.0,
+    window_local_hours: float = 24.0,
+    radius_upwind_km: float = 200.0,
+    window_upwind_hours: float = 48.0,
+    time_decay_hours: float = 18.0,
+) -> pd.DataFrame:
+    """
+    Computes strictly causal (`acq_ts <= row_ts`) hotspot features for every row in `df`:
+      - `hotspot_count_100km_24h`
+      - `hotspot_log_frp_100km_24h`
+      - `hotspot_upwind_frp_200km_48h`
+
+    Vectorized per unique coordinate via spatial `cKDTree` + temporal `np.searchsorted`.
+    """
+    n = len(df)
+    count_arr = np.zeros(n, dtype=np.float32)
+    log_frp_arr = np.zeros(n, dtype=np.float32)
+    upwind_arr = np.zeros(n, dtype=np.float32)
+
+    if n == 0 or hotspots_df.empty:
+        out = df.copy()
+        out["hotspot_count_100km_24h"] = count_arr
+        out["hotspot_log_frp_100km_24h"] = log_frp_arr
+        out["hotspot_upwind_frp_200km_48h"] = upwind_arr
+        return out
+
+    ts_utc = _get_ts_utc_series(df)
+    row_ts_sec = _to_unix_seconds(ts_utc)
+
+    lat_col = "lat" if "lat" in df.columns else "centroid_lat"
+    lon_col = "lon" if "lon" in df.columns else "centroid_lon"
+    row_lats = pd.to_numeric(df[lat_col], errors="coerce").to_numpy(dtype=np.float64)
+    row_lons = pd.to_numeric(df[lon_col], errors="coerce").to_numpy(dtype=np.float64)
+    row_ux, row_uy = _WGS_TO_UTM47.transform(row_lons, row_lats)
+    row_x_km = (row_ux / 1000.0).astype(np.float64)
+    row_y_km = (row_uy / 1000.0).astype(np.float64)
+
+    if "wind_u10" in df.columns and "wind_v10" in df.columns:
+        u10 = pd.to_numeric(df["wind_u10"], errors="coerce").to_numpy(dtype=np.float64)
+        v10 = pd.to_numeric(df["wind_v10"], errors="coerce").to_numpy(dtype=np.float64)
+    else:
+        u10 = np.full(n, np.nan, dtype=np.float64)
+        v10 = np.full(n, np.nan, dtype=np.float64)
+
+    fire_xy = np.column_stack([
+        hotspots_df["ux_km"].to_numpy(dtype=np.float64),
+        hotspots_df["uy_km"].to_numpy(dtype=np.float64),
+    ])
+    fire_ts = hotspots_df["acq_ts_sec"].to_numpy(dtype=np.int64)
+    fire_frp = hotspots_df["frp"].to_numpy(dtype=np.float64)
+    fire_tree = cKDTree(fire_xy)
+
+    # Group rows by rounded unique (x_km, y_km) to query spatial ball ONCE per station/cell
+    coord_keys = np.round(np.column_stack([row_x_km, row_y_km]), 3)
+    uniq_coords, inv_idx = np.unique(coord_keys, axis=0, return_inverse=True)
+    logger.info("Computing causal hotspots for %d rows across %d unique locations...", n, len(uniq_coords))
+
+    w24_sec = int(round(window_local_hours * 3600.0))
+    w48_sec = int(round(window_upwind_hours * 3600.0))
+    r_local_sq = float(radius_local_km) ** 2
+
+    nbr_lists = fire_tree.query_ball_point(uniq_coords, r=float(radius_upwind_km))
+
+    for uid, fire_idxs in enumerate(nbr_lists):
+        if not fire_idxs:
+            continue
+        # Ensure sorted by acq_ts_sec for searchsorted
+        f_idx = np.asarray(fire_idxs, dtype=np.int64)
+        f_ts_u = fire_ts[f_idx]
+        order_f = np.argsort(f_ts_u, kind="mergesort")
+        f_idx = f_idx[order_f]
+        f_ts_u = f_ts_u[order_f]
+        f_frp_u = fire_frp[f_idx]
+        f_dx = fire_xy[f_idx, 0] - uniq_coords[uid, 0]
+        f_dy = fire_xy[f_idx, 1] - uniq_coords[uid, 1]
+        f_d2 = f_dx * f_dx + f_dy * f_dy
+        f_d = np.sqrt(np.maximum(f_d2, 1e-6))
+        f_local = f_d2 <= r_local_sq
+        f_wdist = 10.0 / (f_d + 10.0)
+
+        row_mask = inv_idx == uid
+        r_indices = np.flatnonzero(row_mask)
+        r_ts = row_ts_sec[r_indices]
+        r_u = u10[r_indices]
+        r_v = v10[r_indices]
+
+        lo48 = np.searchsorted(f_ts_u, r_ts - w48_sec, side="left")
+        hi = np.searchsorted(f_ts_u, r_ts, side="right")  # strictly causal: acq_ts <= row_ts
+
+        for j in range(len(r_indices)):
+            a = int(lo48[j])
+            b = int(hi[j])
+            if b <= a:
+                continue
+            out_i = int(r_indices[j])
+            t_cur = r_ts[j]
+
+            sl_ts = f_ts_u[a:b]
+            sl_frp = f_frp_u[a:b]
+            sl_dx = f_dx[a:b]
+            sl_dy = f_dy[a:b]
+            sl_d = f_d[a:b]
+            sl_loc = f_local[a:b]
+            sl_wdist = f_wdist[a:b]
+
+            age_sec = t_cur - sl_ts
+            in_24h = age_sec <= w24_sec
+            loc_24h = in_24h & sl_loc
+            if np.any(loc_24h):
+                count_arr[out_i] = np.float32(np.sum(loc_24h))
+                log_frp_arr[out_i] = np.float32(np.log1p(np.sum(sl_frp[loc_24h])))
+
+            # Upwind 48h weighted score
+            age_h = age_sec.astype(np.float64) / 3600.0
+            w_time = np.exp(-age_h / float(time_decay_hours))
+            uu = r_u[j]
+            vv = r_v[j]
+            spd = math.hypot(uu, vv) if (np.isfinite(uu) and np.isfinite(vv)) else 0.0
+            if spd >= 0.2:
+                # Upwind unit vector points AGAINST wind velocity (u, v)
+                cos_up = (-uu * sl_dx - vv * sl_dy) / (spd * sl_d)
+                align = np.maximum(0.0, cos_up)
+            else:
+                # Calm air fallback: local isotropic weighting
+                align = np.where(sl_d <= 50.0, 0.5, 0.25)
+
+            eff_frp = np.maximum(sl_frp, 1.0)
+            score = float(np.sum(eff_frp * align * w_time * sl_wdist))
+            upwind_arr[out_i] = np.float32(np.log1p(score))
+
+    out = df.copy()
+    out["hotspot_count_100km_24h"] = count_arr
+    out["hotspot_log_frp_100km_24h"] = log_frp_arr
+    out["hotspot_upwind_frp_200km_48h"] = upwind_arr
+    return out
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description="Patch DEM & causal FIRMS hotspot features onto existing training matrix.")
+    p.add_argument("--matrix", type=Path, required=True, help="Existing unified_pm25_matrix*.parquet")
+    p.add_argument("--out", type=Path, default=None, help="Output parquet path (default: <stem>_enriched.parquet)")
+    p.add_argument("--master-grid", type=Path, default=GEO_DIR / "thailand_2km_master_grid.parquet")
+    p.add_argument("--skip-dem", action="store_true", help="Skip DEM column patching.")
+    p.add_argument("--firms-dir", type=Path, default=DATA_DIR / "firms", help="Directory containing FIRMS CSV/Parquet files.")
+    p.add_argument("--download-firms", action="store_true", help="Fetch FIRMS Area CSVs before computing hotspots.")
+    p.add_argument("--firms-map-key", type=str, default=os.environ.get("FIRMS_MAP_KEY", ""), help="NASA FIRMS MAP_KEY.")
+    p.add_argument("--skip-hotspots", action="store_true", help="Only patch DEM, skip hotspot columns.")
+    args = p.parse_args()
+
+    if not args.matrix.exists():
+        raise FileNotFoundError(f"Input matrix not found: {args.matrix}")
+
+    logger.info("Loading matrix %s ...", args.matrix)
+    df = pd.read_parquet(args.matrix)
+    logger.info("Loaded %d rows x %d cols", len(df), len(df.columns))
+
+    if not args.skip_dem:
+        df = patch_dem_columns(df, args.master_grid)
+
+    if not args.skip_hotspots:
+        if args.download_firms:
+            if not args.firms_map_key:
+                raise ValueError("--download-firms requires --firms-map-key or FIRMS_MAP_KEY env var.")
+            ts_utc = _get_ts_utc_series(df)
+            s_dt = (ts_utc.min() - pd.Timedelta(hours=48)).strftime("%Y-%m-%d")
+            e_dt = ts_utc.max().strftime("%Y-%m-%d")
+            download_firms_range(args.firms_dir, args.firms_map_key, s_dt, e_dt)
+
+        hotspots = load_firms_hotspots(args.firms_dir)
+        df = compute_causal_hotspot_features(df, hotspots)
+
+        for col in HOTSPOT_FEATURE_COLUMNS:
+            s = df[col]
+            pct_nz = float((s > 0).mean() * 100.0)
+            corr = (
+                float(df[[col, "observed_pm25"]].dropna().corr().iloc[0, 1])
+                if "observed_pm25" in df.columns and s.std() > 1e-6
+                else float("nan")
+            )
+            logger.info("  %s: mean=%.3f, p95=%.3f, max=%.3f, >0=%.1f%%, corr(PM2.5)=%+.3f", col, s.mean(), s.quantile(0.95), s.max(), pct_nz, corr)
+
+    out_path = args.out or args.matrix.with_name(f"{args.matrix.stem}_enriched{args.matrix.suffix}")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_name(f".{out_path.name}.tmp.{os.getpid()}")
+    df.to_parquet(tmp, compression="snappy", index=False)
+    os.replace(tmp, out_path)
+    logger.info("Wrote enriched matrix -> %s (%d rows x %d cols)", out_path, len(df), len(df.columns))
+
+
+if __name__ == "__main__":
+    main()

@@ -88,6 +88,7 @@ from src.config.paths import configure_paths, get_models_dir, get_reports_dir
 from src.evaluation.spatial_cv import REGION_LABELS_TH, THAILAND_REGIONS, assign_thailand_region
 from src.features.feature_matrix_builder import (
     AUXILIARY_FEATURE_COLUMNS,
+    HOTSPOT_FEATURE_COLUMNS,
     SAT_BT_COLUMNS,
     SAT_BTD_COLUMNS,
     SAT_TEMPORAL_COLUMNS,
@@ -214,6 +215,7 @@ _PHYSICAL_GROUP_SPECS: Tuple[Tuple[str, Sequence[str]], ...] = (
     ("Weather: Rain & Cloud (ECMWF)", ("precip_mm", "cloud_cover_pct")),
     ("Weather: Boundary Layer (ECMWF)", ("blh_m",)),
     ("Static DEM / Topography", TOPO_SOLAR_COLUMNS),
+    ("Fire Hotspots (FIRMS)", HOTSPOT_FEATURE_COLUMNS),
     ("Cloud & Quality Flags", AUXILIARY_FEATURE_COLUMNS),
 )
 
@@ -251,6 +253,8 @@ def get_feature_group(col: str) -> str:
         return "Weather: Boundary Layer (ECMWF)"
     if low in ("elevation_m", "tpi_index", "slope_deg", "aspect_sin", "aspect_cos", "elevation_std", "relief_m", "dist_coast_km"):
         return "Static DEM / Topography"
+    if "hotspot" in low:
+        return "Fire Hotspots (FIRMS)"
     return "Other"
 
 
