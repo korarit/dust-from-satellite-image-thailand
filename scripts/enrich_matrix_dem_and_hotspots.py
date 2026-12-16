@@ -8,14 +8,15 @@ What this script does:
      (in UTM47N km) and updates:
        `elevation_m`, `elevation_std`, `slope_deg`, `aspect_sin`, `aspect_cos`,
        `tpi_index`, `relief_m`, `dist_coast_km`
-  2. Causal Fire Hotspot Features (`--firms-dir` and/or `--download-firms`):
+  2. Causal Fire Plume Feature (`--firms-dir` and/or `--download-firms`):
      Loads NASA FIRMS historical/NRT hotspot detections (VIIRS SNPP/NOAA-20/NOAA-21 + MODIS)
      covering Thailand + neighboring upwind border zones (4.5°–23.0°N, 95.0°–108.0°E),
-     enforces strict causality (`acq_utc <= row_timestamp_utc`), and computes:
-       - `hotspot_count_100km_24h`    : Count of hotspots within 100 km in trailing [t-24h, t]
-       - `hotspot_log_frp_100km_24h`  : log1p(sum(FRP_MW)) within 100 km in trailing [t-24h, t]
-       - `hotspot_upwind_frp_200km_48h`: log1p(sum(FRP * upwind_align * time_decay * dist_decay))
-                                         within 200 km in trailing [t-48h, t] using ECMWF wind_u10/v10
+     enforces strict causality (`acq_utc <= row_timestamp_utc`), and computes a single
+     physics-based Gaussian-Plume ventilation-adjusted dispersion score:
+       - `hotspot_upwind_frp_200km_48h`:
+           log1p(sum(FRP * cos_up^3 * w_adv(age, d/v) * w_dist(d) * w_elev(dz, BLH)) / (vent_BLH * vent_wind))
+           within 200 km in trailing [t-48h, t] using ECMWF wind_u10/v10, blh_m, and DEM elevation_m.
+     (Legacy `hotspot_count_100km_24h` and `hotspot_log_frp_100km_24h` columns are dropped if present.)
 
 Usage (Colab / Local):
   # Patch both repaired DEM and local FIRMS CSV/Parquet archives onto existing matrix:
@@ -335,32 +336,41 @@ def load_firms_hotspots(
     return all_df
 
 
+LEGACY_DROPPED_HOTSPOT_COLUMNS = (
+    "hotspot_count_100km_24h",
+    "hotspot_log_frp_100km_24h",
+)
+
+
 def compute_causal_hotspot_features(
     df: pd.DataFrame,
     hotspots_df: pd.DataFrame,
-    radius_local_km: float = 100.0,
-    window_local_hours: float = 24.0,
     radius_upwind_km: float = 200.0,
     window_upwind_hours: float = 48.0,
-    time_decay_hours: float = 18.0,
+    time_decay_hours: float = 24.0,
+    master_grid_df: Optional[pd.DataFrame] = None,
 ) -> pd.DataFrame:
     """
-    Computes strictly causal (`acq_ts <= row_ts`) hotspot features for every row in `df`:
-      - `hotspot_count_100km_24h`
-      - `hotspot_log_frp_100km_24h`
+    Computes strictly causal (`acq_ts <= row_ts`) Gaussian-Plume ventilation-adjusted
+    upwind fire score for every row in `df`:
       - `hotspot_upwind_frp_200km_48h`
 
+    Physics terms:
+      1. Narrow upwind cone: `max(0, cos_up)^3` (when wind >= 0.3 m/s; calm isotropic <= 30 km)
+      2. Advection travel-time matching: Gaussian arrival kernel around `t_travel = d / max(3.6*spd, 2.0)`
+         times lifetime decay `exp(-age_h / time_decay_hours)`
+      3. Distance attenuation: `10 / (d + 10)`
+      4. Vertical plume decoupling: `exp(-max(0, elev_station - elev_fire) / max(blh, 250))`
+      5. Box-model ventilation dilution: `1 / (max(blh / 500, 0.25) * (max(spd, 0.5) + 1.0))`
+
     Vectorized per unique coordinate via spatial `cKDTree` + temporal `np.searchsorted`.
+    Drops legacy `hotspot_count_100km_24h` and `hotspot_log_frp_100km_24h` if present.
     """
     n = len(df)
-    count_arr = np.zeros(n, dtype=np.float32)
-    log_frp_arr = np.zeros(n, dtype=np.float32)
     upwind_arr = np.zeros(n, dtype=np.float32)
 
+    out = df.drop(columns=[c for c in LEGACY_DROPPED_HOTSPOT_COLUMNS if c in df.columns]).copy()
     if n == 0 or hotspots_df.empty:
-        out = df.copy()
-        out["hotspot_count_100km_24h"] = count_arr
-        out["hotspot_log_frp_100km_24h"] = log_frp_arr
         out["hotspot_upwind_frp_200km_48h"] = upwind_arr
         return out
 
@@ -382,23 +392,53 @@ def compute_causal_hotspot_features(
         u10 = np.full(n, np.nan, dtype=np.float64)
         v10 = np.full(n, np.nan, dtype=np.float64)
 
+    if "blh_m" in df.columns:
+        blh_arr = pd.to_numeric(df["blh_m"], errors="coerce").to_numpy(dtype=np.float64)
+    else:
+        blh_arr = np.full(n, np.nan, dtype=np.float64)
+
+    if "elevation_m" in df.columns:
+        st_elev_arr = pd.to_numeric(df["elevation_m"], errors="coerce").to_numpy(dtype=np.float64)
+    else:
+        st_elev_arr = np.full(n, np.nan, dtype=np.float64)
+
     fire_xy = np.column_stack([
         hotspots_df["ux_km"].to_numpy(dtype=np.float64),
         hotspots_df["uy_km"].to_numpy(dtype=np.float64),
     ])
     fire_ts = hotspots_df["acq_ts_sec"].to_numpy(dtype=np.int64)
     fire_frp = hotspots_df["frp"].to_numpy(dtype=np.float64)
+
+    # Resolve fire elevation (m MSL): prefer explicit column, else nearest master_grid cell, else 0.0
+    if "elevation_m" in hotspots_df.columns:
+        fire_elev = pd.to_numeric(hotspots_df["elevation_m"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float64)
+    elif master_grid_df is not None and "elevation_m" in master_grid_df.columns and len(master_grid_df) > 0:
+        if "utm_x" in master_grid_df.columns and "utm_y" in master_grid_df.columns:
+            g_x_km = master_grid_df["utm_x"].to_numpy(dtype=np.float64) / 1000.0
+            g_y_km = master_grid_df["utm_y"].to_numpy(dtype=np.float64) / 1000.0
+        else:
+            g_ux, g_uy = _WGS_TO_UTM47.transform(
+                master_grid_df["centroid_lon"].to_numpy(dtype=np.float64),
+                master_grid_df["centroid_lat"].to_numpy(dtype=np.float64),
+            )
+            g_x_km = g_ux / 1000.0
+            g_y_km = g_uy / 1000.0
+        grid_tree = cKDTree(np.column_stack([g_x_km, g_y_km]))
+        _, f_nn = grid_tree.query(fire_xy, k=1)
+        g_elev = pd.to_numeric(master_grid_df["elevation_m"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float64)
+        fire_elev = g_elev[f_nn]
+    else:
+        fire_elev = np.zeros(len(hotspots_df), dtype=np.float64)
+
     fire_tree = cKDTree(fire_xy)
 
     # Group rows by rounded unique (x_km, y_km) to query spatial ball ONCE per station/cell
     coord_keys = np.round(np.column_stack([row_x_km, row_y_km]), 3)
     uniq_coords, inv_idx = np.unique(coord_keys, axis=0, return_inverse=True)
-    logger.info("Computing causal hotspots for %d rows across %d unique locations...", n, len(uniq_coords))
+    logger.info("Computing causal Gaussian-plume FIRMS score for %d rows across %d unique locations...", n, len(uniq_coords))
 
-    w24_sec = int(round(window_local_hours * 3600.0))
     w48_sec = int(round(window_upwind_hours * 3600.0))
-    r_local_sq = float(radius_local_km) ** 2
-
+    decay_h = float(time_decay_hours)
     nbr_lists = fire_tree.query_ball_point(uniq_coords, r=float(radius_upwind_km))
 
     for uid, fire_idxs in enumerate(nbr_lists):
@@ -410,19 +450,19 @@ def compute_causal_hotspot_features(
         order_f = np.argsort(f_ts_u, kind="mergesort")
         f_idx = f_idx[order_f]
         f_ts_u = f_ts_u[order_f]
-        f_frp_u = fire_frp[f_idx]
+        f_frp_u = np.maximum(fire_frp[f_idx], 1.0)
+        f_elev_u = fire_elev[f_idx]
         f_dx = fire_xy[f_idx, 0] - uniq_coords[uid, 0]
         f_dy = fire_xy[f_idx, 1] - uniq_coords[uid, 1]
-        f_d2 = f_dx * f_dx + f_dy * f_dy
-        f_d = np.sqrt(np.maximum(f_d2, 1e-6))
-        f_local = f_d2 <= r_local_sq
+        f_d = np.sqrt(np.maximum(f_dx * f_dx + f_dy * f_dy, 1e-6))
         f_wdist = 10.0 / (f_d + 10.0)
 
-        row_mask = inv_idx == uid
-        r_indices = np.flatnonzero(row_mask)
+        r_indices = np.flatnonzero(inv_idx == uid)
         r_ts = row_ts_sec[r_indices]
         r_u = u10[r_indices]
         r_v = v10[r_indices]
+        r_blh = blh_arr[r_indices]
+        r_elev = st_elev_arr[r_indices]
 
         lo48 = np.searchsorted(f_ts_u, r_ts - w48_sec, side="left")
         hi = np.searchsorted(f_ts_u, r_ts, side="right")  # strictly causal: acq_ts <= row_ts
@@ -435,42 +475,46 @@ def compute_causal_hotspot_features(
             out_i = int(r_indices[j])
             t_cur = r_ts[j]
 
-            sl_ts = f_ts_u[a:b]
             sl_frp = f_frp_u[a:b]
             sl_dx = f_dx[a:b]
             sl_dy = f_dy[a:b]
             sl_d = f_d[a:b]
-            sl_loc = f_local[a:b]
             sl_wdist = f_wdist[a:b]
+            age_h = (t_cur - f_ts_u[a:b]).astype(np.float64) / 3600.0
 
-            age_sec = t_cur - sl_ts
-            in_24h = age_sec <= w24_sec
-            loc_24h = in_24h & sl_loc
-            if np.any(loc_24h):
-                count_arr[out_i] = np.float32(np.sum(loc_24h))
-                log_frp_arr[out_i] = np.float32(np.log1p(np.sum(sl_frp[loc_24h])))
-
-            # Upwind 48h weighted score
-            age_h = age_sec.astype(np.float64) / 3600.0
-            w_time = np.exp(-age_h / float(time_decay_hours))
             uu = r_u[j]
             vv = r_v[j]
             spd = math.hypot(uu, vv) if (np.isfinite(uu) and np.isfinite(vv)) else 0.0
-            if spd >= 0.2:
-                # Upwind unit vector points AGAINST wind velocity (u, v)
-                cos_up = (-uu * sl_dx - vv * sl_dy) / (spd * sl_d)
-                align = np.maximum(0.0, cos_up)
-            else:
-                # Calm air fallback: local isotropic weighting
-                align = np.where(sl_d <= 50.0, 0.5, 0.25)
+            blh_raw = r_blh[j]
+            blh_eff = float(blh_raw) if (np.isfinite(blh_raw) and blh_raw > 0.0) else 500.0
 
-            eff_frp = np.maximum(sl_frp, 1.0)
-            score = float(np.sum(eff_frp * align * w_time * sl_wdist))
+            if spd >= 0.3:
+                # 1) Narrow upwind plume cone: cos^3
+                cos_up = np.maximum(0.0, (-uu * sl_dx - vv * sl_dy) / (spd * sl_d))
+                align = cos_up * cos_up * cos_up
+                # 2) Advection travel-time matching + atmospheric lifetime decay
+                v_kmh = max(spd * 3.6, 2.0)
+                t_trav = sl_d / v_kmh
+                sigma_t = np.maximum(4.0, 0.4 * t_trav)
+                w_adv = np.exp(-0.5 * ((age_h - t_trav) / sigma_t) ** 2) * np.exp(-age_h / decay_h)
+            else:
+                # Calm air fallback: tight local trapping
+                align = np.where(sl_d <= 30.0, 0.5, 0.05)
+                w_adv = np.exp(-age_h / 12.0)
+
+            # 3) Vertical plume decoupling (stations sitting above valley BLH)
+            st_e = r_elev[j]
+            if np.isfinite(st_e):
+                dz = np.maximum(0.0, st_e - f_elev_u[a:b])
+                w_elev = np.exp(-dz / max(blh_eff, 250.0))
+            else:
+                w_elev = 1.0
+
+            # 4) Box-model ventilation dilution: 1 / (BLH * wind_speed)
+            vent = max(blh_eff / 500.0, 0.25) * (max(spd, 0.5) + 1.0)
+            score = float(np.sum(sl_frp * align * w_adv * sl_wdist * w_elev)) / vent
             upwind_arr[out_i] = np.float32(np.log1p(score))
 
-    out = df.copy()
-    out["hotspot_count_100km_24h"] = count_arr
-    out["hotspot_log_frp_100km_24h"] = log_frp_arr
     out["hotspot_upwind_frp_200km_48h"] = upwind_arr
     return out
 
@@ -528,7 +572,8 @@ def main() -> None:
                 )
 
         hotspots = load_firms_hotspots(args.firms_dir)
-        df = compute_causal_hotspot_features(df, hotspots)
+        master_grid_df = pd.read_parquet(args.master_grid) if args.master_grid.exists() else None
+        df = compute_causal_hotspot_features(df, hotspots, master_grid_df=master_grid_df)
 
         for col in HOTSPOT_FEATURE_COLUMNS:
             s = df[col]

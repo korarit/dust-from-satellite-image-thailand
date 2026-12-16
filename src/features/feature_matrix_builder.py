@@ -221,13 +221,10 @@ ECMWF_DERIVED_FEATURE_COLUMNS = [
     "bt13_minus_t2m",
 ]
 
-# Causal NASA FIRMS active-fire / biomass-burning hotspot features (zero calendar leakage):
-#   - hotspot_count_100km_24h    : count of FIRMS detections <= 100 km in trailing 24h
-#   - hotspot_log_frp_100km_24h  : log1p(sum FRP_MW) <= 100 km in trailing 24h
-#   - hotspot_upwind_frp_200km_48h: log1p wind-aligned + time/dist-decayed FRP <= 200 km, 48h
+# Causal NASA FIRMS active-fire / biomass-burning hotspot feature (zero calendar leakage):
+#   - hotspot_upwind_frp_200km_48h: Gaussian-plume ventilation-adjusted upwind FRP <= 200 km, 48h
+#     (cos^3 upwind cone, advection travel-time matching, BLH*wind ventilation dilution, elevation decoupling)
 HOTSPOT_FEATURE_COLUMNS = [
-    "hotspot_count_100km_24h",
-    "hotspot_log_frp_100km_24h",
     "hotspot_upwind_frp_200km_48h",
 ]
 

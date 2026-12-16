@@ -97,9 +97,7 @@ PRIORITY_LAG_CHANNELS: Tuple[str, ...] = (
     "precip_mm",
     "cloud_cover_pct",
     "blh_m",
-    # Causal FIRMS active-fire hotspot features (present when matrix is hotspot-enriched)
-    "hotspot_count_100km_24h",
-    "hotspot_log_frp_100km_24h",
+    # Causal FIRMS active-fire plume feature (present when matrix is hotspot-enriched)
     "hotspot_upwind_frp_200km_48h",
 )
 

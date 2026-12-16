@@ -90,20 +90,25 @@ def test_causal_hotspot_features_strict_causality_and_upwind(tmp_path):
         "lon": [99.00, 99.00],
         "wind_u10": [4.0, -4.0],   # t0: blowing East (upwind=West); t0+3h: blowing West (upwind=East)
         "wind_v10": [0.0, 0.0],
+        "blh_m": [400.0, 400.0],
+        "elevation_m": [300.0, 300.0],
+        # Legacy columns must be dropped cleanly when re-enriching
+        "hotspot_count_100km_24h": [99.0, 99.0],
+        "hotspot_log_frp_100km_24h": [9.9, 9.9],
     })
 
     # Write FIRMS CSV:
-    # 1) ~40km West (lon ~ 98.62) at t0 - 6h -> local 24h & upwind at t0
-    # 2) ~150km West (lon ~ 97.57) at t0 - 30h -> outside 100km/24h, inside 200km/48h upwind at t0
-    # 3) ~40km East (lon ~ 99.38) at t0 - 6h -> local 24h, DOWNWIND at t0 (align=0), UPWIND at t0+3h
-    # 4) ~5km away at t0 + 1min -> strictly future for t0 (excluded at t0, included at t0+3h)
+    # 1) ~40km West (lon ~ 98.62) at t0 - 3h -> upwind at t0 (~40km / 14.4 km/h = 2.8h travel time!)
+    # 2) ~150km West (lon ~ 97.57) at t0 - 12h -> upwind at t0 (~150km / 14.4 km/h = 10.4h travel time!)
+    # 3) ~40km East (lon ~ 99.38) at t0 - 3h -> DOWNWIND at t0 (align=0), UPWIND at t0+3h
+    # 4) ~4km East (lon ~ 99.04) at t0 + 1min -> strictly future for t0 (excluded at t0, upwind at t0+3h)
     firms_dir = tmp_path / "firms"
     firms_dir.mkdir()
     firms_csv = firms_dir / "viirs_test.csv"
     pd.DataFrame([
-        {"latitude": 18.80, "longitude": 98.62, "acq_date": "2026-03-15", "acq_time": "0600", "frp": 50.0, "confidence": "n"},
-        {"latitude": 18.80, "longitude": 97.57, "acq_date": "2026-03-14", "acq_time": "0600", "frp": 80.0, "confidence": "h"},
-        {"latitude": 18.80, "longitude": 99.38, "acq_date": "2026-03-15", "acq_time": "0600", "frp": 50.0, "confidence": "n"},
+        {"latitude": 18.80, "longitude": 98.62, "acq_date": "2026-03-15", "acq_time": "0900", "frp": 50.0, "confidence": "n"},
+        {"latitude": 18.80, "longitude": 97.57, "acq_date": "2026-03-15", "acq_time": "0000", "frp": 80.0, "confidence": "h"},
+        {"latitude": 18.80, "longitude": 99.38, "acq_date": "2026-03-15", "acq_time": "0900", "frp": 50.0, "confidence": "n"},
         {"latitude": 18.80, "longitude": 99.04, "acq_date": "2026-03-15", "acq_time": "1201", "frp": 100.0, "confidence": "h"},
         # Low confidence noise must be dropped
         {"latitude": 18.80, "longitude": 98.95, "acq_date": "2026-03-15", "acq_time": "0800", "frp": 999.0, "confidence": "l"},
@@ -111,24 +116,64 @@ def test_causal_hotspot_features_strict_causality_and_upwind(tmp_path):
 
     hotspots = load_firms_hotspots(firms_dir)
     assert len(hotspots) == 4  # low-confidence dropped
+    hotspots["elevation_m"] = 300.0
 
     out = compute_causal_hotspot_features(df, hotspots)
-    # At t0: fires 1 & 3 are within 100km and 24h -> count=2, sum_frp=100; future fire 4 MUST be excluded
-    assert out.loc[0, "hotspot_count_100km_24h"] == pytest.approx(2.0)
-    assert out.loc[0, "hotspot_log_frp_100km_24h"] == pytest.approx(np.log1p(100.0), rel=1e-4)
+    assert "hotspot_count_100km_24h" not in out.columns
+    assert "hotspot_log_frp_100km_24h" not in out.columns
     assert out.loc[0, "hotspot_upwind_frp_200km_48h"] > 0.0
+
+    # Strict causality: fire 4 (12:01 UTC) MUST be excluded at t0 (12:00 UTC) and included at t0+3h
+    hs_future = hotspots[hotspots["lon"].between(99.01, 99.10)].copy()
+    out_fut = compute_causal_hotspot_features(df, hs_future)
+    assert out_fut.loc[0, "hotspot_upwind_frp_200km_48h"] == pytest.approx(0.0, abs=1e-6)
+    assert out_fut.loc[1, "hotspot_upwind_frp_200km_48h"] > 0.5
 
     # Compare upwind score when ONLY fire 1 (West) vs ONLY fire 3 (East) exists with Eastward wind
     hs_west = hotspots[hotspots["lon"] < 98.7].copy()
     hs_east = hotspots[(hotspots["lon"] > 99.2)].copy()
     out_w = compute_causal_hotspot_features(df.iloc[[0]], hs_west)
     out_e = compute_causal_hotspot_features(df.iloc[[0]], hs_east)
-    assert out_w.loc[0, "hotspot_upwind_frp_200km_48h"] > 1.0
+    assert out_w.loc[0, "hotspot_upwind_frp_200km_48h"] > 0.5
     assert out_e.loc[0, "hotspot_upwind_frp_200km_48h"] == pytest.approx(0.0, abs=1e-6)
 
-    # At t0 + 3h, future fire 4 (12:01 UTC) becomes past -> count=3, sum_frp=200
-    assert out.loc[1, "hotspot_count_100km_24h"] == pytest.approx(3.0)
-    assert out.loc[1, "hotspot_log_frp_100km_24h"] == pytest.approx(np.log1p(200.0), rel=1e-4)
+    # Physics check 1: Ventilation dilution (high BLH + strong wind dilutes smoke vs stagnant low BLH)
+    df_stag = df.iloc[[0]].copy()
+    df_stag["blh_m"] = 150.0
+    df_stag["wind_u10"] = 1.5
+    df_vent = df.iloc[[0]].copy()
+    df_vent["blh_m"] = 1500.0
+    df_vent["wind_u10"] = 5.0
+    hs_near = hotspots[hotspots["lon"].between(98.5, 98.7)].copy()
+    s_stag = compute_causal_hotspot_features(df_stag, hs_near).loc[0, "hotspot_upwind_frp_200km_48h"]
+    s_vent = compute_causal_hotspot_features(df_vent, hs_near).loc[0, "hotspot_upwind_frp_200km_48h"]
+    assert s_stag > s_vent * 2.0
+
+    # Physics check 2: Vertical elevation decoupling (mountain station at 1300m above 300m valley fire)
+    df_mtn = df_stag.copy()
+    df_mtn["elevation_m"] = 1300.0
+    s_mtn = compute_causal_hotspot_features(df_mtn, hs_near).loc[0, "hotspot_upwind_frp_200km_48h"]
+    assert s_stag > s_mtn * 3.0
+
+    # Physics check 3: Advection travel-time matching (150km fire under 2 m/s wind takes ~21h; age=1h << age=21h)
+    df_adv = pd.DataFrame({
+        "timestamp": [t0 + pd.Timedelta(hours=1), t0 + pd.Timedelta(hours=21)],
+        "lat": [18.80, 18.80],
+        "lon": [99.00, 99.00],
+        "wind_u10": [2.0, 2.0],
+        "wind_v10": [0.0, 0.0],
+        "blh_m": [400.0, 400.0],
+        "elevation_m": [300.0, 300.0],
+    })
+    hs_far = pd.DataFrame([{
+        "lat": 18.80, "lon": 97.57, "frp": 100.0,
+        "acq_ts_sec": int(t0.timestamp()),
+        "ux_km": float(hotspots.loc[hotspots["lon"] < 98.0, "ux_km"].iloc[0]),
+        "uy_km": float(hotspots.loc[hotspots["lon"] < 98.0, "uy_km"].iloc[0]),
+        "elevation_m": 300.0,
+    }])
+    out_adv = compute_causal_hotspot_features(df_adv, hs_far)
+    assert out_adv.loc[1, "hotspot_upwind_frp_200km_48h"] > out_adv.loc[0, "hotspot_upwind_frp_200km_48h"] * 2.0
 
 
 def test_patch_dem_columns_on_matrix(tmp_path):
@@ -161,6 +206,7 @@ def test_patch_dem_columns_on_matrix(tmp_path):
 
 
 def test_pipeline_schema_and_lag_gbdt_support_hotspots():
+    assert HOTSPOT_FEATURE_COLUMNS == ["hotspot_upwind_frp_200km_48h"]
     for col in HOTSPOT_FEATURE_COLUMNS:
         assert col in FULL_ECMWF_COLUMNS
 
@@ -169,23 +215,21 @@ def test_pipeline_schema_and_lag_gbdt_support_hotspots():
     act_legacy = resolve_active_feature_columns(legacy, FULL_ECMWF_COLUMNS)
     assert all(c not in act_legacy for c in HOTSPOT_FEATURE_COLUMNS)
 
-    # Enriched frame with hotspots: unlocked & imputed cleanly
+    # Enriched frame with single Gaussian-plume hotspot column: unlocked & imputed cleanly
     enriched = pd.DataFrame({
         "grid_id": ["G1", "G1", "G1"],
         "station_code": ["G1", "G1", "G1"],
         "timestamp": pd.date_range("2026-03-01", periods=3, freq="3h", tz="UTC"),
         "bt_b13": [290.0, 291.0, 292.0],
         "elevation_m": [10.0, 10.0, 10.0],
-        "hotspot_count_100km_24h": [5.0, np.nan, 7.0],
-        "hotspot_log_frp_100km_24h": [3.2, 3.3, 3.5],
-        "hotspot_upwind_frp_200km_48h": [2.1, 2.2, 2.4],
+        "hotspot_upwind_frp_200km_48h": [2.1, np.nan, 2.4],
     })
     act_enr = resolve_active_feature_columns(enriched, FULL_ECMWF_COLUMNS)
     for col in HOTSPOT_FEATURE_COLUMNS:
         assert col in act_enr
 
     imp = PhysicsFallbackImputer().fit(enriched).transform(enriched)
-    assert imp["hotspot_count_100km_24h"].isna().sum() == 0
+    assert imp["hotspot_upwind_frp_200km_48h"].isna().sum() == 0
 
     dyn_cols = ["bt_b13"] + list(HOTSPOT_FEATURE_COLUMNS)
     tl = CausalTimelineIndex.build(enriched, dynamic_cols=dyn_cols, static_cols=["elevation_m"], seq_len=3, cadence_hours=3.0)
