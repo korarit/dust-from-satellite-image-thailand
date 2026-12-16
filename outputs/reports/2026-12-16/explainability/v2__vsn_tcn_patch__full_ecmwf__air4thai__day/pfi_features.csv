@@ -1,0 +1,59 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,feature,baseline_mae,delta_mae,delta_mae_std,rel_mae_increase_pct,delta_rmse,delta_high_risk_recall,group
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,hotspot_upwind_frp_200km_48h,6.319,1.527,0.0,24.165,3.298,-22.47,Fire Hotspots (FIRMS)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b10,6.319,1.334,0.0,21.111,0.999,6.19,Satellite IR Bands (BT)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,temp_2m_c,6.319,0.63,0.0,9.97,0.572,2.48,Weather: Temp & Thermal (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,humidity_mean_surround,6.319,0.511,0.0,8.087,0.976,-15.87,Weather: Humidity
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,blh_m,6.319,0.499,0.0,7.897,0.483,8.46,Weather: Boundary Layer (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,wind_u10,6.319,0.475,0.0,7.517,0.374,2.48,Weather: Wind (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,tpi_index,6.319,0.363,0.0,5.745,0.354,0.83,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_13_11,6.319,0.355,0.0,5.618,1.041,-7.83,Satellite BTD / Dust
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,slope_deg,6.319,0.355,0.0,5.618,0.349,-1.85,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_mean_3x3,6.319,0.274,0.0,4.336,0.226,-0.82,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,elevation_m,6.319,0.256,0.0,4.051,0.261,-0.41,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,dist_coast_km,6.319,0.242,0.0,3.83,0.298,-0.62,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,relief_m,6.319,0.232,0.0,3.671,0.191,-1.24,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,aspect_sin,6.319,0.22,0.0,3.482,0.212,-1.24,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,elevation_std,6.319,0.212,0.0,3.355,0.284,-1.65,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,hotspot_count_100km_24h,6.319,0.201,0.0,3.181,1.228,-3.71,Fire Hotspots (FIRMS)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_mean_rad3,6.319,0.196,0.0,3.102,0.194,2.27,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,aspect_cos,6.319,0.169,0.0,2.674,0.177,0.62,Static DEM / Topography
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,wind_v10,6.319,0.165,0.0,2.611,0.121,1.45,Weather: Wind (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b15,6.319,0.164,0.0,2.595,0.126,1.24,Satellite IR Bands (BT)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,cloud_cover_pct,6.319,0.145,0.0,2.295,0.166,3.71,Weather: Rain & Cloud (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,bt13_minus_t2m,6.319,0.14,0.0,2.216,0.184,4.54,Weather: Temp & Thermal (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b13_mean_3x3,6.319,0.136,0.0,2.152,0.069,2.27,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,pressure_mean_surround,6.319,0.13,0.0,2.057,0.236,-3.5,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b13_max_3x3,6.319,0.126,0.0,1.994,0.133,2.68,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b15_mean_3x3,6.319,0.122,0.0,1.931,0.141,2.89,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_13_10,6.319,0.12,0.0,1.899,0.149,-2.47,Satellite BTD / Dust
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b13_mean_rad3,6.319,0.117,0.0,1.852,0.144,2.48,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,hotspot_log_frp_100km_24h,6.319,0.109,0.0,1.725,0.08,-0.2,Fire Hotspots (FIRMS)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b13_min_3x3,6.319,0.108,0.0,1.709,0.084,2.06,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13,6.319,0.106,0.0,1.677,0.118,-0.2,Satellite BTD / Dust
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,p_east,6.319,0.104,0.0,1.646,0.167,2.68,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,delta_btd15_13_rate_per_hour,6.319,0.084,0.0,1.329,0.042,1.86,Temporal IR Tendency
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,dewpoint_2m_c,6.319,0.079,0.0,1.25,0.208,-2.06,Weather: Temp & Thermal (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b11,6.319,0.078,0.0,1.234,0.105,2.68,Satellite IR Bands (BT)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,delta_p_ew,6.319,0.067,0.0,1.06,0.126,0.0,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,wind_speed_10m,6.319,0.046,0.0,0.728,0.018,1.86,Weather: Wind (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,precip_mm,6.319,0.043,0.0,0.68,0.012,0.41,Weather: Rain & Cloud (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,temporal_delta_valid,6.319,0.016,0.0,0.253,0.011,0.0,Cloud & Quality Flags
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,pressure_grad_mag,6.319,0.013,0.0,0.206,0.004,0.21,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_std_rad3,6.319,0.007,0.0,0.111,0.007,0.0,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b13,6.319,0.005,0.0,0.079,0.004,-0.62,Satellite IR Bands (BT)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b15_std_3x3,6.319,0.0,0.0,0.0,-0.001,0.0,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b13_std_3x3,6.319,0.0,0.0,0.0,-0.002,0.0,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,imputed_flag,6.319,0.0,0.0,0.0,0.0,0.0,Cloud & Quality Flags
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,b13_std_rad3,6.319,-0.004,0.0,-0.063,-0.001,0.0,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,p_north,6.319,-0.006,0.0,-0.095,0.059,1.24,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,cloud_occluded_flag,6.319,-0.018,0.0,-0.285,-0.01,-0.41,Cloud & Quality Flags
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_std_3x3,6.319,-0.018,0.0,-0.285,-0.012,-0.62,Spatial Texture (3x3/Rad3)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,delta_p_ns,6.319,-0.019,0.0,-0.301,0.019,0.0,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,humidity_std_surround,6.319,-0.022,0.0,-0.348,0.016,-7.01,Weather: Humidity
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,p_west,6.319,-0.024,0.0,-0.38,0.045,0.41,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,dewpoint_depression,6.319,-0.038,0.0,-0.601,0.021,-2.68,Weather: Temp & Thermal (ECMWF)
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,btd_13_07,6.319,-0.038,0.0,-0.601,-0.011,-2.47,Satellite BTD / Dust
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,humidity_grad_mag,6.319,-0.044,0.0,-0.696,-0.024,-0.82,Weather: Humidity
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,p_south,6.319,-0.046,0.0,-0.728,0.079,-2.47,Weather: Pressure
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,delta_bt13_rate_per_hour,6.319,-0.059,0.0,-0.934,-0.058,-1.85,Temporal IR Tendency
+v2,vsn_tcn_patch,vsn_tcn_patch,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b07,6.319,-0.069,0.0,-1.092,0.045,1.03,Satellite IR Bands (BT)

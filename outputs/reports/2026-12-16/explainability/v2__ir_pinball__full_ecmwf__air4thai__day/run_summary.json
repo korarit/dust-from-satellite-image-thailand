@@ -1,0 +1,131 @@
+{
+  "suite": "v2",
+  "pipeline": "ir_pinball",
+  "arch": "temporal_ir_net",
+  "input_mode": "sequence",
+  "loss": "pinball",
+  "feature_set": "full_ecmwf",
+  "provider": "Air4Thai",
+  "regime": "day",
+  "run_id": "v2__ir_pinball__full_ecmwf__air4thai__day",
+  "n_folds_averaged": 3,
+  "n_explain_samples": 1024,
+  "n_background_samples": 64,
+  "n_ig_steps": 16,
+  "n_pfi_samples": 4096,
+  "split_date": "2026-01-01",
+  "seq_len": 17,
+  "cadence_hours": 3.0,
+  "oot_explain_subsample_metrics": {
+    "n": 1024,
+    "mae": 6.369,
+    "rmse": 12.417,
+    "r2": 0.6517,
+    "pearson_r": 0.812,
+    "mean_bias": 1.5901,
+    "aqi_acc": 61.43,
+    "high_risk_recall": 75.44
+  },
+  "oot_pfi_subsample_metrics": {
+    "n": 4096,
+    "mae": 6.256,
+    "rmse": 12.388,
+    "r2": 0.6032,
+    "pearson_r": 0.7825,
+    "mean_bias": 1.704,
+    "aqi_acc": 60.89,
+    "high_risk_recall": 78.35
+  },
+  "top5_grad_shap_features": [
+    "hotspot_upwind_frp_200km_48h",
+    "humidity_mean_surround",
+    "btd_13_11",
+    "blh_m",
+    "tpi_index"
+  ],
+  "top3_grad_shap_groups": [
+    {
+      "group": "Static DEM / Topography",
+      "shap_share": 0.17972409015148239
+    },
+    {
+      "group": "Fire Hotspots (FIRMS)",
+      "shap_share": 0.1446236629309508
+    },
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "shap_share": 0.11351503682952059
+    }
+  ],
+  "top5_pfi_features": [
+    {
+      "feature": "hotspot_upwind_frp_200km_48h",
+      "delta_mae": 1.799
+    },
+    {
+      "feature": "bt_b10",
+      "delta_mae": 0.998
+    },
+    {
+      "feature": "wind_u10",
+      "delta_mae": 0.75
+    },
+    {
+      "feature": "temp_2m_c",
+      "delta_mae": 0.447
+    },
+    {
+      "feature": "btd_13_11",
+      "delta_mae": 0.405
+    }
+  ],
+  "top3_pfi_groups": [
+    {
+      "group": "Fire Hotspots (FIRMS)",
+      "delta_mae": 2.217
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "delta_mae": 1.363
+    },
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "delta_mae": 1.043
+    }
+  ],
+  "ablation_summary": [
+    {
+      "ablation": "drop_all_history_t0_only",
+      "delta_mae": 1.265,
+      "rel_mae_increase_pct": 20.221
+    },
+    {
+      "ablation": "drop_recent_history_3_24h",
+      "delta_mae": 0.182,
+      "rel_mae_increase_pct": 2.909
+    },
+    {
+      "ablation": "drop_far_history_24_48h",
+      "delta_mae": -0.059,
+      "rel_mae_increase_pct": -0.943
+    }
+  ],
+  "st_gnn_component_shares": {},
+  "artifacts": {
+    "grad_shap_lag_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/grad_shap_lag_heatmap.csv",
+    "grad_shap_global_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/grad_shap_global.csv",
+    "grad_shap_groups_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/grad_shap_groups.csv",
+    "grad_shap_slices_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/grad_shap_slices.csv",
+    "intrinsic_temporal_attention_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/intrinsic_temporal_attention.csv",
+    "intrinsic_film_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/intrinsic_film_conditioning.csv",
+    "pfi_groups_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/pfi_groups.csv",
+    "pfi_features_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/pfi_features.csv",
+    "ablation_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/temporal_spatial_ablation.csv",
+    "plot_grad_shap_bar": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/plot_grad_shap_bar.png",
+    "plot_grad_shap_lag_heatmap": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/plot_grad_shap_lag_heatmap.png",
+    "plot_group_importance": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/plot_group_importance.png",
+    "plot_temporal_attention": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v2__ir_pinball__full_ecmwf__air4thai__day/plot_temporal_attention.png"
+  },
+  "elapsed_seconds": 26.09,
+  "generated_at": "2026-12-16T13:22:20.352960+00:00"
+}

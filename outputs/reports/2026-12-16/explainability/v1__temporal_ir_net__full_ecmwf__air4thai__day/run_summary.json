@@ -1,0 +1,131 @@
+{
+  "suite": "v1",
+  "pipeline": "temporal_ir_net",
+  "arch": "temporal_ir_net",
+  "input_mode": "sequence",
+  "loss": "tweedie",
+  "feature_set": "full_ecmwf",
+  "provider": "Air4Thai",
+  "regime": "day",
+  "run_id": "v1__temporal_ir_net__full_ecmwf__air4thai__day",
+  "n_folds_averaged": 3,
+  "n_explain_samples": 1024,
+  "n_background_samples": 64,
+  "n_ig_steps": 16,
+  "n_pfi_samples": 4096,
+  "split_date": "2026-01-01",
+  "seq_len": 17,
+  "cadence_hours": 3.0,
+  "oot_explain_subsample_metrics": {
+    "n": 1024,
+    "mae": 6.002,
+    "rmse": 10.87,
+    "r2": 0.7331,
+    "pearson_r": 0.8598,
+    "mean_bias": 1.4303,
+    "aqi_acc": 62.99,
+    "high_risk_recall": 75.44
+  },
+  "oot_pfi_subsample_metrics": {
+    "n": 4096,
+    "mae": 6.155,
+    "rmse": 12.052,
+    "r2": 0.6244,
+    "pearson_r": 0.7975,
+    "mean_bias": 1.5742,
+    "aqi_acc": 61.67,
+    "high_risk_recall": 75.88
+  },
+  "top5_grad_shap_features": [
+    "hotspot_upwind_frp_200km_48h",
+    "humidity_mean_surround",
+    "blh_m",
+    "btd_13_11",
+    "tpi_index"
+  ],
+  "top3_grad_shap_groups": [
+    {
+      "group": "Static DEM / Topography",
+      "shap_share": 0.18949908785748104
+    },
+    {
+      "group": "Fire Hotspots (FIRMS)",
+      "shap_share": 0.13659587746520044
+    },
+    {
+      "group": "Spatial Texture (3x3/Rad3)",
+      "shap_share": 0.11271785338577989
+    }
+  ],
+  "top5_pfi_features": [
+    {
+      "feature": "hotspot_upwind_frp_200km_48h",
+      "delta_mae": 1.607
+    },
+    {
+      "feature": "bt_b10",
+      "delta_mae": 0.805
+    },
+    {
+      "feature": "wind_u10",
+      "delta_mae": 0.783
+    },
+    {
+      "feature": "temp_2m_c",
+      "delta_mae": 0.585
+    },
+    {
+      "feature": "humidity_mean_surround",
+      "delta_mae": 0.46
+    }
+  ],
+  "top3_pfi_groups": [
+    {
+      "group": "Fire Hotspots (FIRMS)",
+      "delta_mae": 2.302
+    },
+    {
+      "group": "Satellite IR Bands (BT)",
+      "delta_mae": 1.37
+    },
+    {
+      "group": "Weather: Temp & Thermal (ECMWF)",
+      "delta_mae": 1.137
+    }
+  ],
+  "ablation_summary": [
+    {
+      "ablation": "drop_all_history_t0_only",
+      "delta_mae": 1.595,
+      "rel_mae_increase_pct": 25.914
+    },
+    {
+      "ablation": "drop_recent_history_3_24h",
+      "delta_mae": 0.171,
+      "rel_mae_increase_pct": 2.778
+    },
+    {
+      "ablation": "drop_far_history_24_48h",
+      "delta_mae": 0.056,
+      "rel_mae_increase_pct": 0.91
+    }
+  ],
+  "st_gnn_component_shares": {},
+  "artifacts": {
+    "grad_shap_lag_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/grad_shap_lag_heatmap.csv",
+    "grad_shap_global_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/grad_shap_global.csv",
+    "grad_shap_groups_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/grad_shap_groups.csv",
+    "grad_shap_slices_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/grad_shap_slices.csv",
+    "intrinsic_temporal_attention_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/intrinsic_temporal_attention.csv",
+    "intrinsic_film_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/intrinsic_film_conditioning.csv",
+    "pfi_groups_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/pfi_groups.csv",
+    "pfi_features_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/pfi_features.csv",
+    "ablation_csv": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/temporal_spatial_ablation.csv",
+    "plot_grad_shap_bar": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/plot_grad_shap_bar.png",
+    "plot_grad_shap_lag_heatmap": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/plot_grad_shap_lag_heatmap.png",
+    "plot_group_importance": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/plot_group_importance.png",
+    "plot_temporal_attention": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/reports/explainability/v1__temporal_ir_net__full_ecmwf__air4thai__day/plot_temporal_attention.png"
+  },
+  "elapsed_seconds": 31.69,
+  "generated_at": "2026-12-16T13:17:41.124171+00:00"
+}

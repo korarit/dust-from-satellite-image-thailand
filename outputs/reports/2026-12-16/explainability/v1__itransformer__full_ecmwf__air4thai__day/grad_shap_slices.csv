@@ -1,0 +1,523 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,slice,n_samples,rank,feature,group,mean_abs_shap,mean_signed_shap,shap_share
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,1,tpi_index,Static DEM / Topography,5.905160452942547,0.5292725856076382,0.0953684430169352
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,2,relief_m,Static DEM / Topography,5.8519415812916185,-0.9374707535001411,0.0945089573232081
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,3,elevation_m,Static DEM / Topography,5.050250618505588,-0.3636866659300416,0.08156163446705213
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,4,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),4.258319228592894,3.0375063759849144,0.06877192888088524
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,5,dist_coast_km,Static DEM / Topography,4.253458300456259,-0.4305365100177976,0.06869342480776101
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,6,aspect_cos,Static DEM / Topography,3.9517331667154094,0.30601379059741396,0.0638205587013705
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,7,slope_deg,Static DEM / Topography,3.7597016631401265,0.016041685348075974,0.060719246611357774
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,8,aspect_sin,Static DEM / Topography,3.283812475586883,-0.06870382009553098,0.053033628036348215
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,9,elevation_std,Static DEM / Topography,2.9859650055185147,0.011722580222188715,0.04822338626505153
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,10,blh_m,Weather: Boundary Layer (ECMWF),2.11374275068612,-2.0222201021809516,0.03413698182761816
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,11,humidity_std_surround,Weather: Humidity,1.4548956723493,0.974026988166102,0.023496590165452667
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,12,btd_13_11,Satellite BTD / Dust,1.3455324018061583,0.32042033248708873,0.02173037146266668
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,13,wind_v10,Weather: Wind (ECMWF),1.2541409433966924,-0.5404438046600715,0.02025439783535997
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,14,bt_b10,Satellite IR Bands (BT),1.2224816928133704,-0.262210764454423,0.019743100393186337
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,15,dewpoint_depression,Weather: Temp & Thermal (ECMWF),1.2131324069592535,0.8621278509632873,0.019592109265623818
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,16,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),1.1096051233452278,0.29806646080492794,0.017920141852253626
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,17,wind_u10,Weather: Wind (ECMWF),1.0476140302853558,-0.3596215635051693,0.01691898463169208
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,18,hotspot_count_100km_24h,Fire Hotspots (FIRMS),1.0456753167540436,0.8968904585073771,0.0168876743747718
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,19,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),0.88846960182691,0.6485041879798893,0.01434879937121552
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,20,pressure_mean_surround,Weather: Pressure,0.7576374767986357,-0.07045275109056578,0.012235858298746256
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,21,humidity_mean_surround,Weather: Humidity,0.747701537617056,0.45422997532273246,0.012075392709841547
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,22,wind_speed_10m,Weather: Wind (ECMWF),0.5441684481121876,-0.06281106302367809,0.00878832980897939
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,23,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.5395955732838936,0.022615357557539777,0.008714477801745883
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,24,bt_b07,Satellite IR Bands (BT),0.5314818586587357,-0.09114988313478867,0.008583441170810738
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,25,p_south,Weather: Pressure,0.47248396617938476,-0.07606243431292843,0.0076306241911751485
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,26,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.4640605106240266,-0.059689873053110576,0.0074945852388827415
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,27,p_north,Weather: Pressure,0.4375931485350014,-0.019283378955866695,0.007067136885309554
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,28,btd_13_07,Satellite BTD / Dust,0.4191107907263787,0.024415823710891498,0.006768646488386991
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,29,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.39627586943350857,-0.2785552036872097,0.006399862116231596
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,30,btd_13_10,Satellite BTD / Dust,0.3241408191453322,-0.01938506114732284,0.0052348798117281365
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,31,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.31157122791025,0.04942070597255107,0.005031880696801162
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,32,delta_p_ew,Weather: Pressure,0.26064584915449607,-0.04708059025784583,0.004209434952830924
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,33,btd_15_13,Satellite BTD / Dust,0.2570672127431228,0.03660757350213003,0.004151639913154006
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,34,b13_max_3x3,Spatial Texture (3x3/Rad3),0.24324657610557826,-0.05557327059994742,0.0039284363934310755
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,35,delta_p_ns,Weather: Pressure,0.24021503274365413,-0.014080077594822445,0.0038794769159250977
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,36,p_west,Weather: Pressure,0.23878652099841693,-0.020337251609674933,0.003856406426636904
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,37,p_east,Weather: Pressure,0.23271318578041175,0.008997241618658346,0.003758321958267809
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,38,bt_b15,Satellite IR Bands (BT),0.21119603189504957,0.015044874781449858,0.0034108195524389802
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,39,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.20886719586289834,0.0009256813594807498,0.0033732088104112463
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,40,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.20663631114460998,0.016623517238754718,0.0033371799837893686
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,41,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.17980725081138837,0.047068911867943514,0.0029038901973430435
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,42,humidity_grad_mag,Weather: Humidity,0.16551356007955192,-0.011490501558821354,0.002673046845850101
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,43,b13_min_3x3,Spatial Texture (3x3/Rad3),0.16160258447402556,-0.029560903319689347,0.0026098845224638827
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,44,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.1608817302927701,-0.01746000062227125,0.0025982427150216605
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,45,bt_b11,Satellite IR Bands (BT),0.1418674041524878,0.01916341272582373,0.002291161020380945
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,46,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.13108494358302047,-0.036209769534632896,0.002117024096482596
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,47,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.13004221207379732,-0.00387569238626996,0.002100183964650148
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,48,b13_std_3x3,Spatial Texture (3x3/Rad3),0.12592042732758799,-0.07351163456246232,0.002033617070011229
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,49,precip_mm,Weather: Rain & Cloud (ECMWF),0.11328299011174375,-0.03392821881250598,0.0018295222413264678
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,50,b13_std_rad3,Spatial Texture (3x3/Rad3),0.10578604998293914,-0.032178835784260514,0.0017084465291298573
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,51,bt_b13,Satellite IR Bands (BT),0.10179196798077285,-0.022375180228571434,0.0016439420360066003
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,52,b15_std_3x3,Spatial Texture (3x3/Rad3),0.09575855454032775,-0.042927838730989924,0.0015465023050326555
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,53,pressure_grad_mag,Weather: Pressure,0.09413598792409433,-0.023740778600044372,0.0015202978262357533
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.06346117190469805,-0.012440950189524467,0.0010248990192239927
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,55,temporal_delta_valid,Cloud & Quality Flags,0.04249866679365108,-0.004977739813309995,0.0006863542006528206
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,56,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.03963161262478936,-0.0015890546930836073,0.000640051226447724
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,57,cloud_occluded_flag,Cloud & Quality Flags,0.02554392126775509,-0.0041705968210757,0.00041253476840567095
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,overall,1024,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,1,tpi_index,Static DEM / Topography,5.905160452942547,0.5292725856076382,0.0953684430169352
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,2,relief_m,Static DEM / Topography,5.8519415812916185,-0.9374707535001411,0.0945089573232081
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,3,elevation_m,Static DEM / Topography,5.050250618505588,-0.3636866659300416,0.08156163446705213
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,4,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),4.258319228592894,3.0375063759849144,0.06877192888088524
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,5,dist_coast_km,Static DEM / Topography,4.253458300456259,-0.4305365100177976,0.06869342480776101
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,6,aspect_cos,Static DEM / Topography,3.9517331667154094,0.30601379059741396,0.0638205587013705
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,7,slope_deg,Static DEM / Topography,3.7597016631401265,0.016041685348075974,0.060719246611357774
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,8,aspect_sin,Static DEM / Topography,3.283812475586883,-0.06870382009553098,0.053033628036348215
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,9,elevation_std,Static DEM / Topography,2.9859650055185147,0.011722580222188715,0.04822338626505153
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,10,blh_m,Weather: Boundary Layer (ECMWF),2.11374275068612,-2.0222201021809516,0.03413698182761816
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,11,humidity_std_surround,Weather: Humidity,1.4548956723493,0.974026988166102,0.023496590165452667
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,12,btd_13_11,Satellite BTD / Dust,1.3455324018061583,0.32042033248708873,0.02173037146266668
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,13,wind_v10,Weather: Wind (ECMWF),1.2541409433966924,-0.5404438046600715,0.02025439783535997
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,14,bt_b10,Satellite IR Bands (BT),1.2224816928133704,-0.262210764454423,0.019743100393186337
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,15,dewpoint_depression,Weather: Temp & Thermal (ECMWF),1.2131324069592535,0.8621278509632873,0.019592109265623818
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,16,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),1.1096051233452278,0.29806646080492794,0.017920141852253626
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,17,wind_u10,Weather: Wind (ECMWF),1.0476140302853558,-0.3596215635051693,0.01691898463169208
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,18,hotspot_count_100km_24h,Fire Hotspots (FIRMS),1.0456753167540436,0.8968904585073771,0.0168876743747718
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,19,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),0.88846960182691,0.6485041879798893,0.01434879937121552
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,20,pressure_mean_surround,Weather: Pressure,0.7576374767986357,-0.07045275109056578,0.012235858298746256
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,21,humidity_mean_surround,Weather: Humidity,0.747701537617056,0.45422997532273246,0.012075392709841547
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,22,wind_speed_10m,Weather: Wind (ECMWF),0.5441684481121876,-0.06281106302367809,0.00878832980897939
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,23,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.5395955732838936,0.022615357557539777,0.008714477801745883
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,24,bt_b07,Satellite IR Bands (BT),0.5314818586587357,-0.09114988313478867,0.008583441170810738
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,25,p_south,Weather: Pressure,0.47248396617938476,-0.07606243431292843,0.0076306241911751485
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,26,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.4640605106240266,-0.059689873053110576,0.0074945852388827415
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,27,p_north,Weather: Pressure,0.4375931485350014,-0.019283378955866695,0.007067136885309554
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,28,btd_13_07,Satellite BTD / Dust,0.4191107907263787,0.024415823710891498,0.006768646488386991
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,29,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.39627586943350857,-0.2785552036872097,0.006399862116231596
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,30,btd_13_10,Satellite BTD / Dust,0.3241408191453322,-0.01938506114732284,0.0052348798117281365
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,31,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.31157122791025,0.04942070597255107,0.005031880696801162
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,32,delta_p_ew,Weather: Pressure,0.26064584915449607,-0.04708059025784583,0.004209434952830924
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,33,btd_15_13,Satellite BTD / Dust,0.2570672127431228,0.03660757350213003,0.004151639913154006
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,34,b13_max_3x3,Spatial Texture (3x3/Rad3),0.24324657610557826,-0.05557327059994742,0.0039284363934310755
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,35,delta_p_ns,Weather: Pressure,0.24021503274365413,-0.014080077594822445,0.0038794769159250977
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,36,p_west,Weather: Pressure,0.23878652099841693,-0.020337251609674933,0.003856406426636904
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,37,p_east,Weather: Pressure,0.23271318578041175,0.008997241618658346,0.003758321958267809
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,38,bt_b15,Satellite IR Bands (BT),0.21119603189504957,0.015044874781449858,0.0034108195524389802
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,39,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.20886719586289834,0.0009256813594807498,0.0033732088104112463
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,40,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.20663631114460998,0.016623517238754718,0.0033371799837893686
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,41,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.17980725081138837,0.047068911867943514,0.0029038901973430435
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,42,humidity_grad_mag,Weather: Humidity,0.16551356007955192,-0.011490501558821354,0.002673046845850101
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,43,b13_min_3x3,Spatial Texture (3x3/Rad3),0.16160258447402556,-0.029560903319689347,0.0026098845224638827
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,44,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.1608817302927701,-0.01746000062227125,0.0025982427150216605
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,45,bt_b11,Satellite IR Bands (BT),0.1418674041524878,0.01916341272582373,0.002291161020380945
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,46,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.13108494358302047,-0.036209769534632896,0.002117024096482596
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,47,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.13004221207379732,-0.00387569238626996,0.002100183964650148
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,48,b13_std_3x3,Spatial Texture (3x3/Rad3),0.12592042732758799,-0.07351163456246232,0.002033617070011229
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,49,precip_mm,Weather: Rain & Cloud (ECMWF),0.11328299011174375,-0.03392821881250598,0.0018295222413264678
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,50,b13_std_rad3,Spatial Texture (3x3/Rad3),0.10578604998293914,-0.032178835784260514,0.0017084465291298573
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,51,bt_b13,Satellite IR Bands (BT),0.10179196798077285,-0.022375180228571434,0.0016439420360066003
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,52,b15_std_3x3,Spatial Texture (3x3/Rad3),0.09575855454032775,-0.042927838730989924,0.0015465023050326555
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,53,pressure_grad_mag,Weather: Pressure,0.09413598792409433,-0.023740778600044372,0.0015202978262357533
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.06346117190469805,-0.012440950189524467,0.0010248990192239927
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,55,temporal_delta_valid,Cloud & Quality Flags,0.04249866679365108,-0.004977739813309995,0.0006863542006528206
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,56,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.03963161262478936,-0.0015890546930836073,0.000640051226447724
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,57,cloud_occluded_flag,Cloud & Quality Flags,0.02554392126775509,-0.0041705968210757,0.00041253476840567095
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,day,1024,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,1,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),12.634544053063209,12.634544053063209,0.11603385455605546
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,2,tpi_index,Static DEM / Topography,9.34572546607788,1.082804220951876,0.08582981268633827
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,3,relief_m,Static DEM / Topography,8.182847274892167,-0.43376501492763814,0.07515010486817306
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,4,elevation_m,Static DEM / Topography,6.800089727335592,-0.05295181532570129,0.06245105633222151
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,5,slope_deg,Static DEM / Topography,6.5435402692017846,0.6050035867905412,0.0600949426183819
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,6,aspect_cos,Static DEM / Topography,6.244028686910692,1.3918388468915959,0.05734427087023972
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,7,dist_coast_km,Static DEM / Topography,5.89221280796878,-0.10627794550045559,0.05411324390510287
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,8,elevation_std,Static DEM / Topography,4.900671454451497,0.25927180377494174,0.04500706922106711
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,9,aspect_sin,Static DEM / Topography,4.5415861616782545,-1.3418646327857122,0.04170928099381667
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,10,btd_13_11,Satellite BTD / Dust,3.6474349594451043,1.9548557794231471,0.033497523599541
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,11,dewpoint_depression,Weather: Temp & Thermal (ECMWF),3.583107615197117,3.5757667117732375,0.032906750424418894
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,12,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),3.5099548791960338,3.4213448506895694,0.032234926107381566
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,13,blh_m,Weather: Boundary Layer (ECMWF),3.203933791865728,-3.1480542648163596,0.029424471991329658
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,14,humidity_std_surround,Weather: Humidity,2.8554083844612763,1.8101455277323517,0.02622366424852446
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,15,hotspot_count_100km_24h,Fire Hotspots (FIRMS),2.821835345408215,2.804818913214621,0.02591533423565445
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,16,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),2.8189124511961605,2.683657711622141,0.025888490791169245
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,17,bt_b10,Satellite IR Bands (BT),2.234009197152325,-0.7788123927846391,0.020516822543858698
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,18,humidity_mean_surround,Weather: Humidity,2.135585533336557,2.133783194339257,0.01961291362208767
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,19,wind_u10,Weather: Wind (ECMWF),1.331395425464943,-0.174553786783121,0.012227346116027181
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,20,wind_v10,Weather: Wind (ECMWF),1.1433240371396798,0.05910173650389834,0.010500125250166322
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,21,pressure_mean_surround,Weather: Pressure,1.1235132623567354,0.422732772693659,0.01031818591383945
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,22,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.8917748148118047,0.5937689874537031,0.008189932990382724
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,23,btd_13_07,Satellite BTD / Dust,0.8491541284437043,-0.0012946691333754576,0.007798510672145889
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,24,bt_b07,Satellite IR Bands (BT),0.8030620886787994,0.23375915234761405,0.007375207938322563
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,25,wind_speed_10m,Weather: Wind (ECMWF),0.783868961833284,0.27923483288334106,0.0071989409927553025
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,26,p_south,Weather: Pressure,0.7040835682353602,0.08705869271058782,0.006466203292244883
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,27,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.641523768017184,0.1741402942164085,0.005891662989952628
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,28,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.6011515185394364,-0.5489485676832496,0.005520889996140794
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,29,p_north,Weather: Pressure,0.5644155905965976,0.21511266526033584,0.005183512461819116
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,30,btd_15_13,Satellite BTD / Dust,0.537037132141093,0.4575782397650292,0.0049320725956036975
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,31,btd_13_10,Satellite BTD / Dust,0.5339672621479972,0.09824201569962926,0.0049038793464615945
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,32,delta_p_ew,Weather: Pressure,0.46539619273861144,-0.011876705778222836,0.004274132403383518
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,33,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.450134659885774,0.3851442955769102,0.004133972657538217
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,34,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.4272503256979901,0.41983711992527273,0.003923806189036831
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,35,p_east,Weather: Pressure,0.4123170214798096,0.06685933497327937,0.003786660848261864
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,36,p_west,Weather: Pressure,0.38592075272239457,-0.07451906424937042,0.003544241272457871
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,37,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.3799761275624503,0.24549341440425115,0.003489646680971049
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,38,delta_p_ns,Weather: Pressure,0.3574810347032227,-0.002203421252341032,0.0032830549494380266
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,39,b13_max_3x3,Spatial Texture (3x3/Rad3),0.341245867194901,0.04259713761388817,0.0031339534814751155
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,40,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.3317008986338132,0.2750006436207094,0.0030462938485585744
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,41,bt_b15,Satellite IR Bands (BT),0.296523972041105,0.20882504300375346,0.0027232339607743575
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,42,humidity_grad_mag,Weather: Humidity,0.2963555200334541,-0.06415930254458188,0.0027216869215085683
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,43,bt_b11,Satellite IR Bands (BT),0.26510916394321965,0.20258277559043456,0.0024347248338579294
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,44,b13_min_3x3,Spatial Texture (3x3/Rad3),0.2560264266956448,0.00016073587799272788,0.0023513102675443587
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,45,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.2427170811658751,-0.015381874975459705,0.002229079132257513
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,46,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.2370760541702037,-0.11946578761102747,0.0021772727431061904
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,47,b13_std_3x3,Spatial Texture (3x3/Rad3),0.20674632983497512,-0.1760484691650478,0.0018987288710472752
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,48,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.1976232554708497,-0.05546364507353518,0.0018149438543956962
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,49,b13_std_rad3,Spatial Texture (3x3/Rad3),0.17979440892600124,-0.12228791422418452,0.001651206264958457
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,50,pressure_grad_mag,Weather: Pressure,0.14322102227968522,-0.034521136795322434,0.0013153214867727236
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,51,b15_std_3x3,Spatial Texture (3x3/Rad3),0.1405975269973217,-0.09537054449501953,0.0012912276794502138
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,52,bt_b13,Satellite IR Bands (BT),0.13629126474828895,0.02514681451196057,0.0012516795797810885
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,53,precip_mm,Weather: Rain & Cloud (ECMWF),0.1069824951174707,0.06458036712759721,0.0009825120104349843
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.08366687503441733,-0.024661841335595264,0.0007683846736479204
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,55,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.06362927263275492,-0.013178976250547583,0.0005843621847506765
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,56,temporal_delta_valid,Cloud & Quality Flags,0.04830934975212073,-0.00808383382169182,0.0004436661931995993
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,57,cloud_occluded_flag,Cloud & Quality Flags,0.030912155845923165,-0.020898996185918037,0.00028389284016706125
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,high_risk,114,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,1,relief_m,Static DEM / Topography,5.55993801088451,-1.0005723515191138,0.09922148252416962
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,2,tpi_index,Static DEM / Topography,5.474144616132196,0.4599290620590201,0.0976904316740628
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,3,elevation_m,Static DEM / Topography,4.831040004871943,-0.40261388897278305,0.08621372225348047
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,4,dist_coast_km,Static DEM / Topography,4.048163779734916,-0.471157912605684,0.0722426780549744
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,5,aspect_cos,Static DEM / Topography,3.6645664751744644,0.1699873549737474,0.06539708136374286
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,6,slope_deg,Static DEM / Topography,3.41095704655658,-0.05774035505240875,0.06087122092423576
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,7,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),3.2089899648680444,1.8352401175377417,0.057266958929410285
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,8,aspect_sin,Static DEM / Topography,3.1262452226040076,0.09079105094477755,0.055790313689401225
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,9,elevation_std,Static DEM / Topography,2.746100681146688,-0.019289080750354102,0.049006334281173
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,10,blh_m,Weather: Boundary Layer (ECMWF),1.9771693675053774,-1.8811815367518987,0.03528414803568091
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,11,humidity_std_surround,Weather: Humidity,1.2794468270957104,0.8692824678248356,0.022832738556933213
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,12,wind_v10,Weather: Wind (ECMWF),1.2680235008838352,-0.6155517076190742,0.022628880283714955
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,13,bt_b10,Satellite IR Bands (BT),1.095762862599479,-0.1974936373888796,0.019554753220126623
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,14,btd_13_11,Satellite BTD / Dust,1.0571621912887506,0.11566688089290135,0.018865893771265727
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,15,wind_u10,Weather: Wind (ECMWF),1.012063393966156,-0.38280587839122837,0.018061070134447334
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,16,dewpoint_depression,Weather: Temp & Thermal (ECMWF),0.916234413839346,0.522177488180503,0.01635092634177425
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,17,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),0.8954721174386274,-0.0007878277589868991,0.015980406773848745
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,18,hotspot_count_100km_24h,Fire Hotspots (FIRMS),0.8231673571204419,0.6578752455000954,0.014690071252430978
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,19,pressure_mean_surround,Weather: Pressure,0.7118024882781708,-0.1322364320921061,0.012702677262424609
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,20,humidity_mean_surround,Weather: Humidity,0.5738347513401081,0.24382440722615714,0.010240534092356885
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,21,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),0.5600637538927562,0.30113733572834533,0.009994779772814492
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,22,wind_speed_10m,Weather: Wind (ECMWF),0.5141400321075672,-0.10566076866477724,0.00917523470780952
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,23,bt_b07,Satellite IR Bands (BT),0.4974597199529246,-0.13185277329412265,0.008877561370856926
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,24,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.4954764155540233,-0.048935756517364204,0.008842167738343317
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,25,p_south,Weather: Pressure,0.4434703896580867,-0.09649738868730308,0.007914079155434049
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,26,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.4418288498077406,-0.08898288301874274,0.007884784581060199
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,27,p_north,Weather: Pressure,0.4217055019470646,-0.048647279000533866,0.007525667554183813
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,28,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.3706101287762827,-0.24468174929649733,0.006613830287975852
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,29,btd_13_07,Satellite BTD / Dust,0.3652372297376152,0.02763669863863483,0.0065179466635495314
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,30,btd_13_10,Satellite BTD / Dust,0.29785486914280046,-0.03412076088419379,0.0053154552506763705
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,31,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.29707956071486263,0.0030168914773749575,0.005301619259792501
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,32,delta_p_ew,Weather: Pressure,0.2349958061120905,-0.051490747214633724,0.004193685653285653
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,33,b13_max_3x3,Spatial Texture (3x3/Rad3),0.23096974183724553,-0.06787154151904332,0.0041218373583396155
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,34,delta_p_ns,Weather: Pressure,0.22552456656410383,-0.015567922455309118,0.0040246639074580795
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,35,btd_15_13,Satellite BTD / Dust,0.221994058005355,-0.016129411062672766,0.003961659195431156
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,36,p_west,Weather: Pressure,0.22035432054068796,-0.01354963991635042,0.003932396786052458
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,37,p_east,Weather: Pressure,0.21021336460488296,0.0017485837698376853,0.0037514234226456995
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,38,bt_b15,Satellite IR Bands (BT),0.20050659763499418,-0.00923088255628927,0.0035781985040614387
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,39,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.18743157145218517,-0.029712474208765223,0.003344864341097586
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,40,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.17613212240121126,-0.02954282202558567,0.0031432167535976685
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,41,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.16077881580945846,0.018514826791223453,0.0028692248783825937
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,42,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.1506298291943813,-0.017720337241761884,0.0026881082011652323
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,43,b13_min_3x3,Spatial Texture (3x3/Rad3),0.1497736635803281,-0.033284273504893463,0.0026728292499707635
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,44,humidity_grad_mag,Weather: Humidity,0.1491223694919204,-0.004892431984781036,0.0026612063928661465
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,45,bt_b11,Satellite IR Bands (BT),0.1264283265523302,-0.0038143975671055506,0.0022562132831362982
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,46,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.12157601542845256,0.0025869742141127294,0.002169619960973869
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,47,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.11780693632264798,-0.02577989474264492,0.002102357769219809
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,48,b13_std_3x3,Spatial Texture (3x3/Rad3),0.11579498459589334,-0.06066636077708346,0.0020664529025279767
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,49,precip_mm,Weather: Rain & Cloud (ECMWF),0.11407228289124607,-0.04626885485335416,0.002035709930799264
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,50,bt_b13,Satellite IR Bands (BT),0.09747007805605111,-0.028328485064198525,0.0017394304806159844
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,51,b13_std_rad3,Spatial Texture (3x3/Rad3),0.09651467314831381,-0.02089044573794038,0.0017223805258914926
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,52,b15_std_3x3,Spatial Texture (3x3/Rad3),0.09014136458417696,-0.03635809317373783,0.0016086438038129952
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,53,pressure_grad_mag,Weather: Pressure,0.08798687373009706,-0.02239027218876778,0.001570195213881223
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.060929907996139905,-0.010909981408588123,0.0010873423030262335
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,55,temporal_delta_valid,Cloud & Quality Flags,0.04177073508237024,-0.004588624739732492,0.0007454317391459146
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,56,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.03662531236005525,-0.0001371304540166906,0.0006536076091426337
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,57,cloud_occluded_flag,Cloud & Quality Flags,0.024871417155764783,-0.002074951186359188,0.00044385007132111137
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,normal,910,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,1,tpi_index,Static DEM / Topography,10.386834156794809,1.1840355163171221,0.10388869009044596
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,2,elevation_m,Static DEM / Topography,9.871030106123666,-2.7700767161573956,0.09872963908812334
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,3,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),8.975741477375495,7.708420826212304,0.08977499886864183
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,4,relief_m,Static DEM / Topography,8.380191329935094,-1.112659174352493,0.0838183306705383
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,5,dist_coast_km,Static DEM / Topography,7.502196408184906,-1.3610219307209606,0.07503666140059806
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,6,slope_deg,Static DEM / Topography,6.964108993392194,0.355339920341363,0.06965473310241684
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,7,aspect_cos,Static DEM / Topography,6.824180590746595,0.5414548174446338,0.06825517494659608
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,8,elevation_std,Static DEM / Topography,5.119477715031575,-0.9318941968170494,0.05120480655926646
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,9,aspect_sin,Static DEM / Topography,4.652945382300559,-1.326485904114531,0.046538569263029364
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,10,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),3.1534625465693367,2.8701015040283773,0.03154080331571065
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,11,btd_13_11,Satellite BTD / Dust,2.362161022886188,1.400931934083967,0.023626237864770205
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,12,bt_b10,Satellite IR Bands (BT),2.2095316975449912,-0.835892031219051,0.022099645600012367
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,13,dewpoint_depression,Weather: Temp & Thermal (ECMWF),2.0584604281282357,1.5255102676490229,0.02058863694683766
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,14,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),1.9547564697032054,1.5672538296904366,0.01955139419940026
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,15,humidity_std_surround,Weather: Humidity,1.8094111820473586,0.871840231337986,0.01809765658142673
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,16,hotspot_count_100km_24h,Fire Hotspots (FIRMS),1.685523048631744,1.5236717559949662,0.016858532541896457
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,17,blh_m,Weather: Boundary Layer (ECMWF),1.5590869513016943,-1.4094578749380664,0.01559392387158528
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,18,humidity_mean_surround,Weather: Humidity,1.3420933710989906,0.9450457392839758,0.013423562964210262
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,19,pressure_mean_surround,Weather: Pressure,0.8655655472576034,-0.2820172477122445,0.008657351175014897
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,20,p_south,Weather: Pressure,0.8550075969639385,-0.3539621201303349,0.00855175098832747
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,21,wind_u10,Weather: Wind (ECMWF),0.782984370209984,0.12513764238963085,0.007831377622333107
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,22,wind_v10,Weather: Wind (ECMWF),0.7726942885679612,0.38619659785801547,0.007728456646935212
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,23,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.7058873089044365,-0.04770875135429783,0.0070602559708319605
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,24,btd_13_07,Satellite BTD / Dust,0.6367368372969981,0.26186909152682514,0.0063686157842276735
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,25,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.6180773212154976,0.07995653853490015,0.006181984068137302
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,26,bt_b07,Satellite IR Bands (BT),0.6047383837071183,0.04839108827986951,0.006048568561157506
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,27,p_north,Weather: Pressure,0.6037374918162391,-0.32978488922224874,0.00603855768143266
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,28,wind_speed_10m,Weather: Wind (ECMWF),0.5874528579052654,0.0772704446987048,0.005875679439605068
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,29,delta_p_ns,Weather: Pressure,0.5629228920850132,-0.38837388890993696,0.005630331725512385
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,30,delta_p_ew,Weather: Pressure,0.5166426933736964,-0.16010146709486722,0.005167439072306886
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,31,p_west,Weather: Pressure,0.4701159383975285,-0.25776243877661015,0.004702080373432196
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,32,p_east,Weather: Pressure,0.3362420732193637,0.0617044436581264,0.0033630794535411
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,33,btd_13_10,Satellite BTD / Dust,0.3250930982225103,-0.006477897538677638,0.0032515678619637438
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,34,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.3007101685611205,0.23953386620155534,0.003007690797513632
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,35,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.29322128733747627,0.13875837201032426,0.002932787314043803
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,36,btd_15_13,Satellite BTD / Dust,0.28113276617016153,0.2062835875176771,0.0028118784201262657
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,37,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.27202476838386597,-0.20896443488113994,0.0027207805990692177
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,38,b13_max_3x3,Spatial Texture (3x3/Rad3),0.2615293986391956,0.036652011152852555,0.0026158063404713348
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,39,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.24212383695424655,0.13150409479708633,0.0024217127067918294
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,40,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.22406165913281947,0.1287845811763307,0.0022410555435289276
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,41,bt_b15,Satellite IR Bands (BT),0.21343055338526368,0.04794734479574389,0.0021347236589860253
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,42,bt_b11,Satellite IR Bands (BT),0.20089640519948584,0.10162198239662769,0.0020093576218698783
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,43,b13_min_3x3,Spatial Texture (3x3/Rad3),0.20063911257334424,-0.05504814391856852,0.0020067841915545116
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,44,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.19044854282477885,0.025451748940654915,0.0019048585300418344
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,45,humidity_grad_mag,Weather: Humidity,0.1617573742260374,-0.08685127594062125,0.0016178906360818164
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,46,b13_std_rad3,Spatial Texture (3x3/Rad3),0.13150388277360225,-0.04705639006108455,0.0013152964528869379
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,47,pressure_grad_mag,Weather: Pressure,0.12440455216332563,-0.010210648300148346,0.0012442892387072289
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,48,b13_std_3x3,Spatial Texture (3x3/Rad3),0.12191355779242706,-0.06318231707691213,0.0012193744149689453
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,49,precip_mm,Weather: Rain & Cloud (ECMWF),0.12133587023769153,-0.02999038676106557,0.001213596407691938
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,50,bt_b13,Satellite IR Bands (BT),0.10768583813675171,-0.016856166965488886,0.0010770693453308335
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,51,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.10490243582148467,-0.0053753886958358066,0.001049229869301591
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,52,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.10402040228388697,0.03812371215733141,0.0010404078059612493
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,53,b15_std_3x3,Spatial Texture (3x3/Rad3),0.0935916455895342,-0.01888049574220977,0.0009360998083660894
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.05927842570012518,-0.0006498490586677364,0.0005929003875142444
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,55,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.04550285431906415,-0.008199355188227656,0.00045511768641184365
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,56,temporal_delta_valid,Cloud & Quality Flags,0.04262771682225936,-0.019678255421641498,0.00042636067885169353
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,57,cloud_occluded_flag,Cloud & Quality Flags,0.026578517451957915,-0.006607619803655321,0.0002658372436632823
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:north,127,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,1,elevation_m,Static DEM / Topography,6.011345651553795,0.39794887038839966,0.09428972553178035
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,2,relief_m,Static DEM / Topography,5.9876164853343266,0.20877886316230324,0.09391752657673384
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,3,tpi_index,Static DEM / Topography,5.7644147460742845,0.6719327204409434,0.09041654161380702
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,4,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),5.747117360552578,4.310242719818221,0.09014522703171549
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,5,dist_coast_km,Static DEM / Topography,5.361616943292424,-0.2597417446787282,0.08409853954395617
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,6,aspect_sin,Static DEM / Topography,3.6611380030815837,0.3016929412860664,0.05742602695875667
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,7,aspect_cos,Static DEM / Topography,3.6163875086634762,0.14045726067545702,0.05672410228486869
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,8,slope_deg,Static DEM / Topography,2.670696857419251,-0.1688517217813921,0.04189066612723558
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,9,elevation_std,Static DEM / Topography,2.052342205274464,0.5069677965345086,0.03219159144219213
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,10,blh_m,Weather: Boundary Layer (ECMWF),1.7708620025108401,-1.5807981807514757,0.02777649162933212
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,11,wind_u10,Weather: Wind (ECMWF),1.5641111457672796,-1.1849885728025644,0.024533543599755434
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,12,dewpoint_depression,Weather: Temp & Thermal (ECMWF),1.4677440543880658,0.9528169617344339,0.02302199741307202
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,13,hotspot_count_100km_24h,Fire Hotspots (FIRMS),1.351627517351522,1.1301164419666794,0.021200675359490464
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,14,btd_13_11,Satellite BTD / Dust,1.2925486947431497,0.19376106603396856,0.020274006641473174
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,15,bt_b10,Satellite IR Bands (BT),1.249138699634068,-0.017898608096180685,0.019593108093722347
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,16,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),1.1749540834618517,0.842554007213385,0.01842950055840274
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,17,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),1.0480365506674576,0.4147200637407088,0.016438761707899114
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,18,wind_v10,Weather: Wind (ECMWF),1.047693946484557,-0.14699496221056876,0.016433387860470564
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,19,humidity_std_surround,Weather: Humidity,0.8646133371741489,0.03474269311032808,0.013561714627438706
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,20,humidity_mean_surround,Weather: Humidity,0.7535567768783076,0.4524391437272531,0.01181975979805839
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,21,pressure_mean_surround,Weather: Pressure,0.7326895001227643,-0.17210172483448402,0.01149245042143532
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,22,wind_speed_10m,Weather: Wind (ECMWF),0.6630223001295885,-0.3458664386166508,0.01039969988824542
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,23,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.5917484619550284,0.1552537571593903,0.009281748762387479
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,24,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.5752303221774998,0.06813283089808167,0.009022656879105709
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,25,p_south,Weather: Pressure,0.5703535008645965,-0.14169660475984194,0.008946162501687512
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,26,btd_13_07,Satellite BTD / Dust,0.5225849285479981,-0.018529036410214212,0.008196898387817623
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,27,bt_b07,Satellite IR Bands (BT),0.47468185651733036,0.00332944513838583,0.007445524606352689
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,28,p_north,Weather: Pressure,0.4601040849566824,-0.20709956771823257,0.007216867969554038
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,29,btd_13_10,Satellite BTD / Dust,0.3481589005463554,-0.01468348871182498,0.0054609748094383865
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,30,delta_p_ew,Weather: Pressure,0.2790598780349825,-0.15893100460334736,0.004377136307250844
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,31,p_east,Weather: Pressure,0.27138112635085637,0.10200028562577863,0.004256692827422696
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,32,p_west,Weather: Pressure,0.2535078058795629,-0.022064284805356167,0.003976344536163781
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,33,delta_p_ns,Weather: Pressure,0.24061735103798526,-0.016417981980634922,0.003774153958638431
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,34,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.23965365863379084,0.09080114961045475,0.003759038159688313
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,35,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.23699799967308796,-0.1684204240244311,0.0037173833673963467
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,36,b13_max_3x3,Spatial Texture (3x3/Rad3),0.19867647721886889,-0.06716227272706571,0.0031162990106459888
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,37,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.19727568743882598,0.11593155397167211,0.003094327210728972
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,38,humidity_grad_mag,Weather: Humidity,0.18643761121266259,-0.14298449191620655,0.0029243287957495707
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,39,btd_15_13,Satellite BTD / Dust,0.18179881172311338,0.043858166346206616,0.0028515678606744928
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,40,bt_b11,Satellite IR Bands (BT),0.18001486779563228,0.05981937029751984,0.002823586175202322
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,41,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.17261612277506683,0.015735425215791035,0.00270753468229101
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,42,b13_min_3x3,Spatial Texture (3x3/Rad3),0.17153374563849996,0.046711532574343705,0.002690557278387712
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,43,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.1576976493873773,0.04101346390746102,0.002473534037075271
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,44,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.15764460752656442,-0.010925387652946796,0.0024727020598795417
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,45,bt_b15,Satellite IR Bands (BT),0.1517184212322975,0.040923390513512126,0.0023797480839270533
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,46,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.13595981635167154,0.036009278452372444,0.002132569729015132
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,47,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.1222159309170117,0.003777338598219937,0.0019169928414942247
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,48,bt_b13,Satellite IR Bands (BT),0.12176432635579797,0.009497487738164058,0.0019099092910557739
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,49,b13_std_rad3,Spatial Texture (3x3/Rad3),0.11856886093172608,-0.00939053967339932,0.00185978747553446
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,50,pressure_grad_mag,Weather: Pressure,0.11357595464170454,-0.0022692616485048334,0.001781472271089288
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,51,b13_std_3x3,Spatial Texture (3x3/Rad3),0.10895683305388246,-0.019461287462484517,0.0017090199896935094
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,52,precip_mm,Weather: Rain & Cloud (ECMWF),0.09383473748387379,-0.007727753187436489,0.0014718254706272307
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,53,b15_std_3x3,Spatial Texture (3x3/Rad3),0.09292592342521229,-0.02008438229915724,0.0014575704546761071
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.06373090535384444,-0.01164506233765803,0.0009996380048704454
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,55,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.04776044270321142,-0.009163906264023226,0.0007491365984915742
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,56,temporal_delta_valid,Cloud & Quality Flags,0.03706140183486778,-0.01568399715742342,0.0005813189940141693
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,57,cloud_occluded_flag,Cloud & Quality Flags,0.024860604799647534,-0.006209109575097665,0.00038994590213040423
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:northeast,119,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,1,relief_m,Static DEM / Topography,5.246977578461657,-0.8814672029853087,0.09299846280781282
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,2,tpi_index,Static DEM / Topography,4.967219270927672,0.5699795037981822,0.08803997152986766
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,3,elevation_m,Static DEM / Topography,4.233011957163965,-0.010466501140196104,0.07502673666441641
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,4,dist_coast_km,Static DEM / Topography,3.696439067887906,-0.3503532831709599,0.06551641321804666
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,5,slope_deg,Static DEM / Topography,3.5371071882639695,0.14469308937911132,0.06269238363916481
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,6,aspect_cos,Static DEM / Topography,3.5192233395990242,0.49813154640656415,0.06237540678724254
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,7,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),3.4568830411023983,2.419096515590116,0.06127047507284666
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,8,elevation_std,Static DEM / Topography,2.8327800466994413,0.14296415677589275,0.050208750823923
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,9,aspect_sin,Static DEM / Topography,2.73184530169046,-0.011176993993910913,0.048419763547082786
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,10,blh_m,Weather: Boundary Layer (ECMWF),2.474706199759401,-2.423504018816123,0.04386217951898768
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,11,humidity_std_surround,Weather: Humidity,1.5964487027514234,1.2614523375427107,0.028295770867566367
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,12,wind_v10,Weather: Wind (ECMWF),1.3911500466458566,-0.8280254994107039,0.024657017099549473
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,13,btd_13_11,Satellite BTD / Dust,1.283891371751594,0.15833935634093702,0.022755943245352853
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,14,bt_b10,Satellite IR Bands (BT),1.114775692262651,-0.22433133515398787,0.019758503672954
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,15,dewpoint_depression,Weather: Temp & Thermal (ECMWF),1.0929506693196116,0.8531769783266229,0.019371672672802674
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,16,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),1.0485037734372038,0.12643145841184783,0.018583887146405454
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,17,hotspot_count_100km_24h,Fire Hotspots (FIRMS),0.9920799145427833,0.8666231669879549,0.017583819571425557
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,18,wind_u10,Weather: Wind (ECMWF),0.9603797516077867,-0.2033733946265295,0.017021959647378345
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,19,pressure_mean_surround,Weather: Pressure,0.7847568368671602,0.0026747746113366905,0.013909184557248391
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,20,humidity_mean_surround,Weather: Humidity,0.6913251062859613,0.4473290980967307,0.012253182184150255
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,21,bt_b07,Satellite IR Bands (BT),0.5559683527156898,-0.13493945648927438,0.00985409245592965
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,22,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.5413768191506438,-0.02593327794820226,0.009595469244515865
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,23,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.49644992629176693,-0.36039005896202314,0.008799176157280713
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,24,wind_speed_10m,Weather: Wind (ECMWF),0.47821023089995146,0.029179028362695522,0.008475892207967763
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,25,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),0.4755317954194256,0.2736941931310712,0.008428419090598003
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,26,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.42130655100017367,-0.07641565624213523,0.007467320191096537
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,27,p_north,Weather: Pressure,0.4207009133103915,0.07426237625858081,0.007456585749539284
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,28,p_south,Weather: Pressure,0.4015514936591588,-0.025358727298608538,0.007117177668487699
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,29,btd_13_07,Satellite BTD / Dust,0.3790051247691595,-0.022337695919775573,0.006717561390866292
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,30,btd_13_10,Satellite BTD / Dust,0.35144195398003764,-0.018446279106212597,0.006229026329458792
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,31,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.33914266306213253,0.03723110069033427,0.006011031277662397
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,32,btd_15_13,Satellite BTD / Dust,0.2836031308012665,0.017567557310602323,0.005026637681904017
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,33,b13_max_3x3,Spatial Texture (3x3/Rad3),0.2583180569767788,-0.07319485477641936,0.004578480059254362
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,34,bt_b15,Satellite IR Bands (BT),0.22881668521375972,0.00991615924747808,0.004055591942494586
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,35,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.21604246317592532,-0.016778233388607736,0.003829179118098148
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,36,p_east,Weather: Pressure,0.2103782557017175,-0.025334101824717344,0.003728785590538937
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,37,delta_p_ew,Weather: Pressure,0.20986781470646942,0.003737838127618914,0.0037197384339230934
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,38,p_west,Weather: Pressure,0.20930058523533776,0.0026616859929939696,0.0037096847471890255
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,39,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.20744817159551418,-0.016908336110356702,0.00367685220342231
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,40,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.17954186883123338,0.023364262715478243,0.003182235403384749
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,41,delta_p_ns,Weather: Pressure,0.17071252638966714,0.033757150309489746,0.0030257424010056194
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,42,humidity_grad_mag,Weather: Humidity,0.16761055238701247,0.03553978769244547,0.002970762403549396
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,43,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.16617118163274722,-0.025812346161381262,0.002945250713141823
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,44,b13_min_3x3,Spatial Texture (3x3/Rad3),0.1628238548738315,-0.037603553758893765,0.0028859220351668186
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,45,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.1440454768080651,-0.06292032479311006,0.002553090368168875
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,46,b13_std_3x3,Spatial Texture (3x3/Rad3),0.14252759929790018,-0.10551009885700327,0.0025261872085755627
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,47,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.14034912857869725,-0.019332937095383487,0.002487575564990628
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,48,bt_b11,Satellite IR Bands (BT),0.13438153398153818,0.0009281038210136207,0.0023818047443806586
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,49,precip_mm,Weather: Rain & Cloud (ECMWF),0.1082514264776163,-0.035679136355239574,0.001918669578558187
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,50,b13_std_rad3,Spatial Texture (3x3/Rad3),0.10421167112656997,-0.043214019185205295,0.0018470681599988394
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,51,b15_std_3x3,Spatial Texture (3x3/Rad3),0.10322631238386096,-0.06337601723441799,0.0018296034677992123
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,52,bt_b13,Satellite IR Bands (BT),0.09919738854372312,-0.028945197271673186,0.0017581940290700266
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,53,pressure_grad_mag,Weather: Pressure,0.08570893133424529,-0.027747690498442962,0.0015191219599840799
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.06456362432339367,-0.014042166734859453,0.0011443383787313821
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,55,temporal_delta_valid,Cloud & Quality Flags,0.044186512819120734,-0.0011350575469826053,0.0007831704457598862
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,56,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.038589389527806814,0.0006315043970503105,0.0006839659314553651
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,57,cloud_occluded_flag,Cloud & Quality Flags,0.02703148691496463,-0.0036269696401065215,0.0004791113918268838
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:central,629,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,1,tpi_index,Static DEM / Topography,5.275549732234287,0.07920432119305569,0.09996310560002178
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,2,relief_m,Static DEM / Topography,4.946587883678204,-0.9461831394226157,0.09372981245055824
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,3,aspect_sin,Static DEM / Topography,4.748984874665052,0.45805886170873233,0.0899855561247823
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,4,aspect_cos,Static DEM / Topography,4.132344983243365,-0.7075867597334856,0.0783012309431361
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,5,elevation_m,Static DEM / Topography,3.5989232569990026,-0.19906967310270632,0.06819375493469212
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,6,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),3.296615474659128,1.576497583458926,0.062465513082453766
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,7,dist_coast_km,Static DEM / Topography,3.1551919377112765,-0.022137251022446732,0.05978576657720012
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,8,slope_deg,Static DEM / Topography,2.431455210379372,-0.7183401402071748,0.046072130165274346
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,9,elevation_std,Static DEM / Topography,2.235057836944429,-0.049745047425715616,0.042350718677048385
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,10,blh_m,Weather: Boundary Layer (ECMWF),1.7771619976681285,-1.6592364418455279,0.03367433565373796
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,11,wind_v10,Weather: Wind (ECMWF),1.499254913148813,-0.9225438945814994,0.028408447424676946
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,12,wind_u10,Weather: Wind (ECMWF),1.324309754249161,-0.7436520377190974,0.025093520586542104
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,13,humidity_std_surround,Weather: Humidity,1.1828991528060748,0.728817036221521,0.022414019188110392
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,14,bt_b10,Satellite IR Bands (BT),0.9262017865301295,-0.04617468001128271,0.0175500206979621
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,15,dewpoint_depression,Weather: Temp & Thermal (ECMWF),0.8778803859141755,0.42737497389974466,0.016634408578337968
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,16,wind_speed_10m,Weather: Wind (ECMWF),0.8347835721576525,-0.516216020041388,0.015817793900583195
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,17,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),0.7558694089054167,-0.1288507117934035,0.014322498578785576
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,18,btd_13_11,Satellite BTD / Dust,0.7497680060999463,-0.049652012204885194,0.014206886897746
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,19,hotspot_count_100km_24h,Fire Hotspots (FIRMS),0.6800122791241654,0.5077252386855846,0.012885129079924597
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,20,pressure_mean_surround,Weather: Pressure,0.6493847721519027,-0.08720004872683883,0.012304787528971755
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,21,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),0.6004261446510568,0.31920344706234915,0.011377100994050876
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,22,humidity_mean_surround,Weather: Humidity,0.5186877684787912,0.21293309439851024,0.00982829142090673
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,23,bt_b07,Satellite IR Bands (BT),0.5014861642155117,-0.10502790151229946,0.009502348937045104
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,24,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.493796467226798,0.140383087487695,0.009356641658916686
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,25,p_south,Weather: Pressure,0.39233115156171905,-0.03981588899979874,0.0074340385977429676
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,26,p_north,Weather: Pressure,0.35818618574240263,-0.06066949208451805,0.006787046910213203
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,27,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.3449719484849303,-0.09329001668279086,0.0065366585599107956
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,28,btd_13_07,Satellite BTD / Dust,0.3321114963440068,-0.019536586209002737,0.0062929738633999924
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,29,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.2990479963506332,0.011203849781003535,0.005666474198133044
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,30,delta_p_ns,Weather: Pressure,0.28529412437297696,0.09522261762341673,0.005405860645670266
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,31,delta_p_ew,Weather: Pressure,0.2692917331031094,-0.06318010036042762,0.005102641301800076
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,32,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.22333462327378403,-0.10467890394957276,0.004231828655514017
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,33,b13_max_3x3,Spatial Texture (3x3/Rad3),0.21564430898263034,-0.07058575754548294,0.004086109680506198
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,34,btd_13_10,Satellite BTD / Dust,0.21505593242455132,-0.07633613314427404,0.004074960899622102
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,35,btd_15_13,Satellite BTD / Dust,0.19876990608067668,-0.012676546798275888,0.00376636713141816
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,36,bt_b15,Satellite IR Bands (BT),0.1916676030789325,-0.019091587006877134,0.0036317900160459534
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,37,p_east,Weather: Pressure,0.1911258836887285,0.049551088594062334,0.003621525312771967
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,38,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.18981065684931728,-0.006766109843626867,0.0035966038986807074
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,39,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.1694154872612424,-0.022711741952062763,0.003210148534833795
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,40,precip_mm,Weather: Rain & Cloud (ECMWF),0.15459481114526147,-0.061615846457359486,0.0029293207752937346
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,41,p_west,Weather: Pressure,0.1538012412224381,0.07083916347895361,0.002914283913161341
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,42,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.14914043388078327,0.0333536956786005,0.002825969178181508
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,43,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.13197044917054798,-0.02893230514222301,0.0025006258335338784
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,44,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.11758599018720882,0.020943083578026662,0.0022280636807093363
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,45,b13_min_3x3,Spatial Texture (3x3/Rad3),0.1175037623389084,-0.032652538518931885,0.0022265055964337407
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,46,humidity_grad_mag,Weather: Humidity,0.10782577440956811,-0.029489502630407147,0.0020431234318291336
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,47,bt_b11,Satellite IR Bands (BT),0.10478202583808213,0.007939223959625846,0.0019854493361775873
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,48,pressure_grad_mag,Weather: Pressure,0.09741728573266357,-0.02547529019514399,0.0018458994636067006
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,49,bt_b13,Satellite IR Bands (BT),0.09124247462437025,-0.0247847040397131,0.0017288968143648565
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,50,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.08699704623065031,0.0003918722476315162,0.0016484528363191748
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,51,b13_std_rad3,Spatial Texture (3x3/Rad3),0.08653958215193341,0.0040703965493159395,0.0016397846344577496
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,52,b13_std_3x3,Spatial Texture (3x3/Rad3),0.07552303786262857,-7.395217461882233e-05,0.0014310389992094777
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,53,b15_std_3x3,Spatial Texture (3x3/Rad3),0.07064495756372478,-0.0038929091562638313,0.0013386072943076673
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.06842384281913014,-0.01387284554184728,0.0012965207746020429
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,55,temporal_delta_valid,Cloud & Quality Flags,0.03487009805147623,-0.002004494057501371,0.0006607317664933788
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,56,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.03439839517305627,-0.0009741884753486277,0.0006517937624860962
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,57,cloud_occluded_flag,Cloud & Quality Flags,0.0230143204030965,-0.004100574721720283,0.0004360840211041161
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:east,87,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,1,relief_m,Static DEM / Topography,7.820572191188413,-3.334616408873629,0.15941265966101387
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,2,tpi_index,Static DEM / Topography,7.394149403217977,-0.8671816205706006,0.15072056027127573
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,3,elevation_m,Static DEM / Topography,3.658303756807601,-0.7107875445076535,0.07456998253627253
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,4,slope_deg,Static DEM / Topography,3.408108228076531,-0.5987821002641032,0.06947005714778856
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,5,aspect_sin,Static DEM / Topography,3.2989050035955763,0.4740120368579061,0.06724408492574552
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,6,elevation_std,Static DEM / Topography,3.015436971389878,-0.2511502924245052,0.0614659408413908
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,7,aspect_cos,Static DEM / Topography,2.8459390324330145,-0.3852540138227645,0.05801093568376079
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,8,dist_coast_km,Static DEM / Topography,2.6640010853798732,-0.2389060884904396,0.05430235639774839
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,9,hotspot_upwind_frp_200km_48h,Fire Hotspots (FIRMS),1.2178673773859405,-0.6491741555788608,0.02482471525065923
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,10,wind_u10,Weather: Wind (ECMWF),1.095076020455748,-0.8147053056068265,0.02232176580999275
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,11,wind_v10,Weather: Wind (ECMWF),0.9026454028101408,0.2600053961467629,0.018399306454184878
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,12,btd_13_11,Satellite BTD / Dust,0.8261281533238117,0.5138510952169146,0.01683959727276404
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,13,humidity_std_surround,Weather: Humidity,0.8072661438253356,0.41427328316770223,0.016455118614784093
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,14,blh_m,Weather: Boundary Layer (ECMWF),0.7182687442369197,-0.5628976246907866,0.014641017060004188
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,15,dewpoint_depression,Weather: Temp & Thermal (ECMWF),0.6825806984716402,0.030063787933222456,0.013913560531956632
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,16,bt_b10,Satellite IR Bands (BT),0.6578993021757144,-0.24345150806813412,0.013410460895319542
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,17,dewpoint_2m_c,Weather: Temp & Thermal (ECMWF),0.6128340815646157,-0.1852942501066155,0.012491862294066312
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,18,wind_speed_10m,Weather: Wind (ECMWF),0.4887406158662196,-0.10349328893766316,0.00996237098193151
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,19,pressure_mean_surround,Weather: Pressure,0.46121573643255054,-0.16037661924639657,0.009401310469976418
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,20,humidity_mean_surround,Weather: Humidity,0.4122247133911455,-0.1391089383490985,0.008402689257663614
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,21,bt13_minus_t2m,Weather: Temp & Thermal (ECMWF),0.3561852614793383,-0.1127346166702468,0.007260394569140426
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,22,p_north,Weather: Pressure,0.3368590951210918,0.08626710618699036,0.006866454649540869
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,23,p_south,Weather: Pressure,0.3331750040790642,0.053899585489391465,0.006791359025194527
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,24,temp_2m_c,Weather: Temp & Thermal (ECMWF),0.32493013518071306,-0.022142711919181594,0.006623297603662812
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,25,btd_13_07,Satellite BTD / Dust,0.30368292271211234,0.15644319229973644,0.0061901995429072855
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,26,hotspot_log_frp_100km_24h,Fire Hotspots (FIRMS),0.29253256485530843,-0.010046399233209328,0.0059629133343447015
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,27,bt_b07,Satellite IR Bands (BT),0.28411479782677224,-0.0945968862856668,0.005791327598976426
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,28,p_east,Weather: Pressure,0.23137629334243714,0.013917458443874282,0.004716318627655288
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,29,b15_mean_3x3,Spatial Texture (3x3/Rad3),0.22505060906820204,-0.03570878061662135,0.0045873774031924735
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,30,delta_p_ns,Weather: Pressure,0.22027021841346645,0.11841304858472704,0.004489935071626417
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,31,hotspot_count_100km_24h,Fire Hotspots (FIRMS),0.20463045296554647,0.018509550082061677,0.004171137860172189
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,32,delta_p_ew,Weather: Pressure,0.20394138321357633,-0.09385935493714065,0.004157092028336856
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,33,humidity_grad_mag,Weather: Humidity,0.19272166831265214,-0.05661204424916741,0.0039283920624942235
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,34,cloud_cover_pct,Weather: Rain & Cloud (ECMWF),0.18289462728586836,-0.04625166380912403,0.0037280800254232568
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,35,b13_max_3x3,Spatial Texture (3x3/Rad3),0.17717172251623103,-0.022403217667947846,0.0036114257131796466
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,36,bt_b15,Satellite IR Bands (BT),0.16941593204252856,-0.0020893642101317946,0.0034533335484427095
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,37,btd_15_13,Satellite BTD / Dust,0.16483152979485427,-0.06255026001098907,0.0033598861973548814
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,38,btd_15_13_mean_rad3,Spatial Texture (3x3/Rad3),0.16426977704254725,-0.10457221887049999,0.0033484355645715083
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,39,p_west,Weather: Pressure,0.15507206978783028,0.10804719767576741,0.003160951715511223
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,40,btd_13_10,Satellite BTD / Dust,0.1521872740510541,0.015543204364842503,0.0031021487341262558
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,41,btd_15_13_mean_3x3,Spatial Texture (3x3/Rad3),0.15186005810345152,-0.09141381607833446,0.003095478843072811
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,42,precip_mm,Weather: Rain & Cloud (ECMWF),0.12719188338063203,-0.03566707914209502,0.002592648711796997
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,43,b13_min_3x3,Spatial Texture (3x3/Rad3),0.11206986184646744,-0.03781478923482737,0.002284405067562319
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,44,btd_15_13_std_rad3,Spatial Texture (3x3/Rad3),0.1112799237435934,0.017394280983842356,0.002268303159560164
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,45,btd_15_13_std_3x3,Spatial Texture (3x3/Rad3),0.10573881934670752,-0.01836197363875835,0.0021553546223211403
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,46,b13_mean_rad3,Spatial Texture (3x3/Rad3),0.10135377537579933,0.007244778204470208,0.0020659709423238404
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,47,b13_mean_3x3,Spatial Texture (3x3/Rad3),0.09343735904117384,-0.01706798934009707,0.0019046046187307358
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,48,bt_b13,Satellite IR Bands (BT),0.09251074590777351,-0.024820226692647475,0.001885716759829746
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,49,bt_b11,Satellite IR Bands (BT),0.07571916131987125,-0.027026644942550342,0.001543441144485848
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,50,pressure_grad_mag,Weather: Pressure,0.07571150385782492,-0.04958250396219972,0.0015432850566240886
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,51,b13_std_rad3,Spatial Texture (3x3/Rad3),0.07155069086412925,0.01564518521795386,0.0014584720468516746
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,52,b13_std_3x3,Spatial Texture (3x3/Rad3),0.06892368319309479,0.023168059759501057,0.0014049237553006631
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,53,b15_std_3x3,Spatial Texture (3x3/Rad3),0.06511248668277249,0.01664444402210578,0.001327237243706819
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,54,delta_bt13_rate_per_hour,Temporal IR Tendency,0.0533630355598151,-0.019867408178607125,0.0010877392623215082
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,55,temporal_delta_valid,Cloud & Quality Flags,0.046251497551888704,0.0025269469597920006,0.0009427793846540836
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,56,delta_btd15_13_rate_per_hour,Temporal IR Tendency,0.029919834750559256,0.0030995012938185157,0.0006098787042179187
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,57,cloud_occluded_flag,Cloud & Quality Flags,0.013194202355521531,-0.0008794433203871678,0.00026894744248626146
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,day,region:south,62,58,imputed_flag,Cloud & Quality Flags,0.0,0.0,0.0

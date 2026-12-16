@@ -1,0 +1,59 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,feature,baseline_mae,delta_mae,delta_mae_std,rel_mae_increase_pct,delta_rmse,delta_high_risk_recall,group
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,hotspot_upwind_frp_200km_48h,6.256,1.799,0.0,28.756,3.676,-30.51,Fire Hotspots (FIRMS)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b10,6.256,0.998,0.0,15.953,1.273,8.45,Satellite IR Bands (BT)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,wind_u10,6.256,0.75,0.0,11.988,0.683,2.89,Weather: Wind (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,temp_2m_c,6.256,0.447,0.0,7.145,0.447,0.83,Weather: Temp & Thermal (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_13_11,6.256,0.405,0.0,6.474,1.019,-11.34,Satellite BTD / Dust
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,humidity_mean_surround,6.256,0.365,0.0,5.834,0.681,-12.58,Weather: Humidity
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,wind_v10,6.256,0.268,0.0,4.284,0.21,0.83,Weather: Wind (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,blh_m,6.256,0.259,0.0,4.14,0.23,4.95,Weather: Boundary Layer (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b11,6.256,0.234,0.0,3.74,0.318,3.71,Satellite IR Bands (BT)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,p_east,6.256,0.223,0.0,3.565,0.135,0.62,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,dewpoint_2m_c,6.256,0.175,0.0,2.797,0.149,-2.27,Weather: Temp & Thermal (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,cloud_cover_pct,6.256,0.172,0.0,2.749,0.214,3.09,Weather: Rain & Cloud (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,p_west,6.256,0.16,0.0,2.558,0.153,-0.21,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,pressure_mean_surround,6.256,0.153,0.0,2.446,0.228,-4.54,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,p_south,6.256,0.146,0.0,2.334,0.177,-3.3,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,relief_m,6.256,0.126,0.0,2.014,0.096,0.83,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,delta_p_ew,6.256,0.125,0.0,1.998,0.103,0.41,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,tpi_index,6.256,0.123,0.0,1.966,0.107,-1.03,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b15_mean_3x3,6.256,0.12,0.0,1.918,0.141,4.12,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_mean_rad3,6.256,0.12,0.0,1.918,0.117,-1.44,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,aspect_sin,6.256,0.119,0.0,1.902,0.081,-0.82,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b13_mean_rad3,6.256,0.118,0.0,1.886,0.182,3.92,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,elevation_std,6.256,0.115,0.0,1.838,0.096,-1.44,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,aspect_cos,6.256,0.112,0.0,1.79,0.061,0.0,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b15,6.256,0.11,0.0,1.758,0.131,3.3,Satellite IR Bands (BT)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,slope_deg,6.256,0.108,0.0,1.726,0.081,-0.41,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,hotspot_log_frp_100km_24h,6.256,0.106,0.0,1.694,0.131,2.27,Fire Hotspots (FIRMS)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,elevation_m,6.256,0.101,0.0,1.614,0.117,-0.41,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b13_max_3x3,6.256,0.101,0.0,1.614,0.187,2.89,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b13_mean_3x3,6.256,0.099,0.0,1.582,0.145,3.3,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,dist_coast_km,6.256,0.083,0.0,1.327,0.113,0.62,Static DEM / Topography
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b13_min_3x3,6.256,0.082,0.0,1.311,0.128,2.27,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,bt13_minus_t2m,6.256,0.082,0.0,1.311,0.142,3.3,Weather: Temp & Thermal (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,humidity_std_surround,6.256,0.07,0.0,1.119,0.085,-5.77,Weather: Humidity
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_mean_3x3,6.256,0.067,0.0,1.071,0.087,-1.86,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13,6.256,0.063,0.0,1.007,0.047,-0.82,Satellite BTD / Dust
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,p_north,6.256,0.061,0.0,0.975,0.626,-1.03,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,delta_p_ns,6.256,0.05,0.0,0.799,0.147,-0.41,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b13,6.256,0.041,0.0,0.655,0.051,3.09,Satellite IR Bands (BT)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,humidity_grad_mag,6.256,0.037,0.0,0.591,0.055,-0.21,Weather: Humidity
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,temporal_delta_valid,6.256,0.036,0.0,0.575,0.039,0.83,Cloud & Quality Flags
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,delta_bt13_rate_per_hour,6.256,0.026,0.0,0.416,-0.009,-0.82,Temporal IR Tendency
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_13_10,6.256,0.025,0.0,0.4,-0.008,-1.86,Satellite BTD / Dust
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,hotspot_count_100km_24h,6.256,0.022,0.0,0.352,0.969,-4.12,Fire Hotspots (FIRMS)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,precip_mm,6.256,0.011,0.0,0.176,0.012,0.83,Weather: Rain & Cloud (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b13_std_rad3,6.256,0.007,0.0,0.112,0.006,0.21,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b15_std_3x3,6.256,0.007,0.0,0.112,0.005,0.41,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,pressure_grad_mag,6.256,0.001,0.0,0.016,0.005,0.0,Weather: Pressure
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,imputed_flag,6.256,0.0,0.0,0.0,0.0,0.0,Cloud & Quality Flags
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_std_3x3,6.256,-0.002,0.0,-0.032,-0.002,0.0,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_15_13_std_rad3,6.256,-0.003,0.0,-0.048,-0.002,-0.21,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,b13_std_3x3,6.256,-0.004,0.0,-0.064,-0.004,-0.21,Spatial Texture (3x3/Rad3)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,delta_btd15_13_rate_per_hour,6.256,-0.011,0.0,-0.176,-0.035,-1.44,Temporal IR Tendency
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,cloud_occluded_flag,6.256,-0.023,0.0,-0.368,-0.013,-0.82,Cloud & Quality Flags
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,btd_13_07,6.256,-0.051,0.0,-0.815,-0.004,-3.09,Satellite BTD / Dust
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,bt_b07,6.256,-0.052,0.0,-0.831,0.008,0.0,Satellite IR Bands (BT)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,wind_speed_10m,6.256,-0.069,0.0,-1.103,-0.103,-0.21,Weather: Wind (ECMWF)
+v2,ir_pinball,temporal_ir_net,sequence,pinball,full_ecmwf,Air4Thai,day,dewpoint_depression,6.256,-0.078,0.0,-1.247,0.004,-9.28,Weather: Temp & Thermal (ECMWF)
