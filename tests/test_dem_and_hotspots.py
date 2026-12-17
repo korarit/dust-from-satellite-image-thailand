@@ -16,7 +16,9 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.enrich_matrix_dem_and_hotspots import (  # noqa: E402
+    RegionalDEMRaster,
     compute_causal_hotspot_features,
+    compute_clear_sky_btd_anomaly_14d,
     load_firms_hotspots,
     patch_dem_columns,
 )
@@ -27,6 +29,7 @@ from scripts.repair_master_grid_dem import (  # noqa: E402
 from src.features.feature_matrix_builder import (  # noqa: E402
     FULL_ECMWF_COLUMNS,
     HOTSPOT_FEATURE_COLUMNS,
+    SAT_BTD_ANOM_COLUMNS,
     PhysicsFallbackImputer,
     resolve_active_feature_columns,
 )
@@ -137,34 +140,28 @@ def test_causal_hotspot_features_strict_causality_and_upwind(tmp_path):
     assert out_w.loc[0, "hotspot_upwind_frp_200km_48h"] > 0.5
     assert out_e.loc[0, "hotspot_upwind_frp_200km_48h"] == pytest.approx(0.0, abs=1e-6)
 
-    # Physics check 1: Ventilation dilution (high BLH + strong wind dilutes smoke vs stagnant low BLH)
+    # Physics check 1a (Fix 1 - Local): For local fire (~15 km), stagnant low BLH + weak wind traps smoke > ventilated
+    import pyproj
     df_stag = df.iloc[[0]].copy()
     df_stag["blh_m"] = 150.0
     df_stag["wind_u10"] = 1.5
     df_vent = df.iloc[[0]].copy()
     df_vent["blh_m"] = 1500.0
     df_vent["wind_u10"] = 5.0
-    hs_near = hotspots[hotspots["lon"].between(98.5, 98.7)].copy()
-    s_stag = compute_causal_hotspot_features(df_stag, hs_near).loc[0, "hotspot_upwind_frp_200km_48h"]
-    s_vent = compute_causal_hotspot_features(df_vent, hs_near).loc[0, "hotspot_upwind_frp_200km_48h"]
+    loc_ux, loc_uy = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:32647", always_xy=True).transform(98.86, 18.80)
+    hs_local = pd.DataFrame([{
+        "lat": 18.80, "lon": 98.86, "frp": 50.0,
+        "acq_ts_sec": int((t0 - pd.Timedelta(hours=2)).timestamp()),
+        "ux_km": float(loc_ux / 1000.0),
+        "uy_km": float(loc_uy / 1000.0),
+        "elevation_m": 300.0,
+    }])
+    s_stag = compute_causal_hotspot_features(df_stag, hs_local).loc[0, "hotspot_upwind_frp_200km_48h"]
+    s_vent = compute_causal_hotspot_features(df_vent, hs_local).loc[0, "hotspot_upwind_frp_200km_48h"]
     assert s_stag > s_vent * 2.0
 
-    # Physics check 2: Vertical elevation decoupling (mountain station at 1300m above 300m valley fire)
-    df_mtn = df_stag.copy()
-    df_mtn["elevation_m"] = 1300.0
-    s_mtn = compute_causal_hotspot_features(df_mtn, hs_near).loc[0, "hotspot_upwind_frp_200km_48h"]
-    assert s_stag > s_mtn * 3.0
-
-    # Physics check 3: Advection travel-time matching (150km fire under 2 m/s wind takes ~21h; age=1h << age=21h)
-    df_adv = pd.DataFrame({
-        "timestamp": [t0 + pd.Timedelta(hours=1), t0 + pd.Timedelta(hours=21)],
-        "lat": [18.80, 18.80],
-        "lon": [99.00, 99.00],
-        "wind_u10": [2.0, 2.0],
-        "wind_v10": [0.0, 0.0],
-        "blh_m": [400.0, 400.0],
-        "elevation_m": [300.0, 300.0],
-    })
+    # Physics check 1b (Fix 1 - Far-field nocturnal decoupling):
+    # For a distant fire (~150 km), shallow nocturnal inversion (BLH=50m) decouples aloft smoke (< daytime BLH=600m)
     hs_far = pd.DataFrame([{
         "lat": 18.80, "lon": 97.57, "frp": 100.0,
         "acq_ts_sec": int(t0.timestamp()),
@@ -172,8 +169,98 @@ def test_causal_hotspot_features_strict_causality_and_upwind(tmp_path):
         "uy_km": float(hotspots.loc[hotspots["lon"] < 98.0, "uy_km"].iloc[0]),
         "elevation_m": 300.0,
     }])
+    df_far_night = pd.DataFrame([{
+        "timestamp": t0 + pd.Timedelta(hours=21), "lat": 18.80, "lon": 99.00,
+        "wind_u10": 2.0, "wind_v10": 0.0, "blh_m": 50.0, "elevation_m": 300.0,
+    }])
+    df_far_day = df_far_night.copy()
+    df_far_day["blh_m"] = 600.0
+    s_far_night = compute_causal_hotspot_features(df_far_night, hs_far).loc[0, "hotspot_upwind_frp_200km_48h"]
+    s_far_day = compute_causal_hotspot_features(df_far_day, hs_far).loc[0, "hotspot_upwind_frp_200km_48h"]
+    assert s_far_day > s_far_night * 2.0
+
+    # Physics check 2a: Vertical elevation decoupling (mountain station at 1300m above 300m valley fire)
+    df_mtn = df_stag.copy()
+    df_mtn["elevation_m"] = 1300.0
+    s_mtn = compute_causal_hotspot_features(df_mtn, hs_local).loc[0, "hotspot_upwind_frp_200km_48h"]
+    assert s_stag > s_mtn * 2.5
+
+    # Physics check 2b (Fix 2 - DEM Mountain Ridge Barrier):
+    # Flat DEM vs 1500m mountain range midway between fire (97.57E) and station (99.00E)
+    flat_raster = np.full((100, 200), 300.0, dtype=np.float32)
+    ridge_raster = flat_raster.copy()
+    ridge_raster[:, 75:115] = 1800.0  # ridge across ~98.0..98.4E
+    dem_flat = RegionalDEMRaster(flat_raster, lat_min=18.0, lat_max=19.0, lon_min=97.0, lon_max=99.5, step_deg=0.0125)
+    dem_ridge = RegionalDEMRaster(ridge_raster, lat_min=18.0, lat_max=19.0, lon_min=97.0, lon_max=99.5, step_deg=0.0125)
+    s_flat = compute_causal_hotspot_features(df_far_day, hs_far, regional_dem=dem_flat).loc[0, "hotspot_upwind_frp_200km_48h"]
+    s_ridge = compute_causal_hotspot_features(df_far_day, hs_far, regional_dem=dem_ridge).loc[0, "hotspot_upwind_frp_200km_48h"]
+    assert s_flat > s_ridge * 3.0
+
+    # Physics check 3a: Advection travel-time matching (150km fire under 2 m/s wind takes ~21h; age=1h << age=21h)
+    df_adv = pd.DataFrame({
+        "timestamp": [t0 + pd.Timedelta(hours=1), t0 + pd.Timedelta(hours=21)],
+        "lat": [18.80, 18.80],
+        "lon": [99.00, 99.00],
+        "wind_u10": [2.0, 2.0],
+        "wind_v10": [0.0, 0.0],
+        "blh_m": [600.0, 600.0],
+        "elevation_m": [300.0, 300.0],
+    })
     out_adv = compute_causal_hotspot_features(df_adv, hs_far)
     assert out_adv.loc[1, "hotspot_upwind_frp_200km_48h"] > out_adv.loc[0, "hotspot_upwind_frp_200km_48h"] * 2.0
+
+    # Physics check 3b (Fix 3): Far small-fire filter (d>80km & FRP<5MW -> 0), 100m wind, rain washout
+    hs_far_small = hs_far.copy()
+    hs_far_small["frp"] = 3.5
+    assert compute_causal_hotspot_features(df_far_day, hs_far_small).loc[0, "hotspot_upwind_frp_200km_48h"] == pytest.approx(0.0, abs=1e-6)
+
+    df_100m = df_far_day.copy()
+    df_100m["wind_u10"] = -2.0   # 10m valley drainage blows opposite (would zero out far fire if used!)
+    df_100m["wind_u100"] = 2.0   # 100m transport wind blows from fire -> station
+    df_100m["wind_v100"] = 0.0
+    assert compute_causal_hotspot_features(df_100m, hs_far).loc[0, "hotspot_upwind_frp_200km_48h"] > 0.05
+
+    df_rain = df_far_day.copy()
+    df_rain["precip_mm"] = 4.0
+    s_rain = compute_causal_hotspot_features(df_rain, hs_far).loc[0, "hotspot_upwind_frp_200km_48h"]
+    assert s_far_day > s_rain * 2.0
+
+
+def test_clear_sky_btd_anomaly_14d_strict_causality_and_day_night():
+    # 10 daytime (06:00 UTC = 13:00 ICT) + 10 nighttime (18:00 UTC = 01:00 ICT) rows at 1 station
+    rows = []
+    base_ts = pd.Timestamp("2026-03-01 06:00:00", tz="UTC")
+    for d in range(10):
+        # Day: clean clear-sky baseline btd_15_13 = -1.0 for days 0..7, day 8 cloudy (excluded), day 9 haze (-4.0)
+        is_cloud = (d == 8)
+        b15_day = -10.0 if is_cloud else (-4.0 if d == 9 else -1.0)
+        b11_day = 10.0 if is_cloud else (4.0 if d == 9 else 1.0)
+        rows.append({
+            "grid_id": "G1", "timestamp": base_ts + pd.Timedelta(days=d),
+            "bt_b13": 210.0 if is_cloud else 295.0,
+            "cloud_occluded_flag": 1.0 if is_cloud else 0.0,
+            "cloud_cover_pct": 95.0 if is_cloud else 10.0,
+            "btd_15_13": b15_day, "btd_13_11": b11_day,
+        })
+        # Night: baseline btd_15_13 = +0.5 (different diurnal level!)
+        rows.append({
+            "grid_id": "G1", "timestamp": base_ts + pd.Timedelta(days=d, hours=12),
+            "bt_b13": 288.0, "cloud_occluded_flag": 0.0, "cloud_cover_pct": 10.0,
+            "btd_15_13": 0.5, "btd_13_11": 2.0,
+        })
+    df = pd.DataFrame(rows)
+    out = compute_clear_sky_btd_anomaly_14d(df)
+
+    # First day & first night have NO prior clear-sky history -> strictly 0.0 (zero self-leakage!)
+    assert out.loc[0, "btd_15_13_anom_14d"] == pytest.approx(0.0)
+    assert out.loc[1, "btd_15_13_anom_14d"] == pytest.approx(0.0)
+    # Cloudy row (day 8, idx 16) -> 0.0 and does NOT pollute day 9 baseline!
+    assert out.loc[16, "btd_15_13_anom_14d"] == pytest.approx(0.0)
+    # Day 9 (idx 18, haze btd_15_13=-4.0 vs clear daytime baseline -1.0) -> anomaly = -3.0!
+    assert out.loc[18, "btd_15_13_anom_14d"] == pytest.approx(-3.0, abs=1e-4)
+    assert out.loc[18, "btd_13_11_anom_14d"] == pytest.approx(+3.0, abs=1e-4)
+    # Night 9 (idx 19, btd_15_13=+0.5 vs clear nighttime baseline +0.5) -> anomaly = 0.0 (uncontaminated by daytime!)
+    assert out.loc[19, "btd_15_13_anom_14d"] == pytest.approx(0.0, abs=1e-4)
 
 
 def test_patch_dem_columns_on_matrix(tmp_path):
@@ -207,7 +294,8 @@ def test_patch_dem_columns_on_matrix(tmp_path):
 
 def test_pipeline_schema_and_lag_gbdt_support_hotspots():
     assert HOTSPOT_FEATURE_COLUMNS == ["hotspot_upwind_frp_200km_48h"]
-    for col in HOTSPOT_FEATURE_COLUMNS:
+    assert SAT_BTD_ANOM_COLUMNS == ["btd_15_13_anom_14d", "btd_13_11_anom_14d"]
+    for col in HOTSPOT_FEATURE_COLUMNS + SAT_BTD_ANOM_COLUMNS:
         assert col in FULL_ECMWF_COLUMNS
 
     # Legacy frame without hotspots: resolve_active_feature_columns omits them cleanly

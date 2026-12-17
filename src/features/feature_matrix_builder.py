@@ -222,18 +222,28 @@ ECMWF_DERIVED_FEATURE_COLUMNS = [
 ]
 
 # Causal NASA FIRMS active-fire / biomass-burning hotspot feature (zero calendar leakage):
-#   - hotspot_upwind_frp_200km_48h: Gaussian-plume ventilation-adjusted upwind FRP <= 200 km, 48h
-#     (cos^3 upwind cone, advection travel-time matching, BLH*wind ventilation dilution, elevation decoupling)
+#   - hotspot_upwind_frp_200km_48h: v6 physics-corrected dispersion score <= 200 km, 48h
+#     (local vs nocturnal-decoupled far-field BLH, DEM ridge barrier, exp(-d/60)*10/(d+10),
+#      100m elevated wind for d>30km, far small-fire filter, rain washout)
 HOTSPOT_FEATURE_COLUMNS = [
     "hotspot_upwind_frp_200km_48h",
 ]
 
-# Full ECMWF multimodal feature set = Clean 45 + ECMWF bonus/derived + causal FIRMS hotspots
+# Causal 14-day Clear-Sky IR BTD Anomaly per pixel (stratified Day/Night ICT, strictly t_hist < t):
+#   - btd_15_13_anom_14d: BTD(15-13) minus trailing 14-day clear-sky pixel baseline (dust/haze contrast)
+#   - btd_13_11_anom_14d: BTD(13-11) minus trailing 14-day clear-sky pixel baseline (haze/vapor contrast)
+SAT_BTD_ANOM_COLUMNS = [
+    "btd_15_13_anom_14d",
+    "btd_13_11_anom_14d",
+]
+
+# Full ECMWF multimodal feature set = Clean 45 + ECMWF bonus/derived + causal FIRMS + 14d clear-sky BTD anomaly
 FULL_ECMWF_COLUMNS = (
     FULL_MULTIMODAL_COLUMNS
     + ECMWF_BONUS_FEATURE_COLUMNS
     + ECMWF_DERIVED_FEATURE_COLUMNS
     + HOTSPOT_FEATURE_COLUMNS
+    + SAT_BTD_ANOM_COLUMNS
 )
 
 TARGET_COLUMN = "observed_pm25"
@@ -768,6 +778,11 @@ class PhysicsFallbackImputer:
                 out_df[col] = np.float32(0.0)
         # 9. Causal FIRMS hotspot columns (zero-fill only when already present in schema)
         for col in HOTSPOT_FEATURE_COLUMNS:
+            if col in out_df.columns:
+                out_df[col] = pd.to_numeric(out_df[col], errors="coerce").fillna(0.0).astype(np.float32)
+
+        # 10. Causal 14-day clear-sky IR BTD anomaly columns (zero-fill only when already present)
+        for col in SAT_BTD_ANOM_COLUMNS:
             if col in out_df.columns:
                 out_df[col] = pd.to_numeric(out_df[col], errors="coerce").fillna(0.0).astype(np.float32)
 

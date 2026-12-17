@@ -60,6 +60,8 @@ CORE_HOURLY_VARS: Tuple[str, ...] = (
 )
 OPTIONAL_HOURLY_VARS: Tuple[str, ...] = (
     "boundary_layer_height",
+    "wind_speed_100m",
+    "wind_direction_100m",
 )
 
 # Bonus atmospheric columns persisted in monthly Parquets alongside core pressure/humidity
@@ -70,6 +72,10 @@ BONUS_WEATHER_COLUMNS: Tuple[str, ...] = (
     "wind_dir_10m_deg",
     "wind_u10",
     "wind_v10",
+    "wind_speed_100m",
+    "wind_dir_100m_deg",
+    "wind_u100",
+    "wind_v100",
     "precip_mm",
     "cloud_cover_pct",
     "blh_m",
@@ -221,6 +227,17 @@ def parse_openmeteo_batch_response(
         wind_u10 = (-wspd * np.sin(wdir_rad)).astype(np.float32)
         wind_v10 = (-wspd * np.cos(wdir_rad)).astype(np.float32)
 
+        wspd100 = _get_arr("wind_speed_100m")
+        wspd100 = np.where(
+            (wspd100 >= BOUNDS_WIND_MS[0]) & (wspd100 <= BOUNDS_WIND_MS[1]),
+            wspd100,
+            np.nan,
+        ).astype(np.float32)
+        wdir100 = _get_arr("wind_direction_100m")
+        wdir100_rad = np.radians(wdir100)
+        wind_u100 = (-wspd100 * np.sin(wdir100_rad)).astype(np.float32)
+        wind_v100 = (-wspd100 * np.cos(wdir100_rad)).astype(np.float32)
+
         precip = np.maximum(_get_arr("precipitation"), 0.0).astype(np.float32)
         cloud_pct = np.clip(_get_arr("cloud_cover"), 0.0, 100.0).astype(np.float32)
 
@@ -242,6 +259,10 @@ def parse_openmeteo_batch_response(
         df_s["wind_dir_10m_deg"] = wdir.astype(np.float32)
         df_s["wind_u10"] = wind_u10
         df_s["wind_v10"] = wind_v10
+        df_s["wind_speed_100m"] = wspd100
+        df_s["wind_dir_100m_deg"] = wdir100.astype(np.float32)
+        df_s["wind_u100"] = wind_u100
+        df_s["wind_v100"] = wind_v100
         df_s["precip_mm"] = precip
         df_s["cloud_cover_pct"] = cloud_pct
         df_s["blh_m"] = blh
