@@ -1,0 +1,4 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,ablation,baseline_mae,ablated_mae,delta_mae,rel_mae_increase_pct,baseline_r2,ablated_r2,delta_high_risk_recall
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full_ecmwf,Air4Thai,night,drop_all_history_t0_only,5.991,8.033,2.042,34.084,0.7245,0.493,-2.59
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full_ecmwf,Air4Thai,night,drop_recent_history_3_24h,5.991,6.162,0.171,2.854,0.7245,0.7095,-4.98
+v2,ir_hybrid,temporal_ir_net,sequence,hybrid,full_ecmwf,Air4Thai,night,drop_far_history_24_48h,5.991,6.075,0.084,1.402,0.7245,0.7099,-1.99

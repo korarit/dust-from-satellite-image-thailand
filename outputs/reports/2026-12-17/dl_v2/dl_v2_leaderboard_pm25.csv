@@ -1,0 +1,15 @@
+model,loss,feature_set,provider,strategy,n_params,oof_all_mae,oof_all_r2,oot_all_mae,oot_all_rmse,oot_all_r2,oot_all_pearson_r,oot_all_aqi_acc,oot_all_high_risk_recall,oot_day_mae,oot_night_mae,oot_oof_gap,fit_total_seconds
+Hybrid DL + Lag-GBDT RegBlend (8 DL + GBDT),reg_mae,full_ecmwf,Air4Thai,Day/Night Split,,5.113,0.7827,5.79,9.665,0.7308,0.8613,62.14,79.0,5.743,5.84,0.677,0.0
+Hybrid DL + Lag-GBDT NNLS (8 DL + GBDT),nnls,full_ecmwf,Air4Thai,Day/Night Split,,5.091,0.785,5.792,9.653,0.7314,0.8627,62.05,79.77,5.739,5.849,0.701,0.0
+v1+v2 All-DL RegBlend (8 DL),reg_mae,full_ecmwf,Air4Thai,Day/Night Split,,5.156,0.7796,5.843,9.728,0.7272,0.8582,61.83,77.67,5.796,5.893,0.687,0.0
+v2 DL-Only RegBlend (5 DL),reg_mae,full_ecmwf,Air4Thai,Day/Night Split,,5.186,0.7776,5.862,9.767,0.725,0.8565,61.8,77.3,5.791,5.939,0.676,0.0
+06. Cloud-Gated Selective-SSM / GRU + VSN,pinball,full_ecmwf,Air4Thai,Day/Night Split,471104.0,5.581,0.7507,5.988,9.962,0.7139,0.8494,61.07,75.38,5.942,6.038,0.407,10319.3
+01c. Temporal IR-Net (Hybrid Huber+Tweedie + Reg),hybrid,full_ecmwf,Air4Thai,Day/Night Split,317665.0,5.647,0.7391,5.999,10.058,0.7084,0.8458,60.97,75.96,5.917,6.088,0.352,1680.8
+01b. Temporal IR-Net (Pinball P10/P50/P90 + Reg),pinball,full_ecmwf,Air4Thai,Day/Night Split,317795.0,5.65,0.7437,6.002,9.961,0.714,0.8511,60.92,76.96,5.902,6.109,0.352,1691.1
+[v1 Ref] 01. Physics-Gated Temporal IR-Net (TCN+PLR+FiLM),tweedie,full_ecmwf,Air4Thai,Day/Night Split,317665.0,5.689,0.7411,6.016,9.995,0.712,0.849,60.99,77.05,5.944,6.093,0.327,1596.2
+05. VSN-TCN-Patch Hybrid (VSN + TCN + PatchAttn + IMHA),pinball,full_ecmwf,Air4Thai,Day/Night Split,510912.0,5.932,0.714,6.024,10.082,0.707,0.8455,60.76,74.47,5.928,6.126,0.092,4317.9
+[v1 Ref] 03. iTransformer (Inverted Variate-Token),tweedie,full_ecmwf,Air4Thai,Day/Night Split,468545.0,6.235,0.6899,6.075,10.129,0.7043,0.8461,60.95,77.45,6.121,6.026,-0.16,2038.5
+08. Spatio-Temporal Satellite GNN (ST-SatGNN),pinball,full_ecmwf,Air4Thai,Day/Night Split,364579.0,5.444,0.7566,6.077,9.983,0.7127,0.852,60.28,78.73,6.0,6.16,0.633,2522.7
+[v1 Ref] 04. TFT-Lite (Static/Dynamic VSN + LSTM + IMHA),pinball,full_ecmwf,Air4Thai,Day/Night Split,368064.0,5.863,0.721,6.108,10.04,0.7094,0.8492,59.75,76.18,6.108,6.109,0.245,4660.6
+07. 48h Lag-Enriched GBDT (XGB+LGB Tweedie/L1),tweedie+l1,full_ecmwf,Air4Thai,Day/Night Split,,5.448,0.7558,6.109,10.096,0.7062,0.8528,60.56,81.12,6.086,6.133,0.661,2488.1
+[v1 Ref] 02. TabM (BatchEnsemble k=32 + PLE),tweedie,full_ecmwf,Air4Thai,Day/Night Split,721360.0,6.456,0.6553,7.227,11.9,0.5918,0.7772,53.96,66.98,7.044,7.424,0.771,1478.8

@@ -1,0 +1,57 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,feature,baseline_mae,delta_mae,delta_mae_std,rel_mae_increase_pct,delta_rmse,delta_high_risk_recall,group
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,hotspot_upwind_frp_200km_48h,6.019,1.65,0.0,27.413,4.498,-21.31,Fire Hotspots (FIRMS)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,dewpoint_2m_c,6.019,0.341,0.0,5.665,0.233,-4.98,Weather: Temp & Thermal (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,wind_v10,6.019,0.294,0.0,4.885,0.305,-0.79,Weather: Wind (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_13_11,6.019,0.274,0.0,4.552,0.504,0.8,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b10,6.019,0.236,0.0,3.921,0.317,-5.57,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,bt13_minus_t2m,6.019,0.232,0.0,3.854,0.325,-1.99,Weather: Temp & Thermal (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,dewpoint_depression,6.019,0.226,0.0,3.755,1.249,-10.35,Weather: Temp & Thermal (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,wind_u10,6.019,0.216,0.0,3.589,0.209,0.0,Weather: Wind (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_mean_rad3,6.019,0.184,0.0,3.057,0.261,-2.19,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b15_mean_3x3,6.019,0.162,0.0,2.691,0.169,-2.19,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,pressure_mean_surround,6.019,0.153,0.0,2.542,0.394,-0.99,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,p_south,6.019,0.137,0.0,2.276,0.27,-0.39,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,humidity_std_surround,6.019,0.125,0.0,2.077,0.343,-5.37,Weather: Humidity
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,humidity_mean_surround,6.019,0.122,0.0,2.027,0.324,-0.79,Weather: Humidity
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,p_east,6.019,0.117,0.0,1.944,0.694,-1.59,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,p_west,6.019,0.111,0.0,1.844,0.73,-1.39,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,p_north,6.019,0.11,0.0,1.828,0.438,-0.79,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,blh_m,6.019,0.104,0.0,1.728,0.125,-0.19,Weather: Boundary Layer (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,temp_2m_c,6.019,0.102,0.0,1.695,0.553,-2.58,Weather: Temp & Thermal (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_max_3x3,6.019,0.087,0.0,1.445,0.067,-2.98,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b15,6.019,0.084,0.0,1.396,0.089,-2.98,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_13_10,6.019,0.08,0.0,1.329,0.166,-2.78,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,aspect_cos,6.019,0.077,0.0,1.279,-0.022,-0.79,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,slope_deg,6.019,0.069,0.0,1.146,0.016,0.2,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,relief_m,6.019,0.066,0.0,1.097,0.029,0.4,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,elevation_std,6.019,0.058,0.0,0.964,0.13,-1.59,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,tpi_index,6.019,0.052,0.0,0.864,0.028,-1.59,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,elevation_m,6.019,0.052,0.0,0.864,0.108,-0.79,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,dist_coast_km,6.019,0.039,0.0,0.648,0.191,1.4,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13,6.019,0.037,0.0,0.615,0.17,-0.79,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b07,6.019,0.034,0.0,0.565,0.113,-1.79,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,wind_speed_10m,6.019,0.026,0.0,0.432,0.133,-0.19,Weather: Wind (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_min_3x3,6.019,0.026,0.0,0.432,0.062,-1.19,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_p_ew,6.019,0.02,0.0,0.332,-0.02,-0.19,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_mean_3x3,6.019,0.016,0.0,0.266,0.11,-2.19,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_mean_rad3,6.019,0.009,0.0,0.15,0.102,-1.39,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,pressure_grad_mag,6.019,0.007,0.0,0.116,0.01,-0.59,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_mean_3x3,6.019,0.004,0.0,0.066,0.04,-2.58,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,aspect_sin,6.019,0.004,0.0,0.066,0.015,0.2,Static DEM / Topography
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_std_3x3,6.019,0.002,0.0,0.033,0.001,0.0,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_bt13_rate_per_hour,6.019,0.002,0.0,0.033,0.008,-0.39,Temporal IR Tendency
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,precip_mm,6.019,0.002,0.0,0.033,0.006,0.0,Weather: Rain & Cloud (ECMWF)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_std_rad3,6.019,0.001,0.0,0.017,0.002,0.0,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,imputed_flag,6.019,0.0,0.0,0.0,0.0,0.0,Cloud & Quality Flags
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b15_std_3x3,6.019,0.0,0.0,0.0,0.001,0.0,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_std_3x3,6.019,-0.001,0.0,-0.017,0.0,0.0,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_btd15_13_rate_per_hour,6.019,-0.001,0.0,-0.017,-0.002,-0.39,Temporal IR Tendency
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_std_rad3,6.019,-0.001,0.0,-0.017,0.0,0.0,Spatial Texture (3x3/Rad3)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,temporal_delta_valid,6.019,-0.001,0.0,-0.017,-0.001,0.2,Cloud & Quality Flags
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,cloud_occluded_flag,6.019,-0.002,0.0,-0.033,-0.002,0.2,Cloud & Quality Flags
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_p_ns,6.019,-0.004,0.0,-0.066,-0.004,0.8,Weather: Pressure
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,humidity_grad_mag,6.019,-0.006,0.0,-0.1,-0.017,-0.19,Weather: Humidity
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b13,6.019,-0.008,0.0,-0.133,0.037,-1.19,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b11,6.019,-0.014,0.0,-0.233,0.026,-1.19,Satellite IR Bands (BT)
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_13_07,6.019,-0.02,0.0,-0.332,0.019,-0.39,Satellite BTD / Dust
+v1,itransformer,itransformer,sequence,tweedie,full_ecmwf,Air4Thai,night,cloud_cover_pct,6.019,-0.022,0.0,-0.366,0.009,-0.79,Weather: Rain & Cloud (ECMWF)

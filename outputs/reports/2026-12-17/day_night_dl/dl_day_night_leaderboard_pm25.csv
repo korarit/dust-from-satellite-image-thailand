@@ -1,0 +1,7 @@
+model,loss,feature_set,provider,strategy,n_params,oof_all_mae,oof_all_r2,oot_all_mae,oot_all_rmse,oot_all_r2,oot_all_pearson_r,oot_all_aqi_acc,oot_all_high_risk_recall,oot_day_mae,oot_night_mae,oot_oof_gap,fit_total_seconds
+DL-Seq RegBlend (3 seq archs),reg_mae,full_ecmwf,Air4Thai,Day/Night Split,,5.37,0.7632,5.882,9.782,0.7242,0.857,61.62,77.7,5.875,5.888,0.512,0.0
+DL-NNLS Blend (4 archs),nnls,full_ecmwf,Air4Thai,Day/Night Split,,5.326,0.7672,5.898,9.801,0.7231,0.8569,61.21,77.34,5.862,5.938,0.572,0.0
+01. Physics-Gated Temporal IR-Net (TCN+PLR+FiLM),tweedie,full_ecmwf,Air4Thai,Day/Night Split,317665.0,5.689,0.7411,6.016,9.995,0.712,0.849,60.99,77.05,5.944,6.093,0.327,1596.2
+03. iTransformer (Inverted Variate-Token),tweedie,full_ecmwf,Air4Thai,Day/Night Split,468545.0,6.235,0.6899,6.075,10.129,0.7043,0.8461,60.95,77.45,6.121,6.026,-0.16,2038.5
+04. TFT-Lite (Static/Dynamic VSN + LSTM + IMHA),pinball,full_ecmwf,Air4Thai,Day/Night Split,368064.0,5.863,0.721,6.108,10.04,0.7094,0.8492,59.75,76.18,6.108,6.109,0.245,4660.6
+02. TabM (BatchEnsemble k=32 + PLE),tweedie,full_ecmwf,Air4Thai,Day/Night Split,721360.0,6.456,0.6553,7.227,11.9,0.5918,0.7772,53.96,66.98,7.044,7.424,0.771,1478.8

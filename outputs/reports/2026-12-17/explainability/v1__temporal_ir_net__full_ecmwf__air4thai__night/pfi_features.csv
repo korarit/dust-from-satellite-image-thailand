@@ -1,0 +1,57 @@
+suite,pipeline,arch,input_mode,loss,feature_set,provider,regime,feature,baseline_mae,delta_mae,delta_mae_std,rel_mae_increase_pct,delta_rmse,delta_high_risk_recall,group
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,hotspot_upwind_frp_200km_48h,6.034,1.956,0.0,32.416,5.214,-24.7,Fire Hotspots (FIRMS)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b10,6.034,0.776,0.0,12.86,1.156,6.38,Satellite IR Bands (BT)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,wind_u10,6.034,0.615,0.0,10.192,0.796,1.2,Weather: Wind (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,blh_m,6.034,0.531,0.0,8.8,0.739,6.18,Weather: Boundary Layer (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_13_11,6.034,0.529,0.0,8.767,1.584,-8.36,Satellite BTD / Dust
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,temp_2m_c,6.034,0.512,0.0,8.485,0.686,-1.19,Weather: Temp & Thermal (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,pressure_mean_surround,6.034,0.36,0.0,5.966,0.473,0.6,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,p_north,6.034,0.355,0.0,5.883,1.195,-1.59,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,wind_v10,6.034,0.322,0.0,5.336,0.358,1.2,Weather: Wind (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,humidity_mean_surround,6.034,0.317,0.0,5.254,0.995,-10.95,Weather: Humidity
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,dewpoint_2m_c,6.034,0.248,0.0,4.11,0.444,-7.17,Weather: Temp & Thermal (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,p_south,6.034,0.245,0.0,4.06,0.674,0.8,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,p_east,6.034,0.208,0.0,3.447,0.428,0.2,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b11,6.034,0.182,0.0,3.016,0.221,2.79,Satellite IR Bands (BT)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,aspect_cos,6.034,0.165,0.0,2.735,0.131,-0.59,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,cloud_cover_pct,6.034,0.148,0.0,2.453,0.285,2.59,Weather: Rain & Cloud (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,dist_coast_km,6.034,0.147,0.0,2.436,0.226,0.6,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,slope_deg,6.034,0.143,0.0,2.37,0.12,-0.79,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_mean_rad3,6.034,0.139,0.0,2.304,0.248,0.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,aspect_sin,6.034,0.116,0.0,1.922,0.123,-1.19,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,elevation_m,6.034,0.111,0.0,1.84,0.13,-1.39,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,humidity_std_surround,6.034,0.109,0.0,1.806,0.341,-4.98,Weather: Humidity
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,p_west,6.034,0.109,0.0,1.806,0.285,0.6,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_mean_rad3,6.034,0.105,0.0,1.74,0.135,1.6,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,tpi_index,6.034,0.099,0.0,1.641,0.113,-0.39,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,elevation_std,6.034,0.097,0.0,1.608,0.098,-1.39,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,relief_m,6.034,0.094,0.0,1.558,0.108,-0.39,Static DEM / Topography
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b15,6.034,0.093,0.0,1.541,0.075,2.2,Satellite IR Bands (BT)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_13_10,6.034,0.093,0.0,1.541,0.229,-1.39,Satellite BTD / Dust
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,pressure_grad_mag,6.034,0.08,0.0,1.326,0.052,0.2,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_p_ew,6.034,0.08,0.0,1.326,0.073,-0.79,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b15_mean_3x3,6.034,0.079,0.0,1.309,0.105,2.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,bt13_minus_t2m,6.034,0.076,0.0,1.26,0.104,1.8,Weather: Temp & Thermal (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13,6.034,0.065,0.0,1.077,0.112,0.0,Satellite BTD / Dust
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,dewpoint_depression,6.034,0.06,0.0,0.994,0.208,-8.56,Weather: Temp & Thermal (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_min_3x3,6.034,0.058,0.0,0.961,0.068,1.4,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_mean_3x3,6.034,0.057,0.0,0.945,0.103,0.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b13,6.034,0.052,0.0,0.862,0.027,1.2,Satellite IR Bands (BT)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_bt13_rate_per_hour,6.034,0.041,0.0,0.679,0.025,1.0,Temporal IR Tendency
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_mean_3x3,6.034,0.041,0.0,0.679,0.041,1.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,precip_mm,6.034,0.034,0.0,0.563,0.019,0.4,Weather: Rain & Cloud (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,wind_speed_10m,6.034,0.033,0.0,0.547,0.077,1.0,Weather: Wind (ECMWF)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,temporal_delta_valid,6.034,0.016,0.0,0.265,0.014,0.2,Cloud & Quality Flags
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_max_3x3,6.034,0.014,0.0,0.232,0.041,1.4,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_btd15_13_rate_per_hour,6.034,0.008,0.0,0.133,-0.001,-0.19,Temporal IR Tendency
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,delta_p_ns,6.034,0.004,0.0,0.066,0.002,0.4,Weather: Pressure
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_std_rad3,6.034,0.002,0.0,0.033,0.001,0.2,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b15_std_3x3,6.034,0.002,0.0,0.033,0.001,0.2,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,imputed_flag,6.034,0.0,0.0,0.0,0.0,0.0,Cloud & Quality Flags
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_std_3x3,6.034,-0.001,0.0,-0.017,-0.001,0.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,b13_std_3x3,6.034,-0.002,0.0,-0.033,-0.001,0.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_15_13_std_rad3,6.034,-0.003,0.0,-0.05,-0.002,0.0,Spatial Texture (3x3/Rad3)
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,humidity_grad_mag,6.034,-0.005,0.0,-0.083,-0.001,0.0,Weather: Humidity
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,cloud_occluded_flag,6.034,-0.015,0.0,-0.249,0.063,-0.19,Cloud & Quality Flags
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,btd_13_07,6.034,-0.06,0.0,-0.994,0.035,-1.19,Satellite BTD / Dust
+v1,temporal_ir_net,temporal_ir_net,sequence,tweedie,full_ecmwf,Air4Thai,night,bt_b07,6.034,-0.083,0.0,-1.376,-0.01,-2.59,Satellite IR Bands (BT)

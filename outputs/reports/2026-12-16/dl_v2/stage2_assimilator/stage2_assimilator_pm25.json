@@ -1,0 +1,203 @@
+{
+  "generated_at": "2026-12-16T15:50:02.761767+00:00",
+  "arch_key": "stage2_assimilator",
+  "pollutant": "pm25",
+  "config": {
+    "matrix_path": "/content/drive/MyDrive/dust_project/data/features/unified_pm25_matrix_enriched.parquet",
+    "stage1_models_spec": "auto",
+    "stage1_blend": "reg_mae",
+    "k_neighbors": 10,
+    "k_pool": 24,
+    "min_excl_km": 3.0,
+    "max_dist_km": 200.0,
+    "max_lag_hours": 6.0,
+    "station_dropout": 0.45,
+    "loss_name": "pinball",
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "target_coverage": 0.8,
+    "split_date": "2026-01-01"
+  },
+  "comparisons": {
+    "full_ecmwf__air4thai": {
+      "day_night": {
+        "stage1_meta": {
+          "day": {
+            "models": {
+              "ir_hybrid": 0.0,
+              "ir_pinball": 0.0,
+              "itransformer": 0.069,
+              "lag_gbdt": 0.1931,
+              "ssm_gru_vsn": 0.1739,
+              "st_sat_gnn": 0.2899,
+              "tabm": 0.0408,
+              "temporal_ir_net": 0.1044,
+              "tft_lite": 0.0346,
+              "vsn_tcn_patch": 0.0943
+            },
+            "blend_mode": "oof_reg_mae",
+            "has_stage1_quantiles": true,
+            "quantile_models": [
+              "ir_pinball",
+              "ssm_gru_vsn",
+              "st_sat_gnn",
+              "tft_lite",
+              "vsn_tcn_patch"
+            ],
+            "n_oof": 410327,
+            "n_oot": 81494
+          },
+          "night": {
+            "models": {
+              "ir_hybrid": 0.0279,
+              "ir_pinball": 0.0,
+              "itransformer": 0.035,
+              "lag_gbdt": 0.248,
+              "ssm_gru_vsn": 0.1984,
+              "st_sat_gnn": 0.2335,
+              "tabm": 0.069,
+              "temporal_ir_net": 0.0711,
+              "tft_lite": 0.0814,
+              "vsn_tcn_patch": 0.0357
+            },
+            "blend_mode": "oof_reg_mae",
+            "has_stage1_quantiles": true,
+            "quantile_models": [
+              "ir_pinball",
+              "ssm_gru_vsn",
+              "st_sat_gnn",
+              "tft_lite",
+              "vsn_tcn_patch"
+            ],
+            "n_oof": 357254,
+            "n_oot": 75968
+          }
+        },
+        "day": {
+          "stage1_prior_oot": {
+            "n": 81494,
+            "mae": 5.822,
+            "rmse": 9.498,
+            "r2": 0.7363,
+            "pearson_r": 0.8676,
+            "mean_bias": 2.271,
+            "aqi_acc": 62.77,
+            "high_risk_recall": 81.02,
+            "coverage_pct": 53.89,
+            "mean_width": 11.206,
+            "pinball": 1.9819
+          },
+          "stage2_oot": {
+            "n": 81494,
+            "mae": 4.301,
+            "rmse": 7.646,
+            "r2": 0.8291,
+            "pearson_r": 0.913,
+            "mean_bias": 0.9158,
+            "aqi_acc": 73.28,
+            "high_risk_recall": 82.61,
+            "coverage_pct": 70.66,
+            "mean_width": 11.433,
+            "pinball": 1.4119,
+            "cqr_coverage_pct": 84.76,
+            "cqr_mean_width": 16.068,
+            "mean_sink_weight": 0.2231,
+            "sink_only_mae": 5.822
+          },
+          "cqr": {
+            "enabled": true,
+            "target_coverage": 0.8,
+            "asymmetric": {
+              "c_low": 1.3408,
+              "c_high": 3.2937
+            },
+            "symmetric": {
+              "c_low": 2.221,
+              "c_high": 2.221
+            }
+          },
+          "onnx_manifest": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/models/dl_v2/stage2_assimilator/exp_2km_full_ecmwf_air4thai_day_pm25/onnx/onnx_manifest.json",
+          "save_dir": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/models/dl_v2/stage2_assimilator/exp_2km_full_ecmwf_air4thai_day_pm25"
+        },
+        "night": {
+          "stage1_prior_oot": {
+            "n": 75968,
+            "mae": 5.999,
+            "rmse": 9.989,
+            "r2": 0.7165,
+            "pearson_r": 0.8577,
+            "mean_bias": 2.5205,
+            "aqi_acc": 61.0,
+            "high_risk_recall": 82.14,
+            "coverage_pct": 54.22,
+            "mean_width": 11.801,
+            "pinball": 2.0302
+          },
+          "stage2_oot": {
+            "n": 75968,
+            "mae": 4.392,
+            "rmse": 8.318,
+            "r2": 0.8034,
+            "pearson_r": 0.8981,
+            "mean_bias": 0.9713,
+            "aqi_acc": 72.25,
+            "high_risk_recall": 83.82,
+            "coverage_pct": 74.23,
+            "mean_width": 12.553,
+            "pinball": 1.4288,
+            "cqr_coverage_pct": 85.61,
+            "cqr_mean_width": 16.887,
+            "mean_sink_weight": 0.179,
+            "sink_only_mae": 5.999
+          },
+          "cqr": {
+            "enabled": true,
+            "target_coverage": 0.8,
+            "asymmetric": {
+              "c_low": 1.1315,
+              "c_high": 3.2027
+            },
+            "symmetric": {
+              "c_low": 2.0774,
+              "c_high": 2.0774
+            }
+          },
+          "onnx_manifest": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/models/dl_v2/stage2_assimilator/exp_2km_full_ecmwf_air4thai_night_pm25/onnx/onnx_manifest.json",
+          "save_dir": "/content/drive/MyDrive/dust_project/outputs_v4/pm25/models/dl_v2/stage2_assimilator/exp_2km_full_ecmwf_air4thai_night_pm25"
+        },
+        "stitched_oot": {
+          "n": 157462,
+          "mae": 4.345,
+          "rmse": 7.978,
+          "r2": 0.8165,
+          "pearson_r": 0.9057,
+          "mean_bias": 0.9426,
+          "aqi_acc": 72.78,
+          "high_risk_recall": 83.19,
+          "coverage_pct": 72.38,
+          "mean_width": 11.974,
+          "pinball": 1.4201,
+          "cqr_coverage_pct": 85.17,
+          "cqr_mean_width": 16.463,
+          "sink_only_mae": 5.908
+        },
+        "stitched_prior_oot": {
+          "n": 157462,
+          "mae": 5.908,
+          "rmse": 9.738,
+          "r2": 0.7266,
+          "pearson_r": 0.8627,
+          "mean_bias": 2.3914,
+          "aqi_acc": 61.92,
+          "high_risk_recall": 81.56,
+          "coverage_pct": 54.05,
+          "mean_width": 11.493,
+          "pinball": 2.0052
+        }
+      }
+    }
+  }
+}
