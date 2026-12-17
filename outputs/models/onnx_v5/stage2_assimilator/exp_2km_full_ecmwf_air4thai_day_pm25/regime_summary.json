@@ -1,0 +1,107 @@
+{
+  "regime": "day",
+  "n_params": 124557,
+  "fit_total_seconds": 2439.9,
+  "stage1_prior_oof": {
+    "n": 410327,
+    "mae": 5.014,
+    "rmse": 7.873,
+    "r2": 0.791,
+    "pearson_r": 0.8906,
+    "mean_bias": -0.6284,
+    "aqi_acc": 66.27,
+    "high_risk_recall": 73.25,
+    "coverage_pct": 62.9,
+    "mean_width": 11.003,
+    "pinball": 1.6673
+  },
+  "stage2_oof": {
+    "n": 410327,
+    "mae": 5.156,
+    "rmse": 8.18,
+    "r2": 0.7744,
+    "pearson_r": 0.8815,
+    "mean_bias": -0.7108,
+    "aqi_acc": 65.75,
+    "high_risk_recall": 72.74,
+    "coverage_pct": 62.92,
+    "mean_width": 11.408,
+    "pinball": 1.7407,
+    "mean_sink_weight": 0.2285
+  },
+  "stage1_prior_oot": {
+    "n": 81494,
+    "mae": 5.73,
+    "rmse": 9.422,
+    "r2": 0.7405,
+    "pearson_r": 0.8675,
+    "mean_bias": 2.0245,
+    "aqi_acc": 62.97,
+    "high_risk_recall": 79.77,
+    "coverage_pct": 55.92,
+    "mean_width": 11.545,
+    "pinball": 1.9323
+  },
+  "stage2_oot": {
+    "n": 81494,
+    "mae": 4.26,
+    "rmse": 7.706,
+    "r2": 0.8264,
+    "pearson_r": 0.9097,
+    "mean_bias": 0.536,
+    "aqi_acc": 73.05,
+    "high_risk_recall": 80.35,
+    "coverage_pct": 72.44,
+    "mean_width": 11.458,
+    "pinball": 1.3985,
+    "cqr_coverage_pct": 86.18,
+    "cqr_mean_width": 16.242,
+    "mean_sink_weight": 0.1906,
+    "sink_only_mae": 5.73
+  },
+  "cqr": {
+    "enabled": true,
+    "target_coverage": 0.8,
+    "asymmetric": {
+      "c_low": 1.3841,
+      "c_high": 3.4001
+    },
+    "symmetric": {
+      "c_low": 2.2728,
+      "c_high": 2.2728
+    }
+  },
+  "onnx_manifest": "/content/drive/MyDrive/dust_project/outputs_v5/pm25/models/dl_v2/stage2_assimilator/exp_2km_full_ecmwf_air4thai_day_pm25/onnx/onnx_manifest.json",
+  "fold_records": [
+    {
+      "arch": "stage2_assimilator",
+      "regime": "day",
+      "fold": 0,
+      "n_params": 124557,
+      "best_epoch": 1,
+      "val_mae": 5.2552,
+      "fit_seconds": 438.8,
+      "resumed": false
+    },
+    {
+      "arch": "stage2_assimilator",
+      "regime": "day",
+      "fold": 1,
+      "n_params": 124557,
+      "best_epoch": 25,
+      "val_mae": 5.1571,
+      "fit_seconds": 1584.5,
+      "resumed": false
+    },
+    {
+      "arch": "stage2_assimilator",
+      "regime": "day",
+      "fold": 2,
+      "n_params": 124557,
+      "best_epoch": 1,
+      "val_mae": 5.0554,
+      "fit_seconds": 416.6,
+      "resumed": false
+    }
+  ]
+}
