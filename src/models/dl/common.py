@@ -182,11 +182,16 @@ class FoldFeatureScaler:
             med = float(np.median(finite))
             q25, q75 = np.percentile(finite, [25.0, 75.0])
             iqr = float(q75 - q25)
-            if iqr > 1e-6:
+            std = float(np.std(finite))
+            # For zero-inflated / sparse continuous features (e.g. hotspot FRP, precip)
+            # where IQR collapses below 0.25 * std, fall back to std so moderate signals
+            # are not inflated to +7 sigma and burning-season peaks are not clipped flat.
+            if iqr > 1e-6 and (std <= 1e-6 or iqr >= 0.25 * std):
                 s = iqr
+            elif std > 1e-6:
+                s = max(iqr, std)
             else:
-                std = float(np.std(finite))
-                s = std if std > 1e-6 else 1.0
+                s = 1.0
             center[j] = np.float32(med)
             scale[j] = np.float32(s)
 
@@ -451,10 +456,35 @@ def hybrid_tweedie_smooth_l1_loss(
     return tweedie_weight * tw + (1.0 - tweedie_weight) * sl1
 
 
+def compute_all_season_tail_weights(
+    y_true: torch.Tensor,
+    threshold: float = 37.5,
+    scale: float = 50.0,
+    max_extra: float = 2.5,
+    strength: float = 1.0,
+) -> torch.Tensor:
+    """
+    All-season gentle tail weights for PM2.5 / PM10 targets.
+    - Clean / monsoon / southern observations (y <= threshold) stay strictly at weight 1.0.
+    - Smoothly ramps above Thailand Orange AQI threshold (37.5 ug/m3) up to
+      `1.0 + strength * max_extra` (default max 3.5x at y >= 162.5 ug/m3).
+    """
+    yt = y_true.float()
+    if float(strength) <= 0.0:
+        return torch.ones_like(yt)
+    excess = torch.clamp(
+        (yt - float(threshold)) / max(float(scale), 1e-3),
+        min=0.0,
+        max=float(max_extra),
+    )
+    return 1.0 + float(strength) * excess
+
+
 def quantile_pinball_loss(
     y_pred_quantiles: torch.Tensor,
     y_true: torch.Tensor,
     quantiles: Sequence[float] = DEFAULT_QUANTILES,
+    sample_weight: Optional[torch.Tensor] = None,
 ) -> torch.Tensor:
     """
     Multi-quantile pinball loss over shape (..., Q) vs y_true (...,).
@@ -465,6 +495,10 @@ def quantile_pinball_loss(
     q = torch.tensor(quantiles, dtype=torch.float32, device=yp.device)
     diff = yt - yp
     loss = torch.maximum(q * diff, (q - 1.0) * diff)
+    if sample_weight is not None:
+        w = sample_weight.float().unsqueeze(-1)
+        denom = torch.clamp(torch.sum(w) * float(loss.shape[-1]), min=1e-6)
+        return torch.sum(loss * w) / denom
     return torch.mean(loss)
 
 

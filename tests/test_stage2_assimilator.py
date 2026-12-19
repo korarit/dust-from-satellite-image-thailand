@@ -6,6 +6,7 @@ Tests for 09. Stage-2 Topography-Aware Ground-Station Residual GNN / Cross-Atten
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 from typing import List
@@ -20,7 +21,13 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.dl.run_09_stage2_assimilator import main as run_09_cli_main
+from src.models.dl.common import (
+    FoldFeatureScaler,
+    compute_all_season_tail_weights,
+    quantile_pinball_loss,
+)
 from src.models.dl.stage2_assimilator import (
+    STAGE2_ARCH_VERSION,
     STAGE2_EDGE_COLS,
     STAGE2_NBR_COLS,
     STAGE2_QUERY_COLS,
@@ -327,8 +334,12 @@ def test_end_to_end_stage2_day_night_with_onnx_and_cqr(tmp_path: Path, monkeypat
         m_path = reg_dir / "onnx" / "onnx_manifest.json"
         assert m_path.exists(), f"Missing Stage-2 ONNX manifest for {reg}"
         manifest = json.loads(m_path.read_text(encoding="utf-8"))
+        assert manifest["arch_version"] == STAGE2_ARCH_VERSION
         assert manifest["output_columns"] == ["p10", "p50", "p90"]
         assert manifest["graph"]["lag_hours"] == [0.0, 3.0, 6.0]
+        assert manifest["graph"]["model_kwargs"]["use_linear_residual_skip"] is True
+        assert manifest["graph"]["model_kwargs"]["r0_scale"] > 0.0
+        assert manifest["folds"][0]["query_scaler"]["clip_value"] == 25.0
         assert len(manifest["folds"]) == 2
         assert (reg_dir / "onnx" / manifest["folds"][0]["onnx_file"]).exists()
 
@@ -338,3 +349,118 @@ def test_end_to_end_stage2_day_night_with_onnx_and_cqr(tmp_path: Path, monkeypat
     assert len(comp_df) == 1
     # Pure-sink stitched Day/Night MAE must match Stage-1 stitched OOT MAE closely (since P50 reverts to prior)
     assert abs(float(comp_df["sink_only_oot_mae"].iloc[0]) - float(comp_df["stage1_oot_mae"].iloc[0])) < 1e-2
+
+
+def test_linear_residual_skip_extrapolates_up_and_down_without_ceiling() -> None:
+    """
+    Verifies Stage-2 v2 linear residual skip removes the ~40 ug/m3 LayerNorm saturation ceiling:
+    - Upward lift (Winter/Burning): Prior=25, neighbors observe 85 / 120 -> P50 lifts strongly above 70 / 95.
+    - Downward pull (Monsoon/Valley): Prior=45, neighbors observe 12 -> P50 pulls smoothly below 18.
+    - Pure-sink (nbr_valid=0): exact Stage-1 P50 preserved even with large garbage x_nbr values.
+    """
+    r0_scale = 0.32
+    model = TopographyResidualCrossAttentionNet(
+        d_model=32, n_heads=4, dropout=0.0, r0_scale=r0_scale, use_linear_residual_skip=True
+    )
+    model.eval()
+    k = 10
+    prior_q = torch.tensor([
+        [18.0, 25.0, 36.0],  # row 0: upward lift to ~85
+        [18.0, 25.0, 36.0],  # row 1: upward lift to ~120
+        [32.0, 45.0, 62.0],  # row 2: downward pull to ~12
+        [18.0, 25.0, 36.0],  # row 3: pure-sink with garbage r0
+    ], dtype=torch.float32)
+    x_q = torch.zeros(4, len(STAGE2_QUERY_COLS), dtype=torch.float32)
+    x_n = torch.zeros(4, k, len(STAGE2_NBR_COLS), dtype=torch.float32)
+    e_f = torch.zeros(4, k, len(STAGE2_EDGE_COLS), dtype=torch.float32)
+    nbr_valid = torch.ones(4, k, dtype=torch.float32)
+
+    r_85 = (np.log1p(85.0) - np.log1p(25.0)) / r0_scale
+    r_120 = (np.log1p(120.0) - np.log1p(25.0)) / r0_scale
+    r_12 = (np.log1p(12.0) - np.log1p(45.0)) / r0_scale
+    x_n[0, :, 0] = float(r_85)
+    x_n[1, :, 0] = float(r_120)
+    x_n[2, :, 0] = float(r_12)
+    x_n[3, :, 0] = 9.0
+    nbr_valid[3, :] = 0.0
+
+    with torch.no_grad():
+        exp = model.forward_with_explain(prior_q, x_q, x_n, e_f, nbr_valid)
+    p50 = exp["preds"][:, 1]
+    assert float(p50[0]) > 70.0, f"Expected strong upward lift toward 85, got {float(p50[0]):.2f}"
+    assert float(p50[1]) > 95.0, f"Expected strong upward lift toward 120, got {float(p50[1]):.2f}"
+    assert float(p50[1]) > float(p50[0]) + 15.0, "Prediction must keep increasing monotonically with neighbor obs"
+    assert float(p50[2]) < 18.0, f"Expected symmetric downward pull toward 12, got {float(p50[2]):.2f}"
+    assert torch.allclose(p50[3], prior_q[3, 1], atol=1e-4)
+    assert float(exp["linear_delta"][3].abs().item()) < 1e-6
+
+
+def test_prior_perturbation_and_all_season_weights_and_zero_inflated_scaler(tmp_path: Path) -> None:
+    # 1) All-season gentle tail weights: strictly 1.0 for clean/monsoon/south (<= 37.5), ramps up to 3.5
+    y = torch.tensor([5.0, 15.0, 37.5, 87.5, 162.5, 250.0], dtype=torch.float32)
+    w = compute_all_season_tail_weights(y, strength=1.0)
+    assert torch.allclose(w[:3], torch.ones(3))
+    assert abs(float(w[3]) - 2.0) < 1e-5
+    assert abs(float(w[4]) - 3.5) < 1e-5
+    assert abs(float(w[5]) - 3.5) < 1e-5
+
+    preds_q = torch.stack([y - 2.0, y + 3.0, y + 8.0], dim=-1)
+    loss_w = quantile_pinball_loss(preds_q, y, sample_weight=w)
+    loss_u = quantile_pinball_loss(preds_q, y, sample_weight=torch.ones_like(y))
+    loss_plain = quantile_pinball_loss(preds_q, y)
+    assert torch.isfinite(loss_w)
+    assert torch.allclose(loss_u, loss_plain, atol=1e-6)
+
+    # 2) Zero-inflated feature scaling (like v6 hotspot_upwind_frp_200km_48h): must not collapse to tiny IQR
+    rng = np.random.default_rng(7)
+    zero_inflated = np.concatenate([np.zeros(800, dtype=np.float32), rng.uniform(0.1, 6.0, size=200).astype(np.float32)])
+    normal_col = rng.normal(25.0, 4.0, size=1000).astype(np.float32)
+    X_sc = np.column_stack([zero_inflated, normal_col])
+    sc = FoldFeatureScaler.fit(X_sc, ["hotspot_upwind_frp_200km_48h", "temp_2m_c"], clip_value=25.0)
+    assert float(sc.scale[0]) > 0.5, f"Expected std fallback > 0.5 on zero-inflated column, got {float(sc.scale[0])}"
+    Xt = sc.transform(np.array([[0.3, 25.0], [5.5, 25.0]], dtype=np.float32))
+    assert float(Xt[1, 0]) > float(Xt[0, 0]) + 2.0, "Burning-season peak must remain cleanly separated from small fire"
+
+    # 3) Symmetric prior perturbation in Stage2ResidualDataset keeps r_lag0 mathematically exact
+    df_mat, _, grid_df, _ = _build_synthetic_matrix_and_grid(tmp_path)
+    out_root = tmp_path / "outputs_p"
+    _write_mock_stage1_outputs(df_mat, out_root)
+    oof_p, oot_p, _ = load_stage1_priors_for_regime(
+        out_root, "pm25", "full_ecmwf", "Air4Thai", "day", "ir_pinball:0.6,ir_hybrid:0.4"
+    )
+    df_mat["_sid_key"] = df_mat["station_code"].astype(str)
+    df_mat["_ts_key"] = pd.to_datetime(df_mat["timestamp"], utc=True)
+    merged = df_mat.merge(pd.concat([oof_p, oot_p], ignore_index=True), on=["_sid_key", "_ts_key"], how="inner").reset_index(drop=True)
+    g_idx = Stage2SpatialGraphIndex.build(
+        merged, target_col="observed_pm25", master_grid_df=grid_df,
+        k_select=4, k_pool=8, min_excl_km=3.0, max_dist_km=200.0, max_lag_hours=6.0,
+    )
+    q_sc = FoldFeatureScaler.fit(g_idx.query_raw, list(STAGE2_QUERY_COLS), clip_value=25.0)
+    q_scaled = q_sc.transform(g_idx.query_raw)
+    allowed = np.ones(len(g_idx.stn_codes), dtype=bool)
+    nbr_c = np.zeros(len(STAGE2_NBR_COLS), dtype=np.float32)
+    nbr_s = np.ones(len(STAGE2_NBR_COLS), dtype=np.float32)
+
+    np.random.seed(123)
+    ds_p = Stage2ResidualDataset(
+        g_idx, q_scaled, nbr_c, nbr_s,
+        sample_timeline_indices=np.arange(len(merged), dtype=np.int64),
+        allowed_station_mask=allowed,
+        station_dropout=0.0,
+        training=True,
+        prior_perturb_prob=1.0,
+        prior_perturb_log_bound=0.5,
+        query_scaler=q_sc,
+    )
+    prior_q, x_q, x_n, _, n_val, y_t = ds_p[len(merged) - 1]
+    assert float(n_val[0]) == 1.0
+    # Unscaled (nbr_c=0, nbr_s=1): r_lag0 (col 0) MUST equal nbr_log_obs (col 5) - nbr_log_p50 (col 6)
+    r0_val = float(x_n[0, 0])
+    l_obs_val = float(x_n[0, 5])
+    l_p50_val = float(x_n[0, 6])
+    assert abs(r0_val - (l_obs_val - l_p50_val)) < 1e-4
+    # Query x_q[0] MUST match perturbed prior_q[1]
+    exp_xq0 = (math.log1p(float(prior_q[1])) - float(q_sc.center[0])) / float(q_sc.scale[0])
+    assert abs(float(x_q[0]) - exp_xq0) < 1e-4
+    # Ground-truth y must remain unchanged
+    assert abs(float(y_t) - float(g_idx.targets[len(merged) - 1])) < 1e-5

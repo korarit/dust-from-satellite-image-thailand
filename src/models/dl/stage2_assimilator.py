@@ -65,6 +65,7 @@ from src.features.feature_matrix_builder import (
 from src.models.dl.common import (
     DEFAULT_QUANTILES,
     FoldFeatureScaler,
+    compute_all_season_tail_weights,
     count_parameters,
     quantile_pinball_loss,
     resolve_amp_dtype,
@@ -147,6 +148,7 @@ STAGE2_EDGE_COLS: Tuple[str, ...] = (
 
 DEFAULT_STAGE2_LAG_HOURS: Tuple[float, ...] = (0.0, 3.0, 6.0)
 LOG1P_PM_MAX: float = math.log1p(1000.0)
+STAGE2_ARCH_VERSION: str = "2.0"
 
 
 def _np_to_tensor(arr: np.ndarray, dtype: torch.dtype = torch.float32) -> torch.Tensor:
@@ -1080,6 +1082,9 @@ class Stage2ResidualDataset(Dataset):
         station_dropout: float = 0.0,
         training: bool = False,
         force_drop_all: bool = False,
+        prior_perturb_prob: float = 0.0,
+        prior_perturb_log_bound: float = 0.55,
+        query_scaler: Optional[FoldFeatureScaler] = None,
     ) -> None:
         self.g = graph_index
         self.query_scaled = np.ascontiguousarray(query_scaled, dtype=np.float32)
@@ -1092,6 +1097,16 @@ class Stage2ResidualDataset(Dataset):
         self.station_dropout = float(station_dropout)
         self.training = bool(training)
         self.force_drop_all = bool(force_drop_all)
+        self.prior_perturb_prob = float(prior_perturb_prob)
+        self.prior_perturb_log_bound = float(prior_perturb_log_bound)
+        if query_scaler is not None:
+            self.q_center5: Optional[np.ndarray] = np.asarray(query_scaler.center[:5], dtype=np.float32)
+            self.q_scale5: Optional[np.ndarray] = np.maximum(np.asarray(query_scaler.scale[:5], dtype=np.float32), 1e-5)
+            self.q_clip: float = float(query_scaler.clip_value)
+        else:
+            self.q_center5 = None
+            self.q_scale5 = None
+            self.q_clip = 25.0
 
     def __len__(self) -> int:
         return int(self.sample_indices.shape[0])
@@ -1124,11 +1139,11 @@ class Stage2ResidualDataset(Dataset):
             cand_valid = cand_valid & self.allowed_station_mask[safe_ids]
 
         if self.training and np.any(cand_valid) and self.station_dropout > 0.0:
-            # 12% chance of sparse-network simulation (drop closest radius so distant stations / sink matter)
+            # 4% pure-sink drop-all + 10% sparse-network radius drop so distant stations / sink stay calibrated
             u_mode = np.random.random()
-            if u_mode < 0.08:
+            if u_mode < 0.04:
                 cand_valid[:] = False
-            elif u_mode < 0.22:
+            elif u_mode < 0.14:
                 # Drop nearby stations within a random radius [20, 90] km
                 rad = np.random.uniform(20.0, 90.0)
                 cand_valid = cand_valid & (g.stn_dist_km[s_i] >= rad)
@@ -1181,6 +1196,38 @@ class Stage2ResidualDataset(Dataset):
         else:
             r2 = r1
 
+        nbr_log_p50 = g.query_raw[lat_idxs, 0]
+
+        # Symmetric regional Stage-1 prior perturbation (training only, when active neighbors exist):
+        # bridges OOF-to-live prior bias in BOTH directions (pulling down monsoon/valley overpredictions
+        # and lifting winter/burning-season underpredictions without seasonal bias).
+        if (
+            self.training
+            and self.prior_perturb_prob > 0.0
+            and self.prior_perturb_log_bound > 0.0
+            and np.random.random() < self.prior_perturb_prob
+        ):
+            log_s = float(np.random.uniform(-self.prior_perturb_log_bound, self.prior_perturb_log_bound))
+            s = math.exp(log_s)
+            prior_q = np.clip(prior_q * s, 0.0, 1000.0).astype(np.float32)
+            if self.q_center5 is not None and self.q_scale5 is not None:
+                l10_p = math.log1p(float(prior_q[0]))
+                l50_p = math.log1p(float(prior_q[1]))
+                l90_p = math.log1p(float(prior_q[2]))
+                lw_p = max(l90_p - l10_p, 0.0)
+                la_p = (l90_p - l50_p) / (lw_p + 0.05)
+                raw_q5 = np.array([l50_p, l10_p, l90_p, lw_p, la_p], dtype=np.float32)
+                x_q = x_q.copy()
+                x_q[:5] = np.clip((raw_q5 - self.q_center5) / self.q_scale5, -self.q_clip, self.q_clip)
+            nbr_log_p50_new = np.log1p(
+                np.clip(np.expm1(nbr_log_p50.astype(np.float64)) * s, 0.0, 1000.0)
+            ).astype(np.float32)
+            delta_l_nbr = nbr_log_p50_new - nbr_log_p50
+            r0 = r0 - delta_l_nbr
+            r1 = r1 - delta_l_nbr
+            r2 = r2 - delta_l_nbr
+            nbr_log_p50 = nbr_log_p50_new
+
         raw_nbr = np.column_stack([
             r0,
             r1,
@@ -1188,7 +1235,7 @@ class Stage2ResidualDataset(Dataset):
             r0 - r2,
             g.nbr_age_hours[row, active_slots] / max_lag_h,
             g.obs_log_val[lat_idxs],
-            g.query_raw[lat_idxs, 0],
+            nbr_log_p50,
             g.query_raw[lat_idxs, 3],
             g.stn_elev[n_ids],
             g.cloud_flags[lat_idxs],
@@ -1292,7 +1339,12 @@ def compute_nbr_scaler_from_train_rows(
         q25, q75 = np.percentile(col, [25.0, 75.0])
         iqr = float(q75 - q25)
         std = float(np.std(col))
-        scale[j] = np.float32(iqr if iqr > 1e-4 else (std if std > 1e-4 else 1.0))
+        s = iqr if iqr > 1e-4 else (std if std > 1e-4 else 1.0)
+        # Keep residual scales >= 0.25 so [-10, 10] clipping in training & inference ONNX
+        # never truncates extreme log1p residuals up to +/-2.5 (~12x ratio) even if Stage-1 OOF is tight.
+        if j in (0, 1, 2, 3):
+            s = max(s, 0.25)
+        scale[j] = np.float32(s)
     return center, scale
 
 
@@ -1389,6 +1441,8 @@ class TopographyResidualCrossAttentionNet(nn.Module):
         d_model: int = 96,
         n_heads: int = 4,
         dropout: float = 0.18,
+        r0_scale: float = 1.0,
+        use_linear_residual_skip: bool = True,
     ) -> None:
         super().__init__()
         self.n_query_features = int(n_query_features)
@@ -1396,6 +1450,8 @@ class TopographyResidualCrossAttentionNet(nn.Module):
         self.n_edge_features = int(n_edge_features)
         self.d_model = int(d_model)
         self.n_heads = int(n_heads)
+        self.use_linear_residual_skip = bool(use_linear_residual_skip)
+        self.register_buffer("r0_scale", torch.tensor(max(float(r0_scale), 1e-5), dtype=torch.float32))
 
         self.query_encoder = nn.Sequential(
             nn.Linear(self.n_query_features, d_model),
@@ -1470,7 +1526,18 @@ class TopographyResidualCrossAttentionNet(nn.Module):
         nbr_mass = torch.clamp(1.0 - sink_weight, min=0.0, max=1.0)
 
         ctrl = self.delta_head(self.post_mlp(z))  # (B, 5)
-        delta_mid = nbr_mass * (2.5 * torch.tanh(ctrl[:, 0]))
+        if self.use_linear_residual_skip:
+            # Direct attention-weighted linear residual skip in log1p space:
+            # reconstructs raw r_lag0 from x_nbr[:, :, 0] (zero-centered, scaled by r0_scale),
+            # eliminating the LayerNorm/tanh saturation ceiling while strictly preserving Pure-Sink.
+            raw_r0 = torch.clamp(x_nbr[:, :, 0] * self.r0_scale, min=-2.5, max=2.5)
+            nbr_attn = attn_with_sink[:, 1:] * nbr_valid  # (B, K); exact 0 on masked slots
+            linear_delta = torch.sum(nbr_attn * raw_r0, dim=-1)  # (B,)
+            nonlinear_delta = nbr_mass * (1.2 * torch.tanh(ctrl[:, 0]))
+            delta_mid = torch.clamp(linear_delta + nonlinear_delta, min=-3.0, max=3.0)
+        else:
+            linear_delta = torch.zeros_like(sink_weight)
+            delta_mid = nbr_mass * (2.5 * torch.tanh(ctrl[:, 0]))
         scale_lo = torch.exp(1.1 * torch.tanh(ctrl[:, 1]))
         scale_hi = torch.exp(1.1 * torch.tanh(ctrl[:, 2]))
         add_lo = F.softplus(ctrl[:, 3] - 2.5)
@@ -1503,6 +1570,7 @@ class TopographyResidualCrossAttentionNet(nn.Module):
             "attn_with_sink": attn_with_sink,
             "sink_weight": attn_with_sink[:, 0],
             "gate": gate.mean(dim=-1),
+            "linear_delta": linear_delta,
         }
 
     def forward(
@@ -1541,10 +1609,20 @@ def _compute_stage2_loss(
     y_true: torch.Tensor,
     loss_name: str = "pinball",
     p50_mae_weight: float = 0.25,
+    tail_weight_strength: float = 1.0,
 ) -> torch.Tensor:
-    pb = quantile_pinball_loss(preds_q, y_true, quantiles=DEFAULT_QUANTILES)
+    w = (
+        compute_all_season_tail_weights(y_true, strength=tail_weight_strength)
+        if float(tail_weight_strength) > 0.0
+        else None
+    )
+    pb = quantile_pinball_loss(preds_q, y_true, quantiles=DEFAULT_QUANTILES, sample_weight=w)
     if loss_name.lower() == "hybrid_pinball":
-        sl1 = F.smooth_l1_loss(preds_q[:, 1].float(), y_true.float(), beta=2.0)
+        if w is not None:
+            sl1_raw = F.smooth_l1_loss(preds_q[:, 1].float(), y_true.float(), beta=2.0, reduction="none")
+            sl1 = torch.sum(sl1_raw * w) / torch.clamp(torch.sum(w), min=1e-6)
+        else:
+            sl1 = F.smooth_l1_loss(preds_q[:, 1].float(), y_true.float(), beta=2.0)
         return pb + float(p50_mae_weight) * sl1
     return pb
 
@@ -1602,21 +1680,25 @@ def _train_s2_single_fold(
     weight_decay: float,
     patience: int,
     grad_clip: float,
+    min_epochs: int = 8,
+    tail_weight_strength: float = 1.0,
     log_prefix: str = "",
 ) -> Tuple[Dict[str, torch.Tensor], float, int, float]:
     model = model.to(device)
     optimizer = _build_optimizer(model, lr=lr, weight_decay=weight_decay)
-    warmup_epochs = max(1, int(round(epochs * 0.08)))
+    warmup_epochs = max(1, int(round(epochs * 0.10)))
     scheduler = _build_warmup_cosine_scheduler(optimizer, total_epochs=epochs, warmup_epochs=warmup_epochs)
 
     use_amp = amp_dtype is not None and device.type == "cuda"
     use_grad_scaler = use_amp and (amp_dtype == torch.float16)
     scaler = torch.amp.GradScaler("cuda", enabled=use_grad_scaler)
 
+    best_val_score = float("inf")
     best_val_mae = float("inf")
     best_epoch = 0
     best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     no_improve = 0
+    eff_min_epochs = min(max(1, int(min_epochs)), int(epochs))
     t0 = time.perf_counter()
 
     for epoch in range(1, epochs + 1):
@@ -1627,7 +1709,12 @@ def _train_s2_single_fold(
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast(device_type=device.type, dtype=amp_dtype, enabled=use_amp):
                 exp, y = _forward_s2_batch(model, batch, device)
-                loss = _compute_stage2_loss(exp["preds"], y, loss_name=loss_name)
+                loss = _compute_stage2_loss(
+                    exp["preds"],
+                    y,
+                    loss_name=loss_name,
+                    tail_weight_strength=tail_weight_strength,
+                )
             if not torch.isfinite(loss):
                 continue
             if use_grad_scaler:
@@ -1650,9 +1737,14 @@ def _train_s2_single_fold(
         assert y_val is not None
         valid_m = np.isfinite(y_val) & np.isfinite(vp50)
         val_mae = float(np.mean(np.abs(y_val[valid_m] - vp50[valid_m]))) if np.any(valid_m) else float("inf")
+        hi_m = valid_m & (y_val >= 37.5)
+        val_mae_hi = float(np.mean(np.abs(y_val[hi_m] - vp50[hi_m]))) if np.any(hi_m) else val_mae
+        # All-season balanced checkpoint score: 75% overall MAE + 25% Orange/Red (>=37.5) MAE
+        val_score = 0.75 * val_mae + 0.25 * val_mae_hi
 
-        improved = val_mae < (best_val_mae - 1e-4)
+        improved = val_score < (best_val_score - 1e-4)
         if improved:
+            best_val_score = val_score
             best_val_mae = val_mae
             best_epoch = epoch
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -1662,13 +1754,16 @@ def _train_s2_single_fold(
 
         if epoch == 1 or epoch % 5 == 0 or improved or epoch == epochs:
             logger.info(
-                "%s Epoch %02d/%02d | loss=%.4f | val_mae=%.3f | best=%.3f (ep %d) | lr=%.2e%s",
+                "%s Epoch %02d/%02d | loss=%.4f | val_mae=%.3f | hi37=%.3f | score=%.3f | best=%.3f (ep %d) | lr=%.2e%s",
                 log_prefix, epoch, epochs, loss_sum / max(1, n_batches),
-                val_mae, best_val_mae, best_epoch, optimizer.param_groups[0]["lr"],
+                val_mae, val_mae_hi, val_score, best_val_score, best_epoch, optimizer.param_groups[0]["lr"],
                 " *" if improved else "",
             )
-        if no_improve >= patience:
-            logger.info("%s Early stopping at ep %d (best val_mae=%.3f @ ep %d)", log_prefix, epoch, best_val_mae, best_epoch)
+        if epoch >= eff_min_epochs and no_improve >= patience:
+            logger.info(
+                "%s Early stopping at ep %d (best score=%.3f, val_mae=%.3f @ ep %d)",
+                log_prefix, epoch, best_val_score, best_val_mae, best_epoch,
+            )
             break
 
     elapsed = time.perf_counter() - t0
@@ -1708,6 +1803,10 @@ def export_stage2_regime_to_onnx(
         "edge_feat": np.zeros((b_sample, k_sel, len(STAGE2_EDGE_COLS)), dtype=np.float32),
         "nbr_valid": np.ones((b_sample, k_sel), dtype=np.float32),
     }
+    # Populate non-zero positive/negative r_lag0 so ONNX parity checks actively verify linear residual skip
+    sample_np["x_nbr"][0, :, 0] = 2.0
+    sample_np["x_nbr"][1, :, 0] = -1.5
+    sample_np["x_nbr"][2, :, 0] = 3.0
     sample_np["nbr_valid"][2, :] = 0.0  # test pure-sink path as well
 
     folds_meta: List[Dict[str, Any]] = []
@@ -1784,6 +1883,7 @@ def export_stage2_regime_to_onnx(
 
     manifest = {
         "schema_version": "1.0",
+        "arch_version": STAGE2_ARCH_VERSION,
         "arch_key": "stage2_assimilator",
         "regime": regime_name,
         "quantiles": list(DEFAULT_QUANTILES),
@@ -1841,6 +1941,10 @@ def _train_stage2_regime_cv(
     resume: bool,
     export_onnx: bool,
     target_coverage: float,
+    min_epochs: int = 8,
+    prior_perturb_prob: float = 0.30,
+    tail_weight_strength: float = 1.0,
+    use_linear_residual_skip: bool = True,
 ) -> Dict[str, Any]:
     save_dir.mkdir(parents=True, exist_ok=True)
     tr_pos = np.flatnonzero(train_mask_orig).astype(np.int64)
@@ -1858,13 +1962,14 @@ def _train_stage2_regime_cv(
     row_to_stn = graph_index.row_station_idx
     n_stn = len(graph_index.stn_codes)
 
-    model_kwargs = {
+    base_model_kwargs = {
         "n_query_features": len(STAGE2_QUERY_COLS),
         "n_nbr_features": len(STAGE2_NBR_COLS),
         "n_edge_features": len(STAGE2_EDGE_COLS),
         "d_model": int(d_model),
         "n_heads": int(n_heads),
         "dropout": float(dropout),
+        "use_linear_residual_skip": bool(use_linear_residual_skip),
     }
 
     oof_p10 = np.full(n_tr, np.nan, dtype=np.float32)
@@ -1903,6 +2008,8 @@ def _train_stage2_regime_cv(
                 ckpt = _safe_torch_load(ckpt_path)
                 if (
                     ckpt.get("arch_key") == "stage2_assimilator"
+                    and ckpt.get("arch_version") == STAGE2_ARCH_VERSION
+                    and ckpt.get("model_kwargs", {}).get("use_linear_residual_skip") == bool(use_linear_residual_skip)
                     and ckpt.get("loss_name") == loss_name
                     and len(ckpt.get("val_p50", [])) == len(f_val_local)
                     and len(ckpt.get("oot_p50", [])) == n_te
@@ -1944,11 +2051,19 @@ def _train_stage2_regime_cv(
         train_loader = val_loader = oot_loader = None
         model = best_state = None
         try:
-            q_scaler = FoldFeatureScaler.fit(graph_index.query_raw[tr_tl_f], list(STAGE2_QUERY_COLS))
+            q_scaler = FoldFeatureScaler.fit(
+                graph_index.query_raw[tr_tl_f],
+                list(STAGE2_QUERY_COLS),
+                clip_value=25.0,
+            )
             query_scaled_all = q_scaler.transform(graph_index.query_raw)
             nbr_center, nbr_scale = compute_nbr_scaler_from_train_rows(
                 graph_index, tr_tl_f, allowed_fold_stn
             )
+            fold_model_kwargs = {
+                **base_model_kwargs,
+                "r0_scale": float(nbr_scale[0]),
+            }
 
             train_ds = Stage2ResidualDataset(
                 graph_index=graph_index,
@@ -1959,6 +2074,8 @@ def _train_stage2_regime_cv(
                 allowed_station_mask=allowed_fold_stn,
                 station_dropout=station_dropout,
                 training=True,
+                prior_perturb_prob=prior_perturb_prob,
+                query_scaler=q_scaler,
             )
             val_ds = Stage2ResidualDataset(
                 graph_index=graph_index,
@@ -1978,13 +2095,14 @@ def _train_stage2_regime_cv(
             )
             val_loader = DataLoader(val_ds, batch_size=max(eff_bs, 256), shuffle=False, num_workers=0, pin_memory=pin_mem)
 
-            model = TopographyResidualCrossAttentionNet(**model_kwargs)
+            model = TopographyResidualCrossAttentionNet(**fold_model_kwargs)
             n_params = count_parameters(model)
             if fold_idx == 0:
                 logger.info(
-                    "%s Model built: %s params (%.2f MB fp32) | K=%d active / K_pool=%d",
+                    "%s Model built: %s params (%.2f MB fp32) | K=%d active / K_pool=%d | linear_skip=%s (r0_scale=%.4f)",
                     log_prefix, f"{n_params:,}", n_params * 4 / (1024 * 1024),
                     graph_index.k_select, graph_index.k_pool,
+                    use_linear_residual_skip, float(nbr_scale[0]),
                 )
 
             best_state, best_val_mae, best_epoch, f_sec = _train_s2_single_fold(
@@ -1999,6 +2117,8 @@ def _train_stage2_regime_cv(
                 weight_decay=weight_decay,
                 patience=patience,
                 grad_clip=grad_clip,
+                min_epochs=min_epochs,
+                tail_weight_strength=tail_weight_strength,
                 log_prefix=log_prefix,
             )
             _shutdown_dataloader(train_loader)
@@ -2053,11 +2173,12 @@ def _train_stage2_regime_cv(
             torch.save(
                 {
                     "arch_key": "stage2_assimilator",
+                    "arch_version": STAGE2_ARCH_VERSION,
                     "regime": regime_name,
                     "fold": fold_idx,
                     "loss_name": loss_name,
                     "quantiles": list(DEFAULT_QUANTILES),
-                    "model_kwargs": model_kwargs,
+                    "model_kwargs": fold_model_kwargs,
                     "model_state_dict": best_state,
                     "scalers": {
                         "query_scaler": q_scaler.state_dict(),
@@ -2257,12 +2378,16 @@ def run_stage2_benchmark(
     max_lag_hours: float = 6.0,
     epochs: int = 30,
     batch_size: int = 512,
-    lr: float = 1.5e-3,
+    lr: float = 5e-4,
     weight_decay: float = 1e-2,
-    patience: int = 7,
+    patience: int = 8,
+    min_epochs: int = 8,
     grad_clip: float = 1.0,
     dropout: float = 0.18,
-    station_dropout: float = 0.45,
+    station_dropout: float = 0.25,
+    prior_perturb_prob: float = 0.30,
+    tail_weight_strength: float = 1.0,
+    use_linear_residual_skip: bool = True,
     target_coverage: float = 0.80,
     device: str = "auto",
     use_amp: bool = True,
@@ -2300,8 +2425,9 @@ def run_stage2_benchmark(
     logger.info("  • Matrix       : %s", matrix_path)
     logger.info("  • Stage-1 Spec : %s (blend=%s)", stage1_models_spec, stage1_blend)
     logger.info("  • Quantiles    : [0.10, 0.50, 0.90] (loss=%s, CQR target=%.0f%%)", loss_name, target_coverage * 100)
-    logger.info("  • Graph Physics: K=%d / pool=%d, excl=%.1fkm, max_r=%.0fkm, max_lag=%.0fh, stn_drop=%.2f",
-                k_neighbors, k_pool, min_excl_km, max_dist_km, max_lag_hours, station_dropout)
+    logger.info("  • Graph Physics: K=%d / pool=%d, excl=%.1fkm, max_r=%.0fkm, max_lag=%.0fh, stn_drop=%.2f, prior_perturb=%.2f, tail_w=%.2f, lin_skip=%s",
+                k_neighbors, k_pool, min_excl_km, max_dist_km, max_lag_hours,
+                station_dropout, prior_perturb_prob, tail_weight_strength, use_linear_residual_skip)
     logger.info("  • Models Dir   : %s", models_out)
     logger.info("  • Reports Dir  : %s", reports_out)
     logger.info("=" * 84)
@@ -2345,6 +2471,7 @@ def run_stage2_benchmark(
     payload: Dict[str, Any] = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "arch_key": "stage2_assimilator",
+        "arch_version": STAGE2_ARCH_VERSION,
         "pollutant": pol,
         "config": {
             "matrix_path": str(matrix_path),
@@ -2356,6 +2483,11 @@ def run_stage2_benchmark(
             "max_dist_km": float(max_dist_km),
             "max_lag_hours": float(max_lag_hours),
             "station_dropout": float(station_dropout),
+            "prior_perturb_prob": float(prior_perturb_prob),
+            "tail_weight_strength": float(tail_weight_strength),
+            "use_linear_residual_skip": bool(use_linear_residual_skip),
+            "min_epochs": int(min_epochs),
+            "lr": float(lr),
             "loss_name": loss_name,
             "quantiles": list(DEFAULT_QUANTILES),
             "target_coverage": float(target_coverage),
@@ -2446,6 +2578,8 @@ def run_stage2_benchmark(
                     patience=patience, grad_clip=grad_clip, dropout=dropout, station_dropout=station_dropout,
                     device=torch_device, amp_dtype=amp_dtype, num_workers=eff_workers,
                     seed=seed, resume=resume, export_onnx=export_onnx, target_coverage=target_coverage,
+                    min_epochs=min_epochs, prior_perturb_prob=prior_perturb_prob,
+                    tail_weight_strength=tail_weight_strength, use_linear_residual_skip=use_linear_residual_skip,
                 )
                 for fr in res_24["fold_records"]:
                     fr.update({"feature_set": fs_name, "provider": prov})
@@ -2525,6 +2659,8 @@ def run_stage2_benchmark(
                     patience=patience, grad_clip=grad_clip, dropout=dropout, station_dropout=station_dropout,
                     device=torch_device, amp_dtype=amp_dtype, num_workers=eff_workers,
                     seed=seed, resume=resume, export_onnx=export_onnx, target_coverage=target_coverage,
+                    min_epochs=min_epochs, prior_perturb_prob=prior_perturb_prob,
+                    tail_weight_strength=tail_weight_strength, use_linear_residual_skip=use_linear_residual_skip,
                 )
                 res_night = _train_stage2_regime_cv(
                     regime_name="night", full_df_24h=df_dn, graph_index=g_dn,
@@ -2535,6 +2671,8 @@ def run_stage2_benchmark(
                     patience=patience, grad_clip=grad_clip, dropout=dropout, station_dropout=station_dropout,
                     device=torch_device, amp_dtype=amp_dtype, num_workers=eff_workers,
                     seed=seed, resume=resume, export_onnx=export_onnx, target_coverage=target_coverage,
+                    min_epochs=min_epochs, prior_perturb_prob=prior_perturb_prob,
+                    tail_weight_strength=tail_weight_strength, use_linear_residual_skip=use_linear_residual_skip,
                 )
 
                 for res_part in (res_day, res_night):
@@ -2772,12 +2910,16 @@ def run_stage2_cli(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--max-lag-hours", type=float, default=6.0)
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=512)
-    parser.add_argument("--lr", type=float, default=1.5e-3)
+    parser.add_argument("--lr", type=float, default=5e-4)
     parser.add_argument("--weight-decay", type=float, default=1e-2)
-    parser.add_argument("--patience", type=int, default=7)
+    parser.add_argument("--patience", type=int, default=8)
+    parser.add_argument("--min-epochs", type=int, default=8)
     parser.add_argument("--grad-clip", type=float, default=1.0)
     parser.add_argument("--dropout", type=float, default=0.18)
-    parser.add_argument("--station-dropout", type=float, default=0.45)
+    parser.add_argument("--station-dropout", type=float, default=0.25)
+    parser.add_argument("--prior-perturb-prob", type=float, default=0.30)
+    parser.add_argument("--tail-weight-strength", type=float, default=1.0)
+    parser.add_argument("--no-linear-residual-skip", action="store_true", default=False)
     parser.add_argument("--target-coverage", type=float, default=0.80)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--no-amp", action="store_true", default=False)
@@ -2829,9 +2971,13 @@ def run_stage2_cli(argv: Optional[Sequence[str]] = None) -> None:
         lr=args.lr,
         weight_decay=args.weight_decay,
         patience=args.patience,
+        min_epochs=args.min_epochs,
         grad_clip=args.grad_clip,
         dropout=args.dropout,
         station_dropout=args.station_dropout,
+        prior_perturb_prob=args.prior_perturb_prob,
+        tail_weight_strength=args.tail_weight_strength,
+        use_linear_residual_skip=not args.no_linear_residual_skip,
         target_coverage=args.target_coverage,
         device=args.device,
         use_amp=not args.no_amp,
